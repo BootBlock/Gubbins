@@ -18,7 +18,7 @@
  * Refreshing lives in `features/users/authority-refresh.ts`, which may import both.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import { normaliseSession, type Session } from '@/features/users/session';
 import { UNRESTRICTED_AUTHORITY, type Authority } from '@/features/users/permissions';

@@ -10,7 +10,7 @@
  * this store only persists the resulting placements (device-local — no DB migration).
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import type { DashboardLayout } from '@/features/dashboard/dashboard-layout';
 import type { NavOrder } from '@/features/dashboard/dashboard-nav-order';
 // The leaf SQL module, not the `@/db/repositories` barrel: the allow-list is a plain string

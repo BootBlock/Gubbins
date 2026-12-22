@@ -37,6 +37,11 @@ vi.mock('@/db/repositories', () => ({
 }));
 vi.mock('@/app/error/safe-mode-actions', () => ({ overwriteDatabaseFile }));
 vi.mock('./backup-settings', () => ({ applySettings }));
+const holdStoredSettings = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/persist', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/persist')>()),
+  holdStoredSettings,
+}));
 
 const { consumeRestoreNotice, rememberRestoreNotice, restoreBackup } = await import('./restore-backup');
 const { useSessionStore } = await import('@/state/stores/useSessionStore');
@@ -153,6 +158,25 @@ describe('restoreBackup — a database that is stored but still has a step to fi
   });
 });
 
+describe('restoreBackup — the stores that still have the old settings', () => {
+  const settings = { 'itemgubbins:layout': '{}' } as unknown as ParsedBackup['settings'];
+
+  it('stops them once the settings are written, and not before', async () => {
+    applySettings.mockImplementation(() => {
+      expect(holdStoredSettings).not.toHaveBeenCalled();
+      return 1;
+    });
+    await restoreBackup({ ...parsedBackup(0), settings }, 'merge');
+    expect(holdStoredSettings).toHaveBeenCalledOnce();
+  });
+
+  it('lets them save when the page goes on without a reload', async () => {
+    const outcome = await restoreBackup(parsedBackup(0), 'merge');
+    expect(outcome.reloadRequired).toBe(false);
+    expect(holdStoredSettings).not.toHaveBeenCalled();
+  });
+});
+
 describe('restoreBackup — settings that the browser refuses to store', () => {
   const settings = { 'itemgubbins:layout': '{}' } as unknown as ParsedBackup['settings'];
 
@@ -170,6 +194,7 @@ describe('restoreBackup — settings that the browser refuses to store', () => {
     // Some of the keys can be written before the refusal, and the stores only read them at a start.
     expect(outcome).toMatchObject({ settingsMissed: true, reloadRequired: true, unfinished: false });
     expect(outcome.message).not.toContain('settings');
+    expect(holdStoredSettings).toHaveBeenCalledOnce();
   });
 });
 

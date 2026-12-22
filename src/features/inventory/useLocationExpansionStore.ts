@@ -11,7 +11,7 @@
  * device has never touched — behaves sensibly without an entry here.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 interface LocationExpansionStore {

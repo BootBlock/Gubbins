@@ -17,7 +17,7 @@
  * install has already earned. The persisted *shape* is migrated (v1 → v2) rather than the name.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { isPlainObject, normaliseNullableInteger } from '@/lib/persisted-state';
 import { ACHIEVEMENT_IDS, type AchievementId } from '@/features/achievements/registry';
 

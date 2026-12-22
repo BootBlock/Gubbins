@@ -19,7 +19,7 @@
  * {@link module:count-draft} seam; this module is only the persistence and the clock.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import type { FoundHereEntry, SerialisedPresence } from './cycle-count';
 import {

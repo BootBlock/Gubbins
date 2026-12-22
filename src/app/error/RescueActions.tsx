@@ -28,8 +28,8 @@ import {
   restoreRawSqlite,
   SQLITE_FILE_KIND,
 } from './safe-mode-actions';
-import { RestoredReload } from './RestoredReload';
-import { mustBeRead, type RestoreShortfall } from './restore-shortfall';
+import { mustBeRead } from './restore-shortfall';
+import { requireReload } from './useRestoredStore';
 
 /** A restore awaiting confirmation: a raw `.sqlite` binary or a full `.zip` archive. */
 type PendingRestore = { kind: 'sqlite' | 'archive'; file: File };
@@ -83,11 +83,6 @@ export interface RescueActionsProps {
    * {@link allowHardReset} off.
    */
   readonly restoreOnly?: boolean;
-  /**
-   * Called when a restore landed and the user has to reload. A screen that has a way on into the app must
-   * then show {@link RestoredReload} alone, because the app would run on the settings from before the restore.
-   */
-  readonly onReloadRequired?: (shortfall: RestoreShortfall) => void;
 }
 
 /**
@@ -97,11 +92,7 @@ export interface RescueActionsProps {
  * full-archive restore (Phase 17 — re-hydrates OPFS images too) likewise confirm
  * before overwriting the live database.
  */
-export function RescueActions({
-  allowHardReset = true,
-  restoreOnly = false,
-  onReloadRequired,
-}: RescueActionsProps = {}) {
+export function RescueActions({ allowHardReset = true, restoreOnly = false }: RescueActionsProps = {}) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [pending, setPending] = useState<PendingRestore | null>(null);
@@ -117,11 +108,6 @@ export function RescueActions({
   const [backupNote, setBackupNote] = useState<string | null>(null);
   /** True once a database copy was downloaded that could not be repaired first. */
   const [copyMayBeDamaged, setCopyMayBeDamaged] = useState(false);
-  /**
-   * A restore that landed, but left something for the user to read (issue #639). The database is *already*
-   * replaced, so this waits for a reload. It is not a failure to retry, and so it is apart from `actionError`.
-   */
-  const [restored, setRestored] = useState<RestoreShortfall | null>(null);
   const describeError = useErrorMessage();
   // The restore point's fallback proof-of-save, where the browser cannot give one (issue #502).
   const { confirmSaved, confirmSavedDialog } = useConfirmSaved();
@@ -220,10 +206,9 @@ export function RescueActions({
       // still be undone from that copy. A clean one reloads the page by itself.
       const restore = pending.kind === 'archive' ? restoreArchive : restoreRawSqlite;
       const outcome = await restore(pending.file, { force, acceptUnrepairedCopy, save });
-      if (mustBeRead(outcome)) {
-        setRestored(outcome);
-        onReloadRequired?.(outcome);
-      }
+      // One that left something to read (issue #639) is not a failure to retry: the database is *already*
+      // replaced. So the reload page takes the place of this whole screen.
+      if (mustBeRead(outcome)) requireReload(outcome);
     } catch (error) {
       console.error('[itemgubbins] rescue action failed', error);
       // Nothing was written, and the user may simply want another go at saving the copy — so
@@ -257,8 +242,6 @@ export function RescueActions({
       setRefusal(null);
     }
   };
-
-  if (restored) return <RestoredReload shortfall={restored} />;
 
   return (
     <div className="flex flex-col gap-2">
