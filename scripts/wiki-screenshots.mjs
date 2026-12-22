@@ -10,7 +10,12 @@
  *
  * Usage: start the dev server (`npm run dev`), then `node scripts/wiki-screenshots.mjs`.
  * Each shot is independent — one failing capture logs and is skipped, it never aborts
- * the run — so a partial UI change still refreshes every other image.
+ * the run — so a partial UI change still refreshes every other image. A step that fails
+ * is counted, and the run then exits with 1: no image is written from a state that a failed
+ * step left wrong.
+ *
+ * The app runs on a clock of its own (see `installSlowClock`), so the dates and times in the
+ * images are the same on every run.
  */
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +29,60 @@ const OUT = join(ROOT, 'docs', 'wiki', 'images');
 // A fixed, generous window so panels aren't clipped and layout is deterministic.
 const VIEWPORT = { width: 1440, height: 960 };
 
+/** The date and time that every image shows: 15 June 2026, 10:00 in the morning, in London. */
+const CLOCK_START = Date.UTC(2026, 5, 15, 9, 0, 5);
+/**
+ * How much slower than real time the app's clock runs. A run of some minutes then stays inside
+ * one minute of the app's time, and two events that are 100 ms apart still have different times,
+ * in the order they happened.
+ */
+const CLOCK_SLOWDOWN = 100;
+
+/** The real time at which the app's clock started. */
+const CLOCK_ORIGIN = Date.now();
+
+/**
+ * Replace `Date` in this realm with a clock that began at `start` when the real time was `origin`
+ * and runs `slowdown` times slower than real time. In a page, give the same clock to each worker
+ * that the page starts.
+ *
+ * The database lives in a worker and stamps what it writes, so the page alone is not enough: a
+ * page and a worker on different clocks disagree about what "the last 30 days" are. Each realm
+ * works its time out from the real clock and the same three numbers, so they always agree.
+ *
+ * A worker that another worker starts keeps the real clock. The only one is SQLite's file proxy,
+ * which stamps nothing, and which reads its options from its own address, so it cannot be started
+ * through the wrapper below.
+ *
+ * Serialised into the page and into each worker, so it can use nothing from outside itself.
+ */
+function installSlowClock(start, origin, slowdown) {
+  const RealDate = Date;
+  const now = () => start + Math.floor((RealDate.now() - origin) / slowdown);
+  globalThis.Date = new Proxy(RealDate, {
+    construct: (target, args, newTarget) =>
+      Reflect.construct(target, args.length > 0 ? args : [now()], newTarget),
+    apply: () => new RealDate(now()).toString(),
+    get: (target, key) => (key === 'now' ? now : Reflect.get(target, key, target)),
+  });
+  if (typeof document === 'undefined') return;
+
+  const install = `(${installSlowClock})(${start}, ${origin}, ${slowdown});`;
+  const scriptUrl = (source) => URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  globalThis.Worker = new Proxy(globalThis.Worker, {
+    construct(target, [url, options], newTarget) {
+      const worker = JSON.stringify(new URL(url, document.baseURI).href);
+      // The clock goes in before any of the worker's own code runs: static imports run in order,
+      // and so do the lines of a classic worker.
+      const entry =
+        options?.type === 'module'
+          ? `import ${JSON.stringify(scriptUrl(install))};\nimport ${worker};`
+          : `${install}\nimportScripts(${worker});`;
+      return Reflect.construct(target, [scriptUrl(entry), options], newTarget);
+    },
+  });
+}
+
 let captured = 0;
 let failed = 0;
 
@@ -34,7 +93,21 @@ const context = await browser.newContext({
   viewport: VIEWPORT,
   deviceScaleFactor: 2,
   reducedMotion: 'reduce',
+  // The machine that runs the capture must not decide how a date or an amount is written.
+  locale: 'en-GB',
+  timezoneId: 'Europe/London',
 });
+await context.addInitScript(`(${installSlowClock})(${CLOCK_START}, ${CLOCK_ORIGIN}, ${CLOCK_SLOWDOWN});`);
+// The app checks its clock against the `Date` header of its own server, corrects itself by the
+// difference, and warns about it on every screen. So the server tells the same time as the app.
+await context.route(
+  (url) => url.searchParams.has('_t'),
+  async (route) => {
+    const response = await route.fetch();
+    const now = CLOCK_START + Math.floor((Date.now() - CLOCK_ORIGIN) / CLOCK_SLOWDOWN);
+    await route.fulfill({ response, headers: { ...response.headers(), date: new Date(now).toUTCString() } });
+  },
+);
 // The app shows a "Grant persistent storage" banner above every screen until the browser grants
 // it, and a headless browser never does. The banner is not what any page documents, and it moves
 // everything below it down, so the captures run as a profile whose storage is already persistent.
@@ -52,20 +125,54 @@ async function chooseOption(combo, name, { exact = true } = {}) {
   await page.getByRole('option', { name, exact }).click();
 }
 
-/** Capture a single cropped shot of `locator` (or the viewport when omitted); tolerant. */
+/** What the app draws in place of content that it is still loading: a spinner, skeleton bars, a busy region. */
+const LOADING = '.animate-spin, .shimmer, [aria-busy="true"]';
+
+/**
+ * Wait until nothing inside `locator` is still loading.
+ *
+ * Every marker counts, not only the first: a screen of several panels is loaded when the last one
+ * is. A panel that never loads is a failure, because it documents nothing.
+ */
+async function waitUntilLoaded(locator) {
+  const root = await locator.elementHandle();
+  await page.waitForFunction(
+    ([el, loading]) => [...el.querySelectorAll(loading)].every((marker) => !marker.checkVisibility()),
+    [root, LOADING],
+    { timeout: 30000 },
+  );
+}
+
+/**
+ * Wait until `locator` shows what its image is there to document.
+ *
+ * `expected` names content that only a loaded screen has: text, or a locator. The absence of a
+ * loading marker is not enough alone, because a screen has none before its first query starts.
+ */
+async function waitUntilReady(locator, expected = []) {
+  for (const content of expected) {
+    const target = typeof content === 'string' ? locator.getByText(content).first() : content;
+    await target.waitFor({ state: 'visible', timeout: 30000 });
+  }
+  await waitUntilLoaded(locator);
+}
+
+/**
+ * Capture a single cropped shot of `locator` (or the viewport when omitted); tolerant.
+ *
+ * `opts.expect` is the content that the image must show: see {@link waitUntilReady}.
+ */
 async function shot(name, locator, opts = {}) {
   const path = join(OUT, `${name}.png`);
   try {
-    if (locator) {
-      await locator.waitFor({ state: 'visible', timeout: 8000 });
-      await page.waitForTimeout(opts.settle ?? 350);
-      // A panel that is still loading documents nothing, so a spinner that never clears is a failure.
-      await locator.locator('.animate-spin').first().waitFor({ state: 'hidden', timeout: 30000 });
-      await locator.screenshot({ path });
-    } else {
-      await page.waitForTimeout(opts.settle ?? 350);
-      await page.screenshot({ path, clip: opts.clip });
-    }
+    const subject = locator ?? page.locator('body');
+    await subject.waitFor({ state: 'visible', timeout: 8000 });
+    await waitUntilReady(subject, opts.expect);
+    await page.waitForTimeout(opts.settle ?? 350);
+    // Again, because a query can start during the pause.
+    await waitUntilLoaded(subject);
+    if (locator) await locator.screenshot({ path });
+    else await page.screenshot({ path, clip: opts.clip });
     captured += 1;
     console.log(`  ✓ ${name}.png`);
   } catch (err) {
@@ -85,22 +192,40 @@ async function attempt(name, steps) {
 }
 
 /**
- * Run `steps` in a window tall enough to show all of `content`, which scrolls inside a pane.
+ * Run `steps` in a window tall enough to show all of `content`.
  *
- * Such a pane never grows past the window, so a capture of it stops at the fold.
+ * Content that scrolls, in a pane of its own or with the document, stops at the fold: a capture of a
+ * pane ends there, and a panel that loads only when it is on screen stays a spinner below it. Such
+ * a panel can grow as it loads and push the next one back below the fold, so the window grows until
+ * everything is loaded and nothing is left to scroll to.
  */
-async function withFullHeight(content, steps) {
-  const hidden = await content.evaluate((el) => {
-    const panes = [el, ...el.querySelectorAll('*')];
-    return Math.max(
-      ...panes.map((pane) =>
-        /auto|scroll/.test(getComputedStyle(pane).overflowY) ? pane.scrollHeight - pane.clientHeight : 0,
-      ),
-      0,
-    );
-  });
-  await page.setViewportSize({ ...VIEWPORT, height: VIEWPORT.height + hidden });
+async function withFullHeight(content, steps, expected) {
+  const hiddenHeight = () =>
+    content.evaluate((el) => {
+      const panes = [el, ...el.querySelectorAll('*')].filter((pane) =>
+        /auto|scroll/.test(getComputedStyle(pane).overflowY),
+      );
+      // The document scrolls whatever its own overflow says, so it is not behind the filter.
+      return Math.max(
+        0,
+        ...[document.scrollingElement, ...panes].map((pane) => pane.scrollHeight - pane.clientHeight),
+      );
+    });
+  let height = VIEWPORT.height;
+  await content.waitFor({ state: 'visible', timeout: 8000 });
   try {
+    // A pane of a fixed height hides the same amount in a window of any height. The comparison
+    // with the last measurement stops the loop there.
+    for (
+      let hidden = await hiddenHeight(), last = 0;
+      hidden > 0 && hidden !== last;
+      hidden = await hiddenHeight()
+    ) {
+      last = hidden;
+      height += hidden;
+      await page.setViewportSize({ ...VIEWPORT, height });
+      await waitUntilReady(content, expected);
+    }
     await steps();
   } finally {
     await page.setViewportSize(VIEWPORT);
@@ -289,11 +414,12 @@ async function addCategoryWithField(categoryName, fieldName) {
  * though its target is visible and enabled the whole time.
  */
 async function waitForToastsToClear() {
-  await page
-    .locator('[data-testid="toast"]')
-    .last()
-    .waitFor({ state: 'hidden', timeout: 10000 })
-    .catch(() => {});
+  // Not tolerant: a toast that stays would be in the next image, or would take its clicks.
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[data-testid="toast"]')].every((toast) => !toast.checkVisibility()),
+    null,
+    { timeout: 15000 },
+  );
 }
 
 /** Open a location's Edit dialog from its row in the tree. */
@@ -430,8 +556,8 @@ async function addItemPhoto(itemName, hue) {
   await page.waitForTimeout(600);
 }
 
-// Photograph a few of the seeded items. Guarded as one step: without photos the Card and Gallery
-// shots are still captured, just with the no-image fallback the app draws.
+// Photograph a few of the seeded items. Guarded as one step, and counted when it fails: the Card
+// and Gallery shots would then be taken with the no-image fallback in place of a photo.
 try {
   await gotoInventory();
   const photographed = [
@@ -447,7 +573,7 @@ try {
       .getByRole('heading', { name })
       .locator('xpath=ancestor::div[contains(@class,"select-none")][1]')
       .first();
-    if (!(await card.isVisible().catch(() => false))) continue;
+    await card.waitFor({ state: 'visible', timeout: 8000 });
     // Skip an item that already carries a photo, so a re-run against a seeded profile does not
     // stack a second identical image onto every one of them.
     if ((await card.locator('img').count()) > 0) continue;
@@ -464,13 +590,20 @@ console.log('Capturing screenshots…');
 // Dashboard overview.
 await attempt('dashboard.png', async () => {
   await page.goto(`${BASE}`, { waitUntil: 'domcontentloaded' });
-  await shot('dashboard', page.locator('#main-content'), { settle: 800 });
+  // The stock value of the seed: a widget that still loads has skeleton bars in place of it.
+  await shot('dashboard', page.locator('#main-content'), {
+    settle: 800,
+    expect: ['£265.50', 'Workshop LED Sign', 'Label Printer', 'SQLite'],
+  });
 });
 
 // Inventory workspace (location tree + item list).
 await attempt('inventory-workspace.png', async () => {
   await gotoInventory();
-  await shot('inventory-workspace', page.locator('#main-content'), { settle: 600 });
+  await shot('inventory-workspace', page.locator('#main-content'), {
+    settle: 600,
+    expect: ['M3 × 10 Socket Screws', 'Label Printer'],
+  });
 });
 
 // The location tree on its own.
@@ -531,26 +664,23 @@ try {
 
   // Drag a rectangle over the second bay, in the image's own proportions.
   await editor.getByRole('radio', { name: 'Rectangle' }).first().click();
-  const canvasBox = await editor.locator('img').first().boundingBox();
-  if (canvasBox) {
-    const at = (fx, fy) => ({
-      x: canvasBox.x + canvasBox.width * fx,
-      y: canvasBox.y + canvasBox.height * fy,
-    });
-    const from = at(0.28, 0.16);
-    const to = at(0.48, 0.84);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 12 });
-    await page.mouse.up();
-    await page.waitForTimeout(900);
-    const nameField = editor.getByLabel(/Region name/i).first();
-    if (await nameField.isVisible().catch(() => false)) {
-      await nameField.fill('Bay 2 — capacitors');
-      await nameField.blur();
-      await page.waitForTimeout(600);
-    }
-  }
+  // Not tolerant: without the photo or the name field there is no region to document.
+  const canvasBox = await visibleBox(editor.locator('img').first());
+  const at = (fx, fy) => ({
+    x: canvasBox.x + canvasBox.width * fx,
+    y: canvasBox.y + canvasBox.height * fy,
+  });
+  const from = at(0.28, 0.16);
+  const to = at(0.48, 0.84);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+  const nameField = editor.getByLabel(/Region name/i).first();
+  await nameField.waitFor({ state: 'visible', timeout: 8000 });
+  await nameField.fill('Bay 2 — capacitors');
+  await nameField.blur();
+  await page.waitForTimeout(600);
   await shot('location-region-editor', editor, { settle: 500 });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
@@ -728,14 +858,15 @@ for (const [name, mode, height] of [
     failed += 1;
     console.warn(`  ✗ ${name}.png — ${err instanceof Error ? err.message : String(err)}`);
   }
-  // Restore Card view for the later shots, whether or not the capture succeeded.
-  try {
+  // Restore Card view for the later shots, whether or not the capture succeeded. From a fresh load
+  // of the screen, so that a menu which a failed step left open is not in the way. Counted when it
+  // fails: the view is a saved preference, and every later image of the inventory would show it.
+  await attempt(`card view after ${name}.png`, async () => {
+    await gotoInventory();
     await page.getByRole('button', { name: 'More inventory actions' }).click();
     await page.getByRole('menuitem', { name: /^View:/ }).click();
     await page.getByRole('menuitemradio', { name: 'Card' }).click();
-  } catch {
-    // The menu may already be closed on a mid-step failure; the next gotoInventory recovers.
-  }
+  });
 }
 
 // The pagination control (issue #20) — enable "Paginate list", shrink the page size so the
@@ -874,8 +1005,8 @@ try {
 // Draw a little stock down, so the Reports screen has something to report a consumption rate
 // for — it is reported per unit of measure (grams from the gauge, bare units from the screws),
 // and with nothing consumed its panel photographs as an empty state. Deliberately placed *after*
-// the `item-card-gauge` capture above so that image still shows a full gauge. Tolerant like every
-// other step here: a failure costs the data, not the run.
+// the `item-card-gauge` capture above so that image still shows a full gauge. A failure here is
+// counted: the Reports and Activity images below would show a seed that is not the documented one.
 try {
   await gotoInventory();
   const filamentCard = page
@@ -903,29 +1034,41 @@ try {
   }
   await waitForToastsToClear();
 } catch (err) {
-  console.warn(`  ! consumption seed skipped — ${err instanceof Error ? err.message : String(err)}`);
+  failed += 1;
+  console.warn(`  ✗ consumption seed — ${err instanceof Error ? err.message : String(err)}`);
 }
 
 // ── Data-dependent screens (need the seed above) ─────────────────────────────
-async function screenShot(name, path) {
+/**
+ * Capture the main region of the screen at `path`, once it shows each of `expect`.
+ *
+ * `fullHeight` is for a screen that loads a panel only when the panel is on screen.
+ */
+async function screenShot(name, path, { expect, fullHeight = false }) {
   try {
     await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(800);
-    await shot(name, page.locator('#main-content'), { settle: 400 });
+    const main = page.locator('#main-content');
+    const capture = () => shot(name, main, { settle: 400, expect });
+    await (fullHeight ? withFullHeight(main, capture, expect) : capture());
   } catch (err) {
     failed += 1;
     console.warn(`  ✗ ${name}.png — ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
-await screenShot('contacts', 'contacts');
-await screenShot('bookings', 'bookings');
-await screenShot('reports', 'reports');
-await screenShot('activity', 'activity');
-await screenShot('alerts', 'alerts');
-await screenShot('upcoming', 'upcoming');
-await screenShot('sync', 'sync');
-await screenShot('home-assistant', 'home-assistant');
+await screenShot('contacts', 'contacts', { expect: ['Alex Rivera'] });
+await screenShot('bookings', 'bookings', { expect: ['No bookings yet'] });
+// Reports loads a panel only when it is on screen, and most of its panels are below the fold. The
+// figures are the seed's: stock worth £265.40 after the draw-down above, at 5 g of filament a day.
+await screenShot('reports', 'reports', {
+  fullHeight: true,
+  expect: ['£265.40', '5g/day', 'Valuation over time', 'Quality checks'],
+});
+await screenShot('activity', 'activity', { expect: ['Gauge updated', 'Label Printer'] });
+await screenShot('alerts', 'alerts', { expect: ['No active alerts'] });
+await screenShot('upcoming', 'upcoming', { expect: ['Nothing upcoming'] });
+await screenShot('sync', 'sync', { expect: ['Share settings between my devices', 'Push now'] });
+await screenShot('home-assistant', 'home-assistant', { expect: ['What you are about to build'] });
 
 // ── A project with a budget, expenses and a bill of materials ────────────────
 // Filled in here rather than with the rest of the seed, so that its spend and its shopping list
@@ -1087,8 +1230,11 @@ try {
 // The Modules manager (populated purely from the feature registry — no seed data needed).
 try {
   await page.goto(`${BASE}modules`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(700);
-  await shot('modules', page.locator('#main-content'), { settle: 400 });
+  // Each module's control is a Select, so the first of them is there once the list is.
+  await shot('modules', page.locator('#main-content'), {
+    settle: 400,
+    expect: [page.locator('#main-content').getByRole('combobox').first()],
+  });
 } catch (err) {
   failed += 1;
   console.warn(`  ✗ modules.png — ${err instanceof Error ? err.message : String(err)}`);
@@ -1096,61 +1242,54 @@ try {
 
 // The Achievements screen (issue #412). Captured after the seeding above, so the item-count
 // achievements the run has crossed show as unlocked beside the ones still to earn.
-await screenShot('achievements', 'achievements');
+await screenShot('achievements', 'achievements', { expect: ['Unlocked', 'Locked'] });
 
-// Settings → Appearance (light, then dark).
+// Settings: Appearance (light, then dark), the filter box and the unit rows. One attempt for the four
+// images, so that one cause is one failure: each step that fails ends the block, and no later image is
+// taken of a dialog that the step left in the wrong state.
 await attempt('settings', async () => {
   await page.goto(`${BASE}settings`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: 'Settings' }).waitFor({ state: 'visible', timeout: 8000 });
   await page.getByRole('tab', { name: 'Appearance' }).click();
+  const dialog = page.getByRole('dialog').first();
+
+  // Force Light, capture; then Dark, capture — so the pair genuinely contrasts the themes
+  // (the app's default is Dark, so an untoggled shot would be dark twice). After each click
+  // move the pointer off the control so its hover tooltip doesn't obscure the panel.
+  for (const [name, mode, scheme] of [
+    ['settings-appearance', 'mode-light', 'light'],
+    ['settings-appearance-dark', 'mode-dark', 'dark'],
+  ]) {
+    await page.getByTestId(mode).click();
+    // The theme is a class on the root element: wait for the one that the image is to show.
+    await page.waitForFunction(
+      (wanted) => document.documentElement.classList.contains('dark') === (wanted === 'dark'),
+      scheme,
+    );
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(700);
+    await shot(name, dialog, { settle: 500 });
+  }
+
+  // The cross-tab filter box (issue #133). "stock" is chosen because it matches rows in more than
+  // one section, so the shot actually shows the point of it: results from across the whole dialog,
+  // each group captioned with the section it came from.
+  const search = page.getByTestId('settings-search');
+  await search.fill('stock');
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(700);
+  await shot('settings-search', dialog, { settle: 500 });
+  await search.fill('');
+  await page.waitForTimeout(300);
+
+  // The unit rows (issue #267). The *volume* row is what's scrolled to rather than the weight one:
+  // scrolling stops as soon as the target is visible, so aiming at the last of the three leaves
+  // the two above it in frame, which is the point of the shot.
+  await page.getByTestId('setting-volume-unit').scrollIntoViewIfNeeded();
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(500);
+  await shot('settings-units', dialog, { settle: 400 });
 });
-
-// Force Light, capture; then Dark, capture — so the pair genuinely contrasts the themes
-// (the app's default is Dark, so an untoggled shot would be dark twice). After each click
-// move the pointer off the control so its hover tooltip doesn't obscure the panel.
-await page
-  .locator('[data-testid="mode-light"]')
-  .click()
-  .catch(() => {});
-await page.mouse.move(10, 10);
-await page.waitForTimeout(700);
-await shot('settings-appearance', page.getByRole('dialog').first(), { settle: 500 });
-
-await page
-  .locator('[data-testid="mode-dark"]')
-  .click()
-  .catch(() => {});
-await page.mouse.move(10, 10);
-await page.waitForTimeout(700);
-await shot('settings-appearance-dark', page.getByRole('dialog').first(), { settle: 500 });
-// Leave the app on its default Dark theme for any later shots.
-
-// Settings → the cross-tab filter box (issue #133). "stock" is chosen because it matches rows in
-// more than one section, so the shot actually shows the point of it: results from across the
-// whole dialog, each group captioned with the section it came from.
-await page
-  .locator('[data-testid="settings-search"]')
-  .fill('stock')
-  .catch(() => {});
-await page.mouse.move(10, 10);
-await page.waitForTimeout(700);
-await shot('settings-search', page.getByRole('dialog').first(), { settle: 500 });
-await page
-  .locator('[data-testid="settings-search"]')
-  .fill('')
-  .catch(() => {});
-await page.waitForTimeout(300);
-
-// Settings → the unit rows (issue #267). The *volume* row is what's scrolled to rather than the
-// weight one: scrolling stops as soon as the target is visible, so aiming at the last of the
-// three leaves the two above it in frame, which is the point of the shot.
-await page
-  .locator('[data-testid="setting-volume-unit"]')
-  .scrollIntoViewIfNeeded()
-  .catch(() => {});
-await page.mouse.move(10, 10);
-await page.waitForTimeout(500);
-await shot('settings-units', page.getByRole('dialog').first(), { settle: 400 });
 
 // ── Users, roles & sign-in (issue #79) ───────────────────────────────────────
 // Deliberately last. The `users` module is opt-in and switching it on raises the sign-in gate
@@ -1208,7 +1347,10 @@ try {
   await pwDialog.getByRole('button', { name: 'Save password' }).click();
   await pwDialog.waitFor({ state: 'hidden', timeout: 8000 });
 
-  await shot('users-screen', page.locator('#main-content'), { settle: 600 });
+  await shot('users-screen', page.locator('#main-content'), {
+    settle: 600,
+    expect: ['Sam Okonkwo', 'Priya Nair', 'Jo Brennan'],
+  });
 
   // The role editor for Stocker — a partly-ticked role shows the grid far better than an
   // all-or-nothing one. Scoped to the row naming Stocker rather than a positional index, so
@@ -1236,7 +1378,7 @@ try {
   await page
     .getByRole('heading', { name: /Who’s using itemGubbins/ })
     .waitFor({ state: 'visible', timeout: 10000 });
-  await shot('sign-in', page.locator('#main-content'), { settle: 700 });
+  await shot('sign-in', page.locator('#main-content'), { settle: 700, expect: ['Sam Okonkwo'] });
 
   // Leave the profile as the run found it: the gate would otherwise front every later shot
   // if a capture step is ever appended below this one.

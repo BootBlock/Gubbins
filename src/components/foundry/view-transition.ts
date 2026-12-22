@@ -158,8 +158,11 @@ export function resolveRouteViewTransitionTypes({ pathChanged }: RouteChangeInfo
  *
  * Resolves once the update has been applied, and rejects if the update fails, whether or not a
  * transition ran — the router waits on it before it settles the navigation. A failure needs no report
- * here: the router's load rejects with it, nothing handles that load for a navigation, and so it
- * already appears once. An update that a newer navigation supersedes resolves instead.
+ * here, and must not be hidden here: the router's load rejects with it, and nothing handles that load
+ * for a navigation, so it already appears. It appears once for each navigation that waited for the
+ * update, because the load of a navigation that a newer one replaced settles as the newer one does.
+ * To resolve here after a report would stop the repeats, but a caller that waits for a navigation
+ * would then see a failed one succeed. `src/app/router.test.ts` pins each of these counts.
  */
 export function startRouteViewTransition(
   update: () => Promise<void>,

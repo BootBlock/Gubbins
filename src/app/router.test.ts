@@ -77,15 +77,46 @@ describe('route view transitions', () => {
 
   it.each(SKIPPED_ANIMATIONS)('reports nothing when the browser skips the animation (%s)', async (skip) => {
     const calls = stubBrowserViewTransitions({ skip });
+    // The first load of the router starts transitions of its own, so only the growth counts.
+    let beforeNavigation = -1;
     const reported = await collectUnhandledRejections(async () => {
       const router = await loadRouter();
+      beforeNavigation = calls.length;
       await router.navigate({ to: '/contacts' });
       expect(router.state.resolvedLocation?.pathname).toBe('/contacts');
     });
 
-    expect(calls.length).toBeGreaterThan(0);
+    expect(calls).toHaveLength(beforeNavigation + 1);
     expect(reported).toEqual([]);
   });
+
+  it('reports nothing when a newer navigation cuts the animation of an older one short', async () => {
+    const router = await loadRouter();
+    const calls = stubBrowserViewTransitions({
+      skip: (index) => (index === 0 ? SKIPPED_ANIMATIONS[0] : undefined),
+    });
+
+    const reported = await collectUnhandledRejections(async () => {
+      const older = router.navigate({ to: '/contacts' });
+      await vi.waitFor(() => expect(calls).toHaveLength(1));
+      await Promise.all([older, router.navigate({ to: '/bookings' })]);
+    });
+
+    expect(calls).toHaveLength(2);
+    expect(router.state.resolvedLocation?.pathname).toBe('/bookings');
+    expect(reported).toEqual([]);
+  });
+
+  /** Make every update of `router` fail, and resolve `attempted` when the router tries the first. */
+  function failUpdates(router: Awaited<ReturnType<typeof loadRouter>>, failure: Error) {
+    let attempt!: () => void;
+    const attempted = new Promise<void>((resolve) => (attempt = resolve));
+    router.startTransition = () => {
+      attempt();
+      return Promise.reject(failure);
+    };
+    return attempted;
+  }
 
   it.each([
     { path: 'with a transition', typesSupported: true },
@@ -95,11 +126,32 @@ describe('route view transitions', () => {
     const router = await loadRouter({ typesSupported });
     calls.length = 0;
     const failure = new Error('the update failed');
-    router.startTransition = () => Promise.reject(failure);
+    const attempted = failUpdates(router, failure);
 
-    const reported = await collectUnhandledRejections(() => router.history.push('/contacts'));
+    // The push returns before the router has loaded the screen, so wait for the update itself.
+    const reported = await collectUnhandledRejections(() => {
+      router.history.push('/contacts');
+      return attempted;
+    });
 
     expect(calls).toHaveLength(typesSupported ? 1 : 0);
     expect(reported).toEqual([failure]);
+  });
+
+  it('reports an update that fails once for each navigation that waited for it', async () => {
+    stubBrowserViewTransitions();
+    const router = await loadRouter();
+    const failure = new Error('the update failed');
+    const attempted = failUpdates(router, failure);
+
+    // The load of a navigation that a newer one replaces settles as the newer one does. That is the
+    // router's own behaviour: the app adds no report of its own, and hides none.
+    const reported = await collectUnhandledRejections(() => {
+      router.history.push('/contacts');
+      router.history.push('/bookings');
+      return attempted;
+    });
+
+    expect(reported).toEqual([failure, failure]);
   });
 });

@@ -5,12 +5,16 @@
 /**
  * Install a `document.startViewTransition` that settles its promises as a browser does: the update
  * runs after the call returns, a failed update rejects all three promises, and a skipped animation
- * rejects `ready` alone. Remove it with {@link removeViewTransitionStub}.
+ * rejects `ready` alone. `skip` is the error of every transition, or a function that gives the error
+ * of the transition with that index, if it has one. Remove it with {@link removeViewTransitionStub}.
  */
-export function stubBrowserViewTransitions({ skip }: { skip?: DOMException } = {}) {
+export function stubBrowserViewTransitions({
+  skip,
+}: { skip?: DOMException | ((index: number) => DOMException | undefined) } = {}) {
   const calls: { types?: string[] }[] = [];
   const start = (arg: (() => unknown) | { update: () => unknown; types: string[] }) => {
     const { update, types } = typeof arg === 'function' ? { update: arg, types: undefined } : arg;
+    const skipped = typeof skip === 'function' ? skip(calls.length) : skip;
     calls.push({ types });
     // Three branches of one promise, because handling any of them must not count as handling another.
     const updated = Promise.resolve().then(async () => {
@@ -20,7 +24,7 @@ export function stubBrowserViewTransitions({ skip }: { skip?: DOMException } = {
       updateCallbackDone: updated.then(() => {}),
       finished: updated.then(() => {}),
       ready: updated.then(() => {
-        if (skip) throw skip;
+        if (skipped) throw skipped;
       }),
     };
   };
