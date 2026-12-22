@@ -6,7 +6,7 @@ it.
 
 **Where to find it:** the **Upcoming** screen (in the menu, when the module is enabled).
 
-![The Upcoming agenda of everything due](images/upcoming.png)
+![The Upcoming agenda when nothing is due](images/upcoming.png)
 
 ## One agenda for everything due
 

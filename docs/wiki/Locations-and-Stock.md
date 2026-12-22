@@ -12,7 +12,7 @@ Locations are **hierarchical** — a location can sit inside another, as deep as
 
 > Garage → Shelf A → Bin 3
 
-![The location tree, with a nested location and colour swatches](images/locations-tree.png)
+![The location tree, with a nested location and the names of two locations tinted in their colours](images/locations-tree.png)
 
 Each location can have:
 

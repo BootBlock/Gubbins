@@ -9,22 +9,33 @@
  * `docs/wiki/images/`. Re-run it to regenerate the images as the UI evolves.
  *
  * Usage: start the dev server (`npm run dev`), then `node scripts/wiki-screenshots.mjs`.
- * Each shot is independent — one failing capture logs and is skipped, it never aborts
- * the run — so a partial UI change still refreshes every other image. A step that fails
- * is counted, and the run then exits with 1: no image is written from a state that a failed
- * step left wrong.
+ * The server must send the cross-origin isolation headers itself, as the dev and preview servers
+ * do: the run blocks the service worker that adds them on a static host.
  *
- * The app runs on a clock of its own (see `installSlowClock`), so the dates and times in the
- * images are the same on every run.
+ * Each shot is independent — one failing capture logs and is skipped, it never aborts
+ * the run — so a partial UI change still refreshes every other image. A failure is counted, and
+ * the run then exits with 1.
+ *
+ * The seed, and each preference that a capture changes for its own image (the view, pagination,
+ * the theme), is state that later images depend on. A step that sets up or puts back such state
+ * ends the run when it fails (see `endRun`), so no later image is written from it.
+ *
+ * The app runs on a clock of its own (see `installSlowClock`). Every date in the images is the
+ * same on every run, and so is every time of day, which the app shows to the minute. The app shows
+ * an age ("3 seconds ago") in no image: that text would depend on how fast the run was.
+ *
+ * Set `WIKI_TEXT` to a folder to also write the text of each image there, one file for each. Two
+ * runs that show the same text and figures write the same files.
  */
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 const BASE = process.env.WIKI_BASE ?? 'http://localhost:5173/itemGubbins/';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs', 'wiki', 'images');
+const TEXT_OUT = process.env.WIKI_TEXT;
 
 // A fixed, generous window so panels aren't clipped and layout is deterministic.
 const VIEWPORT = { width: 1440, height: 960 };
@@ -42,9 +53,11 @@ const CLOCK_SLOWDOWN = 100;
 const CLOCK_ORIGIN = Date.now();
 
 /**
- * Replace `Date` in this realm with a clock that began at `start` when the real time was `origin`
- * and runs `slowdown` times slower than real time. In a page, give the same clock to each worker
- * that the page starts.
+ * Give this realm a clock that began at `start` when the real time was `origin` and runs `slowdown`
+ * times slower than real time. In a page, give the same clock to each worker that the page starts.
+ *
+ * Every way to ask for the present time goes through it: `Date.now()`, `new Date()`, `Date()`, the
+ * constructor that a date itself names, a date format that is given no date, and `Temporal.Now`.
  *
  * The database lives in a worker and stamps what it writes, so the page alone is not enough: a
  * page and a worker on different clocks disagree about what "the last 30 days" are. Each realm
@@ -65,6 +78,41 @@ function installSlowClock(start, origin, slowdown) {
     apply: () => new RealDate(now()).toString(),
     get: (target, key) => (key === 'now' ? now : Reflect.get(target, key, target)),
   });
+  // Each date names its constructor, so `new date.constructor()` would otherwise reach the real clock.
+  // The prototype is the real one, so this also covers a date that the browser itself made.
+  RealDate.prototype.constructor = globalThis.Date;
+
+  // A date format that is given no date formats the present time, which it reads for itself.
+  const formatPrototype = Intl.DateTimeFormat.prototype;
+  const realFormat = Object.getOwnPropertyDescriptor(formatPrototype, 'format').get;
+  const formats = new WeakMap();
+  Object.defineProperty(formatPrototype, 'format', {
+    configurable: true,
+    get() {
+      const format = realFormat.call(this);
+      // One function for each formatter, as the real getter gives.
+      if (!formats.has(this)) formats.set(this, (date) => format(date === undefined ? now() : date));
+      return formats.get(this);
+    },
+  });
+  const realFormatToParts = formatPrototype.formatToParts;
+  formatPrototype.formatToParts = function formatToParts(date) {
+    return realFormatToParts.call(this, date === undefined ? now() : date);
+  };
+
+  if (typeof Temporal !== 'undefined') {
+    const instant = () => Temporal.Instant.fromEpochMilliseconds(now());
+    const zoned = (zone = Temporal.Now.timeZoneId()) => instant().toZonedDateTimeISO(zone);
+    for (const [name, value] of Object.entries({
+      instant,
+      zonedDateTimeISO: zoned,
+      plainDateTimeISO: (zone) => zoned(zone).toPlainDateTime(),
+      plainDateISO: (zone) => zoned(zone).toPlainDate(),
+      plainTimeISO: (zone) => zoned(zone).toPlainTime(),
+    })) {
+      Object.defineProperty(Temporal.Now, name, { value, writable: true, configurable: true });
+    }
+  }
   if (typeof document === 'undefined') return;
 
   const install = `(${installSlowClock})(${start}, ${origin}, ${slowdown});`;
@@ -96,6 +144,9 @@ const context = await browser.newContext({
   // The machine that runs the capture must not decide how a date or an amount is written.
   locale: 'en-GB',
   timezoneId: 'Europe/London',
+  // A service worker answers a request from its own cache, where the route below cannot reach it.
+  // No documented screen needs one, and the dev server registers none.
+  serviceWorkers: 'block',
 });
 await context.addInitScript(`(${installSlowClock})(${CLOCK_START}, ${CLOCK_ORIGIN}, ${CLOCK_SLOWDOWN});`);
 // The app checks its clock against the `Date` header of its own server, corrects itself by the
@@ -114,6 +165,9 @@ await context.route(
 await context.addInitScript(() => {
   StorageManager.prototype.persisted = async () => true;
   StorageManager.prototype.persist = async () => true;
+  // The browser works its quota out from the free space of the machine that runs the capture, and the
+  // space used changes a little from run to run. The dashboard shows both.
+  StorageManager.prototype.estimate = async () => ({ usage: 1_800_000, quota: 10_000_000_000 });
 });
 const page = await context.newPage();
 page.setDefaultTimeout(12000);
@@ -132,26 +186,46 @@ const LOADING = '.animate-spin, .shimmer, [aria-busy="true"]';
  * Wait until nothing inside `locator` is still loading.
  *
  * Every marker counts, not only the first: a screen of several panels is loaded when the last one
- * is. A panel that never loads is a failure, because it documents nothing.
+ * is. A panel that never loads is a failure, because it documents nothing. A picture counts too: one
+ * that has not arrived, or that failed, is an empty box in the image.
  */
 async function waitUntilLoaded(locator) {
   const root = await locator.elementHandle();
   await page.waitForFunction(
-    ([el, loading]) => [...el.querySelectorAll(loading)].every((marker) => !marker.checkVisibility()),
+    ([el, loading]) =>
+      [...el.querySelectorAll(loading)].every((marker) => !marker.checkVisibility()) &&
+      [...el.querySelectorAll('img')].every(
+        (image) => !image.checkVisibility() || (image.complete && image.naturalWidth > 0),
+      ),
     [root, LOADING],
     { timeout: 30000 },
   );
 }
 
+/** The characters of `text` as a pattern that matches them and nothing else. */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * Wait until `locator` shows what its image is there to document.
  *
- * `expected` names content that only a loaded screen has: text, or a locator. The absence of a
- * loading marker is not enough alone, because a screen has none before its first query starts.
+ * `expected` names content that only a loaded screen has. The absence of a loading marker is not
+ * enough alone, because a screen has none before its first query starts. Each entry is one of:
+ *
+ * - a string, which some element inside `locator` must contain, in the same letter case;
+ * - a pattern, which the whole text of some element must match, so `^` and `$` are its two ends;
+ * - a locator, for content that has no text of its own.
+ *
+ * A marker must be something that a screen which failed to load does not have. A heading, a label
+ * or part of a longer sentence that is always there proves nothing.
  */
 async function waitUntilReady(locator, expected = []) {
   for (const content of expected) {
-    const target = typeof content === 'string' ? locator.getByText(content).first() : content;
+    const target =
+      typeof content === 'string'
+        ? locator.getByText(new RegExp(literal(content))).first()
+        : content instanceof RegExp
+          ? locator.getByText(content).first()
+          : content;
     await target.waitFor({ state: 'visible', timeout: 30000 });
   }
   await waitUntilLoaded(locator);
@@ -167,12 +241,16 @@ async function shot(name, locator, opts = {}) {
   try {
     const subject = locator ?? page.locator('body');
     await subject.waitFor({ state: 'visible', timeout: 8000 });
+    // The pointer stays where the last click left it, and what is under it now would be drawn as
+    // hovered, or with its tooltip. The corner of the window has nothing in it.
+    await page.mouse.move(0, 0);
     await waitUntilReady(subject, opts.expect);
     await page.waitForTimeout(opts.settle ?? 350);
     // Again, because a query can start during the pause.
     await waitUntilLoaded(subject);
     if (locator) await locator.screenshot({ path });
     else await page.screenshot({ path, clip: opts.clip });
+    if (TEXT_OUT) await writeFile(join(TEXT_OUT, `${name}.txt`), await subject.innerText());
     captured += 1;
     console.log(`  ✓ ${name}.png`);
   } catch (err) {
@@ -189,6 +267,35 @@ async function attempt(name, steps) {
     failed += 1;
     console.warn(`  ✗ ${name} — ${err instanceof Error ? err.message : String(err)}`);
   }
+}
+
+/**
+ * End the run, because `name` failed and later images depend on the state that it was to leave.
+ * The images already written are sound, and the exit code is 1.
+ */
+async function endRun(name, err) {
+  failed += 1;
+  console.warn(`  ✗ ${name} — ${err instanceof Error ? err.message : String(err)}`);
+  console.warn(`\nStopped: ${captured} captured, ${failed} failed. No later image was written.`);
+  await closeBrowser();
+  process.exit(1);
+}
+
+/** Run steps that set up or put back state which later images depend on: see {@link endRun}. */
+async function required(name, steps) {
+  try {
+    await steps();
+  } catch (err) {
+    await endRun(name, err);
+  }
+}
+
+/**
+ * Close the browser on a deadline. The app's SQLite worker can keep the context alive, and a
+ * browser that declines to shut down must not hold the run open.
+ */
+function closeBrowser() {
+  return Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 }
 
 /**
@@ -300,8 +407,16 @@ async function dismissFirstRun(timeout = 6000) {
 
 // ── Boot + dismiss the first-run module chooser ──────────────────────────────
 await mkdir(OUT, { recursive: true });
-await gotoInventory();
-await dismissFirstRun();
+if (TEXT_OUT) await mkdir(TEXT_OUT, { recursive: true });
+await required('boot', async () => {
+  await gotoInventory();
+  await dismissFirstRun();
+  // The database needs an isolated page, and with the service worker blocked only the server can
+  // make it one.
+  if (!(await page.evaluate(() => crossOriginIsolated))) {
+    throw new Error('the page is not cross-origin isolated: the server must send the COOP and COEP headers');
+  }
+});
 
 // ── Seed synthetic demo data (idempotent-ish: created once per fresh profile) ─
 // A unit cost gives the valuation/spend reports something to show.
@@ -466,14 +581,8 @@ async function addLocation(name, { description, colour, parent } = {}) {
   await page.getByText(name).first().waitFor({ state: 'visible', timeout: 8000 });
 }
 
-// Only seed if the inventory looks empty (a fresh profile). Re-runs against an already
-// seeded profile skip straight to capture.
-const alreadySeeded = await page
-  .getByText('M3 × 10 Socket Screws')
-  .isVisible()
-  .catch(() => false);
-
-if (!alreadySeeded) {
+// Every image shows the seed, so a seed that fails ends the run.
+await required('seed', async () => {
   console.log('Seeding synthetic demo data…');
   await addLocation('Garage', { description: 'Main workshop and storage', colour: 'Teal' });
   await addLocation('Workshop Shelf A', { parent: 'Garage' });
@@ -504,7 +613,7 @@ if (!alreadySeeded) {
   await addContact('Alex Rivera');
   await addProject('Workshop LED Sign');
   await addWish('Cordless impact driver', 120);
-}
+});
 
 /**
  * Give an item a **synthetic** photo, so the photo-led views (Card, Gallery) document what they
@@ -551,14 +660,15 @@ async function addItemPhoto(itemName, hue) {
     .locator('input[type="file"]')
     .first()
     .setInputFiles({ name: 'sample.webp', mimeType: 'image/webp', buffer: Buffer.from(bytes) });
-  await page.waitForTimeout(2000);
+  // The tab has no picture until the upload is stored.
+  await waitUntilReady(dialog, [dialog.locator('img').first()]);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(600);
+  await dialog.waitFor({ state: 'hidden', timeout: 8000 });
 }
 
-// Photograph a few of the seeded items. Guarded as one step, and counted when it fails: the Card
-// and Gallery shots would then be taken with the no-image fallback in place of a photo.
-try {
+// Photograph a few of the seeded items. Part of the seed: without it, each image of the inventory
+// would show the no-image fallback in place of a photo.
+await required('item photos', async () => {
   await gotoInventory();
   const photographed = [
     ['Cordless Drill', 28],
@@ -578,11 +688,9 @@ try {
     // stack a second identical image onto every one of them.
     if ((await card.locator('img').count()) > 0) continue;
     await addItemPhoto(name, hue);
+    await card.locator('img').first().waitFor({ state: 'visible', timeout: 8000 });
   }
-} catch (err) {
-  failed += 1;
-  console.warn(`  ✗ item photos — ${err instanceof Error ? err.message : String(err)}`);
-}
+});
 
 // ── Captures ─────────────────────────────────────────────────────────────────
 console.log('Capturing screenshots…');
@@ -590,10 +698,11 @@ console.log('Capturing screenshots…');
 // Dashboard overview.
 await attempt('dashboard.png', async () => {
   await page.goto(`${BASE}`, { waitUntil: 'domcontentloaded' });
-  // The stock value of the seed: a widget that still loads has skeleton bars in place of it.
+  // The stock value of the seed: a widget that still loads has skeleton bars in place of it. The
+  // database widget shows the version that the engine reported.
   await shot('dashboard', page.locator('#main-content'), {
     settle: 800,
-    expect: ['£265.50', 'Workshop LED Sign', 'Label Printer', 'SQLite'],
+    expect: ['£265.50', 'Workshop LED Sign', 'Label Printer', /^SQLite \d/],
   });
 });
 
@@ -614,6 +723,9 @@ await attempt('locations-tree.png', async () => {
   const lastRow = await visibleBox(tree.getByRole('treeitem').last());
   await shot('locations-tree', null, {
     clip: { ...treeBox, height: lastRow.y + lastRow.height - treeBox.y + 8 },
+    expect: ['Garage', 'Workshop Shelf A', 'Kitchen'].map((name) =>
+      tree.getByRole('treeitem', { name: new RegExp(name) }).first(),
+    ),
   });
 });
 
@@ -651,8 +763,8 @@ try {
       mimeType: 'image/webp',
       buffer: Buffer.from(bytes),
     });
-  await page.waitForTimeout(2500);
-  await shot('location-photos-tab', dialog, { settle: 500 });
+  // The photo itself: the tab has no picture until the upload is stored.
+  await shot('location-photos-tab', dialog, { settle: 500, expect: [dialog.locator('img').first()] });
 
   await dialog
     .getByRole('button', { name: /Draw regions/i })
@@ -665,13 +777,20 @@ try {
   // Drag a rectangle over the second bay, in the image's own proportions.
   await editor.getByRole('radio', { name: 'Rectangle' }).first().click();
   // Not tolerant: without the photo or the name field there is no region to document.
-  const canvasBox = await visibleBox(editor.locator('img').first());
+  const photo = editor.locator('img').first();
+  const photoBox = await visibleBox(photo);
+  // The photo keeps its proportions inside its element, with an empty band on two sides.
+  const { width, height } = await photo.evaluate((img) => ({
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+  }));
+  const scale = Math.min(photoBox.width / width, photoBox.height / height);
   const at = (fx, fy) => ({
-    x: canvasBox.x + canvasBox.width * fx,
-    y: canvasBox.y + canvasBox.height * fy,
+    x: photoBox.x + photoBox.width / 2 + (fx - 0.5) * width * scale,
+    y: photoBox.y + photoBox.height / 2 + (fy - 0.5) * height * scale,
   });
-  const from = at(0.28, 0.16);
-  const to = at(0.48, 0.84);
+  const from = at(0.27, 0.14);
+  const to = at(0.488, 0.86);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 12 });
@@ -757,7 +876,8 @@ await attempt('tare-preset-picker.png', async () => {
   await dialog.getByTestId('create-item-tare-preset').click();
   const picker = page.getByRole('dialog', { name: 'Pick a container' });
   await picker.waitFor({ state: 'visible', timeout: 8000 });
-  await shot('tare-preset-picker', picker, { settle: 500 });
+  // The containers are read from the database, so the first of them is there once the list is.
+  await shot('tare-preset-picker', picker, { settle: 500, expect: [picker.getByRole('listitem').first()] });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 });
@@ -768,9 +888,17 @@ await attempt('tare-preset-picker.png', async () => {
 // the full-height list panel (which is mostly empty when a query narrows to a few results).
 await attempt('search-quick.png', async () => {
   await gotoInventory();
+  // The search has narrowed the list when an item that does not match was there and has left it.
+  const results = page.locator('#main-content');
+  const other = results.getByRole('heading', { name: 'Label Printer' });
+  await other.waitFor({ state: 'visible' });
   await page.getByLabel('Search items').fill('screw');
-  await page.waitForTimeout(600);
-  await shot('search-quick', null, { settle: 400, clip: await clipFrom(pageHeader(), 500) });
+  await other.waitFor({ state: 'hidden' });
+  await shot('search-quick', null, {
+    settle: 400,
+    clip: await clipFrom(pageHeader(), 500),
+    expect: [results.getByRole('heading', { name: 'M3 × 10 Socket Screws' })],
+  });
   await page.getByLabel('Search items').fill('');
 });
 
@@ -816,85 +944,82 @@ try {
   console.warn(`  ✗ item-detail.png — ${err instanceof Error ? err.message : String(err)}`);
 }
 
-// The Table (spreadsheet) view — More → View → Table.
-try {
-  await gotoInventory();
-  await page.getByRole('button', { name: 'More inventory actions' }).click();
+/**
+ * Choose how the inventory lists its items: More → View → `mode`.
+ *
+ * The row of the menu names the view in use, so the menu is opened again to prove that the choice
+ * took effect: a list is drawn the same way while it waits for one.
+ */
+async function chooseView(mode) {
+  const more = page.getByRole('button', { name: 'More inventory actions' });
+  await more.click();
   await page.getByRole('menuitem', { name: /^View:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Table' }).click();
-  await page.waitForTimeout(500);
-  await shot('inventory-table', null, {
-    settle: 400,
-    clip: await clipFrom(pageHeader(), 620),
-  });
-  // Restore Card view for any later shots.
-  await page.getByRole('button', { name: 'More inventory actions' }).click();
-  await page.getByRole('menuitem', { name: /^View:/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Card' }).click();
-} catch (err) {
-  failed += 1;
-  console.warn(`  ✗ inventory-table.png — ${err instanceof Error ? err.message : String(err)}`);
+  await page.getByRole('menuitemradio', { name: mode }).click();
+  await page.getByRole('menuitemradio', { name: mode }).waitFor({ state: 'hidden', timeout: 8000 });
+
+  await more.click();
+  const chosen = page.getByRole('menuitem', { name: `View: ${mode}`, exact: true });
+  await chosen.waitFor({ state: 'visible', timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await chosen.waitFor({ state: 'hidden', timeout: 8000 });
 }
 
-// The Gallery and Compact views (issue #444) — More → View → <mode>, captured the same way as
-// the Table shot above. Each restores Card afterwards so a failure in one does not leave the
-// following steps looking at the wrong view.
-for (const [name, mode, height] of [
-  ['inventory-gallery', 'Gallery', 640],
-  ['inventory-compact', 'Compact', 470],
+// The Table (spreadsheet), Gallery and Compact views (issue #444). The Table shot starts at the
+// app header; the other two are cropped below it, so each is the list itself.
+for (const [name, mode, anchor, height] of [
+  ['inventory-table', 'Table', pageHeader, 620],
+  ['inventory-gallery', 'Gallery', () => page.locator('#main-content'), 640],
+  ['inventory-compact', 'Compact', () => page.locator('#main-content'), 470],
 ]) {
-  try {
+  await attempt(`${name}.png`, async () => {
     await gotoInventory();
-    await page.getByRole('button', { name: 'More inventory actions' }).click();
-    await page.getByRole('menuitem', { name: /^View:/ }).click();
-    await page.getByRole('menuitemradio', { name: mode }).click();
-    await page.waitForTimeout(500);
-    // Cropped below the app header, so the shot is the list itself rather than a sliced toolbar.
+    await chooseView(mode);
     await shot(name, null, {
       settle: 500,
-      clip: await clipFrom(page.locator('#main-content'), height),
+      clip: await clipFrom(anchor(), height),
+      expect: ['Cordless Drill', ...(mode === 'Table' ? [page.getByRole('table')] : [])],
     });
-  } catch (err) {
-    failed += 1;
-    console.warn(`  ✗ ${name}.png — ${err instanceof Error ? err.message : String(err)}`);
-  }
-  // Restore Card view for the later shots, whether or not the capture succeeded. From a fresh load
-  // of the screen, so that a menu which a failed step left open is not in the way. Counted when it
-  // fails: the view is a saved preference, and every later image of the inventory would show it.
-  await attempt(`card view after ${name}.png`, async () => {
-    await gotoInventory();
-    await page.getByRole('button', { name: 'More inventory actions' }).click();
-    await page.getByRole('menuitem', { name: /^View:/ }).click();
-    await page.getByRole('menuitemradio', { name: 'Card' }).click();
   });
+  // Put Card view back, whether or not the capture succeeded, from a fresh load of the screen so
+  // that a menu which a failed step left open is not in the way. The view is a saved preference,
+  // and every later image of the inventory would show it.
+  await required(`card view after ${name}.png`, async () => {
+    await gotoInventory();
+    await chooseView('Card');
+  });
+}
+
+/** Switch "Paginate list" on or off, from the state that the menu shows it to be in. */
+async function setPaginated(on) {
+  await page.getByRole('button', { name: 'More inventory actions' }).click();
+  const item = page.getByRole('menuitemcheckbox', { name: 'Paginate list' });
+  await item.waitFor({ state: 'visible', timeout: 8000 });
+  if (((await item.getAttribute('aria-checked')) === 'true') !== on) await item.click();
+  if (await item.isVisible()) await page.keyboard.press('Escape');
+  await item.waitFor({ state: 'hidden', timeout: 8000 });
+  await page.getByTestId('inventory-pagination').waitFor({ state: on ? 'visible' : 'hidden', timeout: 8000 });
 }
 
 // The pagination control (issue #20) — enable "Paginate list", shrink the page size so the
-// seeded items span more than one page, and capture the control at the foot of the list. Both
-// preferences are restored afterwards so they don't leak into later shots (or a re-run).
+// seeded items span more than one page, and capture the control at the foot of the list.
 //
 // The page size is set from **Settings**, not from the control's own picker: `Pagination`
 // renders nothing at all while there is only one page (`pageCount <= 1`), and the default size
-// of 50 comfortably holds the whole seeded inventory — so the picker this step used to reach
-// for does not exist yet at the moment it is needed. Setting the preference first is what
-// splits the list and brings the control into being.
-try {
+// of 50 comfortably holds the whole seeded inventory — so the picker does not exist yet at the
+// moment it is needed. Setting the preference first is what splits the list and brings the
+// control into being.
+await attempt('inventory-pagination.png', async () => {
   await setPageSize('5');
-
   await gotoInventory();
-  await page.getByRole('button', { name: 'More inventory actions' }).click();
-  await page.getByRole('menuitemcheckbox', { name: 'Paginate list' }).click();
-  await page.waitForTimeout(600);
+  await setPaginated(true);
   await shot('inventory-pagination', page.getByTestId('inventory-pagination'), { settle: 400 });
-
-  // Restore infinite scroll and the default page size.
-  await page.getByRole('button', { name: 'More inventory actions' }).click();
-  await page.getByRole('menuitemcheckbox', { name: 'Paginate list' }).click();
+});
+// Both are saved preferences, and every later image of the inventory would show them.
+await required('scrolling list after inventory-pagination.png', async () => {
+  await gotoInventory();
+  await setPaginated(false);
   await setPageSize('50');
-} catch (err) {
-  failed += 1;
-  console.warn(`  ✗ inventory-pagination.png — ${err instanceof Error ? err.message : String(err)}`);
-}
+});
 
 // ── Location-inherited custom fields (issue #97) ─────────────────────────────
 // The location's side of the feature: the "Fields" panel in the Edit-location dialog, where a
@@ -902,7 +1027,11 @@ try {
 try {
   const dialog = await openLocationEditor('Garage');
   const panel = dialog.getByText('Fields', { exact: true }).locator('xpath=ancestor::section[1]');
-  await shot('location-inheritable-fields', panel.first(), { settle: 500 });
+  // The row of the field that the seed gave the location: the panel is empty until it is read.
+  await shot('location-inheritable-fields', panel.first(), {
+    settle: 500,
+    expect: [dialog.getByRole('textbox', { name: 'Storage conditions' })],
+  });
   await page.keyboard.press('Escape').catch(() => {});
 } catch (err) {
   failed += 1;
@@ -1002,52 +1131,81 @@ try {
   console.warn(`  ✗ category-lookup-sources.png — ${err instanceof Error ? err.message : String(err)}`);
 }
 
-// Draw a little stock down, so the Reports screen has something to report a consumption rate
-// for — it is reported per unit of measure (grams from the gauge, bare units from the screws),
-// and with nothing consumed its panel photographs as an empty state. Deliberately placed *after*
-// the `item-card-gauge` capture above so that image still shows a full gauge. A failure here is
-// counted: the Reports and Activity images below would show a seed that is not the documented one.
-try {
-  await gotoInventory();
-  const filamentCard = page
+/** The card of an item in the inventory list. The card root Surface carries the `select-none` class. */
+const itemCard = (name) =>
+  page
     .locator('#main-content')
-    .getByRole('heading', { name: 'PLA Filament — Galaxy Black' })
+    .getByRole('heading', { name })
     .locator('xpath=ancestor::div[contains(@class,"select-none")][1]')
     .first();
-  await filamentCard.getByRole('button', { name: 'Update gauge' }).click();
+
+/**
+ * Wait until the database holds the change to an item that its own history describes as `entry`.
+ *
+ * The card shows a new quantity before it is written, and a page that is left in between loses the
+ * write. The history is read from the database, and read again when a write ends.
+ */
+async function waitUntilRecorded(name, entry) {
+  await itemCard(name).getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Edit details' }).click();
+  const dialog = page.getByRole('dialog').first();
+  await dialog.getByRole('tab', { name: 'Activity' }).click();
+  await dialog.getByText(entry).first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden', timeout: 8000 });
+}
+
+/** Type an exact quantity into the card of an item, which is one row in the Activity Log. */
+async function setQuantity(name, quantity) {
+  const card = itemCard(name);
+  await card.getByTestId('quantity-edit').click();
+  const input = card.getByTestId('quantity-input');
+  await input.fill(String(quantity));
+  await input.press('Enter');
+  await card
+    .getByTestId('quantity-edit')
+    .filter({ hasText: new RegExp(`^${quantity}$`) })
+    .waitFor({ state: 'visible', timeout: 8000 });
+  await waitUntilRecorded(name, `(now ${quantity})`);
+}
+
+// Draw stock down, so the Reports screen has consumption to report: a rate for each unit of measure
+// (grams from the gauge, bare units from the rest), a turnover and the days of cover. Deliberately
+// placed *after* the `item-card-gauge` capture above so that image still shows a full gauge. Part of
+// the seed: without it, the Reports and Activity images would not show the documented figures.
+//
+// The amounts are what a workshop uses in a season, so that the figures are ones a reader can
+// believe: £33.20 of the £265.50 in stock, which is a turnover of 0.1× and 675 days of cover.
+// Each quantity is typed, not stepped to: every step is its own Activity Log row, and the activity
+// capture below should read as a varied log rather than a column of identical decrements.
+await required('consumption seed', async () => {
+  await gotoInventory();
+  await itemCard('PLA Filament — Galaxy Black').getByRole('button', { name: 'Update gauge' }).click();
   const gaugeDialog = page.getByRole('dialog');
   await gaugeDialog.getByLabel(/Amount used/).fill('150');
   await gaugeDialog.getByTestId('gauge-apply').click();
   await gaugeDialog.waitFor({ state: 'hidden', timeout: 8000 });
   await waitForToastsToClear();
+  await waitUntilRecorded('PLA Filament — Galaxy Black', '(now 850g)');
 
-  const screwCard = page
-    .locator('#main-content')
-    .getByRole('heading', { name: 'M3 × 10 Socket Screws' })
-    .locator('xpath=ancestor::div[contains(@class,"select-none")][1]')
-    .first();
-  // Two clicks, not a handful: every one is its own Activity Log row, and the activity capture
-  // below should read as a varied log rather than a column of identical decrements.
-  for (let i = 0; i < 2; i += 1) {
-    await screwCard.getByRole('button', { name: 'Decrease quantity' }).click();
-    await page.waitForTimeout(150);
-  }
+  await setQuantity('M3 × 10 Socket Screws', 150); // 100 used, at £0.05
+  await setQuantity('USB-C Cable 1m', 6); // 6 used, at £4.50
+  await setQuantity('Heat-shrink Assortment', 140); // 60 used, at £0.02
   await waitForToastsToClear();
-} catch (err) {
-  failed += 1;
-  console.warn(`  ✗ consumption seed — ${err instanceof Error ? err.message : String(err)}`);
-}
+});
 
 // ── Data-dependent screens (need the seed above) ─────────────────────────────
 /**
- * Capture the main region of the screen at `path`, once it shows each of `expect`.
+ * Capture the main region of the screen at `path`, once it shows each of `expect`: a list, or a
+ * function that makes one from the main region.
  *
  * `fullHeight` is for a screen that loads a panel only when the panel is on screen.
  */
-async function screenShot(name, path, { expect, fullHeight = false }) {
+async function screenShot(name, path, { expect: markers, fullHeight = false }) {
   try {
     await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
     const main = page.locator('#main-content');
+    const expect = typeof markers === 'function' ? markers(main) : markers;
     const capture = () => shot(name, main, { settle: 400, expect });
     await (fullHeight ? withFullHeight(main, capture, expect) : capture());
   } catch (err) {
@@ -1059,14 +1217,37 @@ async function screenShot(name, path, { expect, fullHeight = false }) {
 await screenShot('contacts', 'contacts', { expect: ['Alex Rivera'] });
 await screenShot('bookings', 'bookings', { expect: ['No bookings yet'] });
 // Reports loads a panel only when it is on screen, and most of its panels are below the fold. The
-// figures are the seed's: stock worth £265.40 after the draw-down above, at 5 g of filament a day.
+// figures are the seed's: stock worth £232.30 after the draw-down above, at 5 g of filament a day,
+// with 675 days of cover. Each panel is named by what it draws from its own query, because its
+// title is there before the query starts and stays there when the query fails.
 await screenShot('reports', 'reports', {
   fullHeight: true,
-  expect: ['£265.40', '5g/day', 'Valuation over time', 'Quality checks'],
+  expect: (main) => [
+    '£232.30',
+    '5g/day',
+    /^675 days$/,
+    ...[
+      'value-breakdown',
+      'consumption-breakdown',
+      'movement-chart',
+      'abc-breakdown',
+      'turnover-table',
+      'stock-aging-chart',
+      'hygiene-summary',
+      'hygiene-checklist',
+      'spend-empty',
+      'sales-empty',
+    ].map((panel) => main.getByTestId(panel).first()),
+    main.getByTestId('valuation-sparkline').locator('polyline').first(),
+  ],
 });
-await screenShot('activity', 'activity', { expect: ['Gauge updated', 'Label Printer'] });
+// The newest row and the oldest: the log is complete when both are there.
+await screenShot('activity', 'activity', {
+  expect: ['Quantity -60 (now 140)', 'Gauge updated', 'Created "M3 × 10 Socket Screws"'],
+});
 await screenShot('alerts', 'alerts', { expect: ['No active alerts'] });
 await screenShot('upcoming', 'upcoming', { expect: ['Nothing upcoming'] });
+// These two screens read nothing from the database: their own text is all that they have to show.
 await screenShot('sync', 'sync', { expect: ['Share settings between my devices', 'Push now'] });
 await screenShot('home-assistant', 'home-assistant', { expect: ['What you are about to build'] });
 
@@ -1133,8 +1314,8 @@ await attempt('projects.png', async () => {
       .waitFor({ state: 'visible' });
   }
   await waitForToastsToClear();
-  await page.mouse.move(10, 10);
-  await withFullHeight(detail, () => shot('projects', detail, { settle: 600 }));
+  const filled = ['LED strip and controller', 'Postage', 'Frosted acrylic sheet, A4'];
+  await withFullHeight(detail, () => shot('projects', detail, { settle: 600, expect: filled }), filled);
 });
 
 // ── Webhooks ─────────────────────────────────────────────────────────────────
@@ -1191,6 +1372,7 @@ try {
   const lastBox = await main.locator('> *').last().boundingBox();
   await shot('webhooks', null, {
     settle: 600,
+    expect: [main.getByText(WEBHOOK_NAME, { exact: true }).first()],
     clip:
       mainBox && lastBox
         ? {
@@ -1213,15 +1395,19 @@ try {
 // the New-order button (which sit above #main-content) are included, not just the empty list.
 try {
   await page.goto(`${BASE}purchase-orders`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(700);
+  // The empty state is drawn only when the list of orders has loaded, and loaded empty.
   await shot('purchase-orders', null, {
     settle: 400,
     clip: await clipFrom(pageHeader(), 420),
+    expect: [page.getByTestId('po-empty')],
   });
   // Then the Wishlist tab with the seeded entry.
   await page.getByText('Wishlist', { exact: true }).first().click();
-  await page.waitForTimeout(600);
-  await shot('wishlist', null, { settle: 400, clip: await clipFrom(pageHeader(), 480) });
+  await shot('wishlist', null, {
+    settle: 400,
+    clip: await clipFrom(pageHeader(), 480),
+    expect: ['Cordless impact driver'],
+  });
 } catch (err) {
   failed += 1;
   console.warn(`  ✗ purchase-orders/wishlist.png — ${err instanceof Error ? err.message : String(err)}`);
@@ -1242,33 +1428,52 @@ try {
 
 // The Achievements screen (issue #412). Captured after the seeding above, so the item-count
 // achievements the run has crossed show as unlocked beside the ones still to earn.
-await screenShot('achievements', 'achievements', { expect: ['Unlocked', 'Locked'] });
+// Each marker is the whole status line of a card: the progress line above the cards has the word
+// "unlocked" in it whatever the cards show.
+await screenShot('achievements', 'achievements', { expect: [/^Unlocked \d/, /^Locked$/] });
+
+/** Open the Appearance tab of Settings. */
+async function openAppearance() {
+  await page.goto(`${BASE}settings`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Settings' }).waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByRole('tab', { name: 'Appearance' }).click();
+}
+
+/** Choose a theme on the Appearance tab, and wait for the app to wear it. */
+async function chooseTheme(scheme) {
+  await page.getByTestId(`mode-${scheme}`).click();
+  // The theme is a class on the root element.
+  await page.waitForFunction(
+    (wanted) => document.documentElement.classList.contains('dark') === (wanted === 'dark'),
+    scheme,
+  );
+}
 
 // Settings: Appearance (light, then dark), the filter box and the unit rows. One attempt for the four
 // images, so that one cause is one failure: each step that fails ends the block, and no later image is
 // taken of a dialog that the step left in the wrong state.
 await attempt('settings', async () => {
-  await page.goto(`${BASE}settings`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Settings' }).waitFor({ state: 'visible', timeout: 8000 });
-  await page.getByRole('tab', { name: 'Appearance' }).click();
+  await openAppearance();
   const dialog = page.getByRole('dialog').first();
 
   // Force Light, capture; then Dark, capture — so the pair genuinely contrasts the themes
-  // (the app's default is Dark, so an untoggled shot would be dark twice). After each click
-  // move the pointer off the control so its hover tooltip doesn't obscure the panel.
-  for (const [name, mode, scheme] of [
-    ['settings-appearance', 'mode-light', 'light'],
-    ['settings-appearance-dark', 'mode-dark', 'dark'],
-  ]) {
-    await page.getByTestId(mode).click();
-    // The theme is a class on the root element: wait for the one that the image is to show.
-    await page.waitForFunction(
-      (wanted) => document.documentElement.classList.contains('dark') === (wanted === 'dark'),
-      scheme,
-    );
-    await page.mouse.move(10, 10);
-    await page.waitForTimeout(700);
-    await shot(name, dialog, { settle: 500 });
+  // (the app's default is Dark, so an untoggled shot would be dark twice).
+  try {
+    for (const [name, scheme] of [
+      ['settings-appearance', 'light'],
+      ['settings-appearance-dark', 'dark'],
+    ]) {
+      await chooseTheme(scheme);
+      await shot(name, dialog, { settle: 1200 });
+    }
+  } finally {
+    // The theme is a saved preference, and every later image is documented in Dark. So a step that
+    // failed after Light was chosen must not leave it there.
+    await required('dark theme after settings-appearance.png', async () => {
+      if (await page.evaluate(() => document.documentElement.classList.contains('dark'))) return;
+      await openAppearance();
+      await chooseTheme('dark');
+    });
   }
 
   // The cross-tab filter box (issue #133). "stock" is chosen because it matches rows in more than
@@ -1276,9 +1481,7 @@ await attempt('settings', async () => {
   // each group captioned with the section it came from.
   const search = page.getByTestId('settings-search');
   await search.fill('stock');
-  await page.mouse.move(10, 10);
-  await page.waitForTimeout(700);
-  await shot('settings-search', dialog, { settle: 500 });
+  await shot('settings-search', dialog, { settle: 1200 });
   await search.fill('');
   await page.waitForTimeout(300);
 
@@ -1286,9 +1489,7 @@ await attempt('settings', async () => {
   // scrolling stops as soon as the target is visible, so aiming at the last of the three leaves
   // the two above it in frame, which is the point of the shot.
   await page.getByTestId('setting-volume-unit').scrollIntoViewIfNeeded();
-  await page.mouse.move(10, 10);
-  await page.waitForTimeout(500);
-  await shot('settings-units', dialog, { settle: 400 });
+  await shot('settings-units', dialog, { settle: 900 });
 });
 
 // ── Users, roles & sign-in (issue #79) ───────────────────────────────────────
@@ -1367,6 +1568,12 @@ try {
   await stockerRow.getByRole('button', { name: 'Edit role' }).click();
   const roleDialog = page.getByRole('dialog').first();
   await roleDialog.waitFor({ state: 'visible', timeout: 8000 });
+  // The name field holds the role that the grid belongs to: the dialog is empty until it is read.
+  await page.waitForFunction(
+    (field) => field.value === 'Stocker',
+    await roleDialog.getByRole('textbox').first().elementHandle(),
+    { timeout: 8000 },
+  );
   await shot('users-role-editor', roleDialog.locator('> div').nth(1), { settle: 900 });
   await page.keyboard.press('Escape').catch(() => {});
 
@@ -1394,8 +1601,6 @@ try {
 
 console.log(`\nDone: ${captured} captured, ${failed} failed. → ${OUT}`);
 
-// Close on a deadline. Every image is on disk by this point, so a browser that declines to shut
-// down — the app's SQLite worker and service worker can both keep the context alive — must not
-// hold the run open indefinitely; the exit code still reflects the captures.
-await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
+// Every image is on disk by this point, and the exit code reflects the captures.
+await closeBrowser();
 process.exit(failed > 0 ? 1 : 0);
