@@ -246,7 +246,9 @@ const browser = await chromium.launch({
   // headlessly without a permission prompt (§6.1); manual code entry is the decode.
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 });
-const page = await browser.newPage();
+// The locale is pinned because the app guesses its base currency from the browser's: the scrape
+// steps quote GBP, and a price in any other currency is deliberately not copied to an item.
+const page = await browser.newPage({ locale: 'en-GB' });
 // Cap Playwright's implicit action timeout (default 30s) so a failing click/fill
 // surfaces promptly instead of hanging the whole run for half a minute. 10s leaves
 // enough headroom that a genuinely-present control never flakes on the list refetch +
@@ -3340,23 +3342,32 @@ try {
       },
     );
 
-    // Read the per-location breakdown for a split item from its detail dialog, returning a
-    // { [locationName]: quantityString } map (an absent placement is undefined).
-    const placementQuantities = async (itemName, locationNames) => {
+    // Assert the per-location breakdown of a split item in its detail dialog, given a
+    // { [locationName]: quantityString } map. The panel paints the cached breakdown first and
+    // refetches behind it, so this polls for the expected figures rather than reading once.
+    const expectPlacements = async (itemName, expected, what) => {
       await itemCardAction(lifecycleCard(itemName), 'Edit details');
       const detail = page.getByRole('dialog');
       await detail.getByRole('tab', { name: 'Lifecycle' }).click();
       const placements = detail.getByTestId('stock-placements');
       await detail.getByTestId('stock-breakdown').waitFor({ state: 'visible', timeout: ms(5000) });
-      const out = {};
-      for (const name of locationNames) {
-        const li = placements.locator('li').filter({ hasText: name }).first();
-        out[name] = (await li.count())
-          ? (await li.locator('[data-testid^="stock-qty-"]').textContent())?.trim()
-          : undefined;
+      const names = Object.keys(expected);
+      const seen = {};
+      for (let i = 0; i < attempts(40); i += 1) {
+        for (const name of names) {
+          const qty = placements.locator('li').filter({ hasText: name }).first();
+          const cell = qty.locator('[data-testid^="stock-qty-"]');
+          seen[name] = (await cell.count()) ? (await cell.first().textContent())?.trim() : undefined;
+        }
+        if (names.every((name) => seen[name] === expected[name])) break;
+        await page.waitForTimeout(75);
       }
+      // Closed before any throw: a dialog left open covers the page and fails the later steps too.
       await page.keyboard.press('Escape');
-      return out;
+      if (names.some((name) => seen[name] !== expected[name])) {
+        const list = (map) => names.map((name) => `${name} ${map[name]}`).join(' / ');
+        throw new Error(`${what} should leave ${list(expected)}, saw ${list(seen)}`);
+      }
     };
 
     await step('cycle-counts a single placement of a split item (§4.4, Phase 26)', async () => {
@@ -3375,12 +3386,7 @@ try {
       await ccDialog.getByTestId('cycle-count-result').waitFor({ state: 'visible', timeout: ms(5000) });
       await ccDialog.getByRole('button', { name: 'Done' }).click();
 
-      const qtys = await placementQuantities(cycleItemName, [drawerName, 'Unassigned']);
-      if (qtys[drawerName] !== '4' || qtys['Unassigned'] !== '3') {
-        throw new Error(
-          `Per-location count should leave drawer 4 / Unassigned 3, saw ${qtys[drawerName]} / ${qtys['Unassigned']}`,
-        );
-      }
+      await expectPlacements(cycleItemName, { [drawerName]: '4', Unassigned: '3' }, 'Per-location count');
     });
 
     await step(
@@ -3398,12 +3404,11 @@ try {
         await coDialog.getByRole('button', { name: 'Check out' }).click();
         await coDialog.waitFor({ state: 'hidden', timeout: ms(5000) });
 
-        const qtys = await placementQuantities(cycleItemName, [drawerName, 'Unassigned']);
-        if (qtys[drawerName] !== '4' || qtys['Unassigned'] !== '1') {
-          throw new Error(
-            `Lending 2 from Unassigned should leave drawer 4 / Unassigned 1, saw ${qtys[drawerName]} / ${qtys['Unassigned']}`,
-          );
-        }
+        await expectPlacements(
+          cycleItemName,
+          { [drawerName]: '4', Unassigned: '1' },
+          'Lending 2 from Unassigned',
+        );
       },
     );
 
@@ -3481,9 +3486,9 @@ try {
       await detail.getByTestId('stock-breakdown').waitFor({ state: 'visible', timeout: ms(5000) });
       const batchRow = detail.locator('[data-testid^="stock-batch-"]').filter({ hasText: batchNo }).first();
       await batchRow.waitFor({ state: 'visible', timeout: ms(5000) });
-      if (!/6/.test((await batchRow.textContent()) ?? '')) {
-        throw new Error('Tracked batch sub-row did not show the received quantity of 6');
-      }
+      // Matched on the quantity cell alone (the lot number and expiry hold digits of their own), and
+      // waited for, because the panel paints the cached figures before the refetch lands.
+      await batchRow.getByText('6', { exact: true }).waitFor({ state: 'visible', timeout: ms(5000) });
       await page.keyboard.press('Escape');
 
       // A batch-aware cycle count of the drawer audits the lot itself: count 4 → −2 at that lot.
@@ -3503,9 +3508,7 @@ try {
       await after.getByRole('tab', { name: 'Lifecycle' }).click();
       const lotAfter = after.locator('[data-testid^="stock-batch-"]').filter({ hasText: batchNo }).first();
       await lotAfter.waitFor({ state: 'visible', timeout: ms(5000) });
-      if (!/4/.test((await lotAfter.textContent()) ?? '')) {
-        throw new Error('Batch-aware cycle count did not reconcile the lot to 4');
-      }
+      await lotAfter.getByText('4', { exact: true }).waitFor({ state: 'visible', timeout: ms(5000) });
       await page.keyboard.press('Escape');
     });
 
@@ -3537,9 +3540,7 @@ try {
       await dest.waitFor({ state: 'visible', timeout: ms(5000) });
       const destLot = dest.locator('[data-testid^="stock-batch-"]').filter({ hasText: batchNo }).first();
       await destLot.waitFor({ state: 'visible', timeout: ms(5000) });
-      if (!/2/.test((await destLot.textContent()) ?? '')) {
-        throw new Error('Chosen lot did not arrive at the destination with its identity and quantity 2');
-      }
+      await destLot.getByText('2', { exact: true }).waitFor({ state: 'visible', timeout: ms(5000) });
       await page.keyboard.press('Escape');
     });
 

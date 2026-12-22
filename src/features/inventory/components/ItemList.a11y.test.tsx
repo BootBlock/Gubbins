@@ -55,11 +55,10 @@ function items(count: number, from = 0): Item[] {
  * `vi.restoreAllMocks()` in the shared afterEach.
  */
 function withViewport(width = 1000, height = 800) {
-  // The virtualizer sizes its scroller from offsetWidth/offsetHeight; the Visual density's
-  // column count comes from clientWidth. All three are hard-wired to 0 here.
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width);
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+  // The virtualizer sizes its scroller from clientWidth/clientHeight, and the Visual density's
+  // column count comes from clientWidth too. Both are hard-wired to 0 here.
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
 }
 
 const BASE_PROPS = {

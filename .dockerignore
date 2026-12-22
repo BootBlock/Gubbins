@@ -106,6 +106,9 @@ public/ocr/
 # repository, which would otherwise be copied into the app image's build context.
 .claude
 
+# Drive.NET workspace artefacts.
+.drive-net/
+
 # Local artefacts of the developer tooling.
 scripts/.smoke-screenshot.png
 .wiki/
