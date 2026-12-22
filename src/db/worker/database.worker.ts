@@ -24,7 +24,7 @@ import {
 } from './sqlite-bootstrap';
 import { readDatabaseFile, wipeDatabaseFiles, writeDatabaseFile } from './db-file-store';
 import { verifySqliteBinary } from './verify-binary';
-import { buildOf, type DatabaseBuild } from '../db-storage';
+import { buildOf, type StartPlan } from '../db-storage';
 import { DbError } from '../errors';
 import { runSnapshotMerge, type SnapshotMergeRequest, type SnapshotMergeResult } from '@/features/sync/merge';
 import type { BindingSpec } from '@sqlite.org/sqlite-wasm';
@@ -78,7 +78,7 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     return readDatabaseFile();
   }
   if (request.kind === 'checkLegacyAdoption') {
-    return checkLegacyAdoption();
+    return checkLegacyAdoption(request.wasAdopted);
   }
   if (request.kind === 'findDatabaseBuild') {
     return buildOf(await locateDatabaseHere());
@@ -147,7 +147,7 @@ async function openFor(request: DbRequest): Promise<BootstrapResult> {
 }
 
 /** Without `expected`, which only `init` has, no database is adopted. */
-function ensureBoot(expected?: DatabaseBuild | null): Promise<BootstrapResult> {
+function ensureBoot(expected?: StartPlan): Promise<BootstrapResult> {
   if (boot) return Promise.resolve(boot);
   if (!bootPromise) {
     bootPromise = bootstrapDatabase(expected).then((result) => {

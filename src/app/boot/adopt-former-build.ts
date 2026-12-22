@@ -14,7 +14,7 @@ import {
   settleFormerPhotos,
 } from '@/features/images/adopt-legacy-images';
 import { isNoPhoto, type FormerPhotos } from '@/features/images/image-directories';
-import { completeStorageAdoption } from '@/lib/former-name';
+import { completeStorageAdoption, wasFormerBuildAdopted } from '@/lib/former-name';
 
 export interface AdoptedDatabase {
   readonly result: DbBootResult;
@@ -27,10 +27,12 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   let restoreFormerPresence = () => {};
   let restoreFormerSweep = () => {};
   let result: DbBootResult;
+  // Then the photos here belong to this build, whatever an old copy of the app has made for itself since.
+  const wasAdopted = wasFormerBuildAdopted();
   try {
     // Only a database that is about to move takes these with it. Whatever is found under the old name
     // later belongs to an old copy of the app.
-    const build = await checkLegacyAdoption();
+    const build = await checkLegacyAdoption(wasAdopted);
     if (build === 'former') {
       // The photos come first: once the database is this build's, an old copy of the app would see every
       // photo that it could still reach as an orphan.
@@ -42,7 +44,7 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   } catch (error) {
     // The database stays with the old build, so all the rest goes back to it. That includes what an
     // earlier start moved, if that one was cut off and this one failed before it moved anything.
-    if (await isStillFormer()) {
+    if (!wasAdopted && (await isStillFormer())) {
       restoreFormerPresence();
       restoreFormerSweep();
       await returnLegacyImages();

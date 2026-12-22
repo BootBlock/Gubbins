@@ -9,7 +9,7 @@
  */
 import { WorkerDatabaseDriver } from './rpc/worker-driver';
 import { BASELINE_REVISION, assertBaselineCurrent, migrations, runMigrations } from './migrations';
-import { buildOf, locateDatabase, type DatabaseBuild } from './db-storage';
+import { buildOf, locateDatabase, type DatabaseBuild, type StartPlan } from './db-storage';
 import type { DbDiagnostics } from './rpc/protocol';
 import type { MigrationReport } from './migrations';
 
@@ -29,9 +29,10 @@ export interface DbBootResult {
 /**
  * Reject if a database from before the rename is here and cannot be adopted, and otherwise say which build
  * has the database now. Changes nothing, so it can run before anything that must not move without it.
+ * `wasAdopted` says that this build had its own database here before: see `StartPlan`.
  */
-export async function checkLegacyAdoption(): Promise<DatabaseBuild | null> {
-  return await getDatabaseDriver().checkLegacyAdoption();
+export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
+  return await getDatabaseDriver().checkLegacyAdoption(wasAdopted);
 }
 
 /**
@@ -67,7 +68,7 @@ export async function listStoredPhotoPaths(): Promise<string[]> {
  * Throws a typed DbError if the environment is unsupported (no OPFS / FTS5) or a
  * migration fails — callers surface this as a blocking screen (spec §2.2.6, §3).
  */
-export async function bootDatabase(expected: DatabaseBuild | null): Promise<DbBootResult> {
+export async function bootDatabase(expected: StartPlan): Promise<DbBootResult> {
   const db = getDatabaseDriver();
   const initial = await db.init(expected);
   const migration = await runMigrations(db, migrations);

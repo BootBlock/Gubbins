@@ -2,7 +2,7 @@
 /** The whole adoption over one simulated file system, with the worker's part replaced by its file moves. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
-import { locateDatabase } from '@/db/db-storage';
+import { locateDatabase, type StartPlan } from '@/db/db-storage';
 import { checkLegacyDatabaseFile, settlePlainDatabase } from '@/db/legacy-database';
 import { recordFormerPhotos } from '@/features/images/image-directories';
 import { readAllImages, readImageBlob } from '@/features/images/opfs-images';
@@ -14,8 +14,8 @@ const findDatabaseBuild = vi.fn();
 /** The photos that the database names. */
 const listStoredPhotoPaths = vi.fn<() => Promise<string[]>>();
 vi.mock('@/db/client', () => ({
-  checkLegacyAdoption: () => checkLegacyAdoption(),
-  bootDatabase: () => bootDatabase(),
+  checkLegacyAdoption: (...given: unknown[]) => checkLegacyAdoption(...given),
+  bootDatabase: (...given: unknown[]) => bootDatabase(...given),
   findDatabaseBuild: () => findDatabaseBuild(),
   listStoredPhotoPaths: () => listStoredPhotoPaths(),
 }));
@@ -70,13 +70,14 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   findDatabaseBuild.mockReset().mockImplementation(async () => (await locateDatabase())?.build ?? null);
   listStoredPhotoPaths.mockReset().mockResolvedValue(['images/a.webp', 'images/b.webp']);
-  checkLegacyAdoption.mockReset().mockImplementation(async () => {
+  checkLegacyAdoption.mockReset().mockImplementation(async (wasAdopted: boolean) => {
     const found = await locateDatabase();
+    if (found?.build === 'former' && wasAdopted) return 'lost';
     await checkLegacyDatabaseFile(found);
     return found?.build ?? null;
   });
-  bootDatabase.mockReset().mockImplementation(async () => {
-    await adoptDatabase();
+  bootDatabase.mockReset().mockImplementation(async (plan: StartPlan) => {
+    if (plan !== 'lost') await adoptDatabase();
     return BOOTED;
   });
 });
@@ -262,6 +263,58 @@ describe('openAdoptedDatabase', () => {
     expect(unmovedPhotos).toEqual(new Set(failures === 1 ? [] : ['a.webp']));
     expect(stored.has(HOLD)).toBe(failures !== 1);
   });
+
+  it('holds the sweep back again before a photo moves, when the old app erased that', async () => {
+    const opfs = install({ ...ADOPTED, 'images/late.webp': 'L' });
+    stored.set(RECORD, '["late.webp"]');
+    stored.delete(HOLD);
+    let held: boolean | undefined;
+    opfs.failBefore = (operation) => {
+      if (operation.startsWith('move')) held ??= isHeld();
+      return false;
+    };
+    await openAdoptedDatabase();
+    expect(held).toBe(true);
+    expect(stored.has(HOLD)).toBe(false);
+    expect(opfs.texts()).toHaveProperty(['itemgubbins-images/late.webp'], 'L');
+  });
+
+  it('gives the old app the time of its last sweep back when the last photo has moved', async () => {
+    install({ ...ADOPTED, 'images/late.webp': 'L' });
+    stored.set(RECORD, '["late.webp"]');
+    stored.set('itemgubbins:former-name-adopted', '1');
+    stored.set(HOLD, '7');
+    await openAdoptedDatabase();
+    expect(stored.get(HOLD)).toBe('7');
+  });
+
+  it.each([
+    [OLD_APP, 'former'],
+    [ADOPTED, 'current'],
+    [{}, null],
+  ] as const)('tells the worker what the check found: %#', async (files, build) => {
+    install(files);
+    await openAdoptedDatabase();
+    expect(checkLegacyAdoption).toHaveBeenCalledExactlyOnceWith(false);
+    expect(bootDatabase).toHaveBeenCalledExactlyOnceWith(build);
+    await openAdoptedDatabase();
+    expect(checkLegacyAdoption).toHaveBeenLastCalledWith(true);
+  });
+
+  it.each(['opens', 'does not open'])(
+    'takes and gives no photo when this build lost its database, and the new one %s',
+    async (result) => {
+      const files = { 'gubbins.sqlite3': 'its own', 'images/i.webp': 'I', 'itemgubbins-images/a.webp': 'A' };
+      const opfs = install(files);
+      stored.set('itemgubbins:former-name-adopted', '1');
+      stored.set(RECORD, '[]');
+      if (result === 'does not open') bootDatabase.mockRejectedValue(new Error('locked'));
+      await openAdoptedDatabase().catch(() => {});
+      expect(bootDatabase).toHaveBeenCalledExactlyOnceWith('lost');
+      expect(opfs.texts()).toEqual(files);
+      expect(stored.get('gubbins:db-presence')).toBe('old');
+    },
+  );
 
   it('gives the sweep back to the old build with its database, after a killed start too', async () => {
     const opfs = install(OLD_APP);

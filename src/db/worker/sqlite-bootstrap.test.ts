@@ -16,6 +16,7 @@ const initModule = vi.hoisted(() => vi.fn());
 vi.mock('@sqlite.org/sqlite-wasm', () => ({ default: initModule }));
 
 import { SAHPOOL_DIRECTORY } from '../db-storage';
+import { withCheckedStart } from './checked-start';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
 
 // How a pool database is opened, repaired and adopted is tested against the real library, in
@@ -81,21 +82,26 @@ function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
 /** Re-import with the module-level caches (the loaded module, the installed pool) cleared. */
 async function freshBootstrap() {
   vi.resetModules();
-  return withCheckedBuild(await import('./sqlite-bootstrap'));
-}
-
-/** As a start does: `bootstrapDatabase` is told which build has the database. */
-function withCheckedBuild(module: typeof import('./sqlite-bootstrap')) {
-  const bootstrapDatabase = async () => {
-    const build = (await module.locateDatabaseHere())?.build ?? null;
-    return module.bootstrapDatabase(build === 'unknown' ? undefined : build);
-  };
-  return { ...module, bootstrapDatabase };
+  return withCheckedStart(await import('./sqlite-bootstrap'));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('makes a new plain database when this build lost its own, and leaves the one of an old copy', async () => {
+  const opened = vi.fn();
+  stubSqlite({ primaryVfs: true, onOpen: opened });
+  const opfs = new SimulatedOpfs();
+  opfs.write('gubbins.sqlite3', 'typed later');
+  opfs.install();
+  vi.resetModules();
+  const { checkLegacyAdoption, bootstrapDatabase } = await import('./sqlite-bootstrap');
+  expect(await checkLegacyAdoption(true)).toBe('lost');
+  await bootstrapDatabase('lost');
+  expect(opened).toHaveBeenCalledExactlyOnceWith('c');
+  expect(opfs.texts()).toEqual({ 'gubbins.sqlite3': 'typed later' });
 });
 
 describe('bootstrapDatabase — VFS selection', () => {

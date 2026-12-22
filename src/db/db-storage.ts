@@ -91,6 +91,13 @@ export interface DatabaseFiles {
 /** `former` while the database is still under the name it had before the rename, and so to be adopted. */
 export type DatabaseBuild = 'current' | 'former';
 
+/**
+ * What a start is to do, as {@link DatabaseBuild} with one more answer. `lost` means that this build had a
+ * database and has none now, and that an old copy of the app has one of its own. To adopt that one would
+ * hide the loss, so the start makes a new database, reports the loss, and leaves the other as it is.
+ */
+export type StartPlan = DatabaseBuild | 'lost' | null;
+
 /** The one database that holds the user's data: see {@link locateDatabase}. */
 export interface DatabaseLocation {
   /**

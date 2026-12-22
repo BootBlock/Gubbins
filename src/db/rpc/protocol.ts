@@ -9,7 +9,7 @@
  */
 import { isSerializedDbError, type SerializedDbError } from '../errors';
 import type { SqlParams, SqlStatement, SqlRow, SqlExecuteResult } from './driver';
-import type { DatabaseBuild } from '../db-storage';
+import type { DatabaseBuild, StartPlan } from '../db-storage';
 import type { SnapshotMergeRequest, SnapshotMergeResult } from '@/features/sync/merge';
 
 /** Snapshot of the live database/VFS state, returned by `init` and `diagnostics`. */
@@ -50,7 +50,7 @@ export interface WriteDatabaseFileResult {
 /** The request union — every supported worker operation. */
 export type DbRequest =
   /** Open the database. `expected` is the build that has it, as `checkLegacyAdoption` said. */
-  | { readonly kind: 'init'; readonly expected: DatabaseBuild | null }
+  | { readonly kind: 'init'; readonly expected: StartPlan }
   | { readonly kind: 'diagnostics' }
   | { readonly kind: 'exportBinary' }
   | { readonly kind: 'query'; readonly sql: string; readonly params?: SqlParams }
@@ -64,7 +64,7 @@ export type DbRequest =
    */
   | { readonly kind: 'readDatabaseFile' }
   /** Make sure that a database from before the rename can be adopted, before anything else moves. */
-  | { readonly kind: 'checkLegacyAdoption' }
+  | { readonly kind: 'checkLegacyAdoption'; readonly wasAdopted: boolean }
   /** Which build has the database: see `locateDatabase`. */
   | { readonly kind: 'findDatabaseBuild' }
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }
@@ -122,7 +122,7 @@ export interface DbResultMap {
   readonly verifyBinary: VerifyBinaryResult;
   /** The stored database's raw bytes, or `null` where this origin has none (#255). */
   readonly readDatabaseFile: StoredDatabase | null;
-  readonly checkLegacyAdoption: DatabaseBuild | null;
+  readonly checkLegacyAdoption: StartPlan;
   readonly findDatabaseBuild: DatabaseBuild | null;
   readonly writeDatabaseFile: WriteDatabaseFileResult;
   readonly wipeDatabaseFiles: null;

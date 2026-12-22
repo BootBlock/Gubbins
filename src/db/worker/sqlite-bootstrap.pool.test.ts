@@ -9,11 +9,13 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Database, SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
+import type { StartPlan } from '../db-storage';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
 import { initBrowserSqlite } from '../../test/browser-sqlite';
+import { withCheckedStart } from './checked-start';
 
 /** Set to give the code under test a browser that offers the primary OPFS VFS as well. */
-let openPrimary: (() => never) | null = null;
+let openPrimary: (() => void) | null = null;
 
 vi.mock('@sqlite.org/sqlite-wasm', () => ({
   default: async () => {
@@ -128,23 +130,14 @@ async function savedRows(bytes: Uint8Array): Promise<unknown> {
 }
 
 /** A fresh copy of the code under test, as a new worker would load it. */
-async function freshBootstrap() {
-  return withCheckedBuild(await freshModule());
+async function freshBootstrap({ wasAdopted = false } = {}) {
+  return withCheckedStart(await freshModule(), wasAdopted);
 }
 
 /** The same, to say to `bootstrapDatabase` which build has the database. */
 async function freshModule() {
   vi.resetModules();
   return await import('./sqlite-bootstrap');
-}
-
-/** As a start does: `bootstrapDatabase` is told which build has the database. */
-function withCheckedBuild(module: typeof import('./sqlite-bootstrap')) {
-  const bootstrapDatabase = async () => {
-    const build = (await module.locateDatabaseHere())?.build ?? null;
-    return module.bootstrapDatabase(build === 'unknown' ? undefined : build);
-  };
-  return { ...module, bootstrapDatabase };
 }
 
 function expectSaved(db: Database, value = 'saved'): void {
@@ -165,7 +158,8 @@ async function startWorker() {
     kind: string;
     sql?: string;
     bytes?: Uint8Array;
-    expected?: 'former' | 'current' | null;
+    expected?: StartPlan;
+    wasAdopted?: boolean;
   }) => {
     const id = replies.length;
     receive({ data: { id, request } });
@@ -498,7 +492,7 @@ describe('a start while the empty pool of this build cannot be read', () => {
     expect((await locateDatabaseHere())?.build).toBe('unknown');
     failOnce();
     // Never `current`, on which the photos would stay behind while the database moves.
-    expect(await checkLegacyAdoption()).toBe('former');
+    expect(await checkLegacyAdoption(false)).toBe('former');
     expectSaved((await bootstrapDatabase('former')).db);
   });
 
@@ -511,14 +505,55 @@ describe('a start while the empty pool of this build cannot be read', () => {
     expect(digest()).toMatchObject(before);
   });
 
-  it.each(['current', null, undefined] as const)(
-    'does not adopt a database when the check said %s',
-    async (expected) => {
-      await storeCheckedPool();
-      const before = digest();
+  it.each([
+    ['the pool', 'current'],
+    ['the pool', null],
+    ['the pool', undefined],
+    ['a plain file', 'current'],
+    ['a plain file', null],
+    ['a plain file', undefined],
+  ] as const)('does not adopt a database in %s when the check said %s', async (store, expected) => {
+    if (store === 'the pool') await storeCheckedPool();
+    else {
+      await storePool(OLD);
+      await storePlainFrom(OLD);
+      openPrimary = vi.fn();
+    }
+    const before = digest();
+    const { bootstrapDatabase } = await freshModule();
+    await expect(bootstrapDatabase(expected)).rejects.toThrow(/not moved to itemGubbins yet/);
+    expect(digest()).toMatchObject(before);
+  });
+
+  it.each(['the pool', 'a plain file'])(
+    'makes no new database in %s when the one that the check found is gone',
+    async (store) => {
+      if (store === 'a plain file') openPrimary = vi.fn();
       const { bootstrapDatabase } = await freshModule();
-      await expect(bootstrapDatabase(expected)).rejects.toThrow(/not moved to itemGubbins yet/);
-      expect(digest()).toMatchObject(before);
+      await expect(bootstrapDatabase('current')).rejects.toThrow(/was found, but it cannot be read now/);
+      if (openPrimary) expect(openPrimary).not.toHaveBeenCalled();
+      expect(slotsStarting(DATABASE_MAGIC)).toEqual([]);
+    },
+  );
+
+  it.each(['an empty database', 'no database'])(
+    'refuses when that pool has %s and a journal that never can be read',
+    async (state) => {
+      // To name this build then would open an empty database over the inventory.
+      await storeCheckedPool();
+      const { addPoolFile } = await import('../sahpool-files');
+      if (state === 'an empty database') {
+        await addPoolFile(CURRENT.directory, CURRENT.database, new Uint8Array());
+      }
+      await addPoolFile(CURRENT.directory, `${CURRENT.database}-journal`, new Uint8Array(512).fill(1));
+      const { checkLegacyAdoption, loadSahPool } = await freshModule();
+      const pool = await loadSahPool();
+      const exportFile = pool.exportFile.bind(pool);
+      pool.exportFile = async (name) => {
+        if (name.endsWith('-journal')) throw new Error('a fault on the device');
+        return exportFile(name);
+      };
+      await expect(checkLegacyAdoption(false)).rejects.toThrow(/cannot be read now/);
     },
   );
 
@@ -528,7 +563,7 @@ describe('a start while the empty pool of this build cannot be read', () => {
     const pool = await loadSahPool();
     const { exportFile } = pool;
     pool.exportFile = () => Promise.reject(new Error('a fault on the device'));
-    expect(await checkLegacyAdoption()).toBe('current');
+    expect(await checkLegacyAdoption(false)).toBe('current');
     pool.exportFile = exportFile;
     expectSaved((await bootstrapDatabase('current')).db);
   });
@@ -545,6 +580,41 @@ describe('a start while the empty pool of this build cannot be read', () => {
     expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: false });
     expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: false });
     expect(opfs.has(OLD.directory)).toBe(true);
+  });
+});
+
+describe('a start after this build lost the database that it had', () => {
+  it('makes a new one, and leaves the one that an old copy of the app made since', async () => {
+    await storePool(OLD, 'typed later');
+    const before = digest();
+    const module = await freshModule();
+    expect(await module.checkLegacyAdoption(true)).toBe('lost');
+    const { db } = await module.bootstrapDatabase('lost');
+    expect(db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
+    db.exec('CREATE TABLE items (name);');
+    expect(digest()).toMatchObject(before);
+
+    opfs = opfs.clone().install();
+    expect(await (await freshModule()).checkLegacyAdoption(true)).toBe('current');
+  });
+
+  it('finds the one that only lost its name', async () => {
+    await storePool(CURRENT);
+    const slot = `${CURRENT.directory}/.opaque/${databaseSlot()}`;
+    const bytes = opfs.files()[slot];
+    bytes.fill(0, 0, 4096);
+    opfs.write(slot, bytes);
+    await storePool(OLD, 'typed later');
+    expectSaved((await (await freshBootstrap({ wasAdopted: true })).bootstrapDatabase()).db);
+  });
+
+  it('does not adopt the other one after the library emptied a damaged database', async () => {
+    await storePool(CURRENT);
+    opfs.write(`${CURRENT.directory}/.opaque/${databaseSlot()}`, new Uint8Array(4096));
+    await storePool(OLD, 'typed later');
+    const { db } = await (await freshBootstrap({ wasAdopted: true })).bootstrapDatabase();
+    expect(db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
+    expect(slotsStarting(DATABASE_MAGIC).some((path) => path.startsWith(OLD.directory))).toBe(true);
   });
 });
 

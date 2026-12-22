@@ -57,6 +57,9 @@ export async function adoptLegacyImages(): Promise<FormerPhotos> {
 export function settleFormerPhotos(): Promise<FormerPhotos> {
   return withPhotosInPlace(async () => {
     let left = readFormerPhotos();
+    // An old copy of the app can have erased the hold with its reminders. So it is there again before the
+    // first photo moves, because the tab can be closed at any moment after that.
+    const undoHold = isNoPhoto(left) ? null : tryToHoldFormerSweep();
     try {
       if (!isNoPhoto(left)) {
         const wanted = left;
@@ -70,6 +73,8 @@ export function settleFormerPhotos(): Promise<FormerPhotos> {
       console.warn('[itemgubbins] could not read the former image directory', error);
     }
     keepRecordOf(left);
+    // This gives back the time that an old copy of the app had there.
+    if (isNoPhoto(left)) undoHold?.();
     return left;
   });
 }
@@ -88,12 +93,18 @@ export function forgetFormerPhotos(names: ReadonlySet<string>): Promise<FormerPh
 /** Record what is left, and hold the sweep of the old build back for as long as there is any. */
 function keepRecordOf(left: FormerPhotos): void {
   recordFormerPhotos(left);
-  if (isNoPhoto(left)) return releaseFormerSweep();
+  if (isNoPhoto(left)) releaseFormerSweep();
+  else tryToHoldFormerSweep();
+}
+
+/** As {@link holdBackFormerSweep}, once the database has moved. Then a failure is no reason to stop. */
+function tryToHoldFormerSweep(): (() => void) | null {
   try {
-    holdBackFormerSweep();
+    return holdBackFormerSweep();
   } catch (error) {
     // The next attempt to move the photos comes here again.
     console.warn('[itemgubbins] could not hold back the sweep of the former build', error);
+    return null;
   }
 }
 
@@ -115,7 +126,8 @@ const FORMER_SWEEP_KEY = LAST_ORPHAN_SWEEP_KEY.replace(/^itemgubbins:/, FORMER_K
  *
  * Once the database has moved, that sweep deletes each photo in its directory that its own, new database
  * does not name. So while one of ours is there, this must be done **before** the database moves. It throws
- * when it cannot be done. What a user deletes by hand in the old app cannot be held back.
+ * when it cannot be done. Two things in the old app get past it: a sweep that the user starts by hand, and
+ * its Danger Zone item for drafts and reminders, which erases this value. The next start here holds it again.
  */
 export function holdBackFormerSweep(): () => void {
   try {

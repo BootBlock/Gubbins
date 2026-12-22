@@ -52,7 +52,7 @@ import {
   type VerifyBinaryResult,
   type WriteDatabaseFileResult,
 } from './protocol';
-import type { DatabaseBuild } from '../db-storage';
+import type { DatabaseBuild, StartPlan } from '../db-storage';
 import type { IDatabaseDriver, SqlExecuteResult, SqlParams, SqlRow, SqlStatement } from './driver';
 import type { SnapshotMergeRequest, SnapshotMergeResult } from '@/features/sync/merge';
 
@@ -187,7 +187,7 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
   }
 
   /** Open the OPFS database, verify FTS5, and return a diagnostics snapshot. */
-  init(expected: DatabaseBuild | null): Promise<DbDiagnostics> {
+  init(expected: StartPlan): Promise<DbDiagnostics> {
     return this.#send<DbDiagnostics>({ kind: 'init', expected });
   }
 
@@ -220,8 +220,8 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
   }
 
   /** Reject if a database from before the rename is here and cannot be adopted. Changes nothing. */
-  checkLegacyAdoption(): Promise<DatabaseBuild | null> {
-    return this.#send<DatabaseBuild | null>({ kind: 'checkLegacyAdoption' });
+  checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
+    return this.#send<StartPlan>({ kind: 'checkLegacyAdoption', wasAdopted });
   }
 
   /** Which build has the database now, or `null` when there is none. */

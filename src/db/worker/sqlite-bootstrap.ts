@@ -45,6 +45,7 @@ import {
   withRestoreLock,
   type DatabaseBuild,
   type DatabaseLocation,
+  type StartPlan,
 } from '../db-storage';
 import { applyJournal, openMemoryDatabase, withMemoryDatabase } from './memory-database';
 import { installSahPool, openSahPoolDatabase, releaseSahPool } from './sah-pool';
@@ -440,13 +441,14 @@ function removeStoredDatabase(pool: SAHPoolUtil): void {
  *
  * The photos move before the database does (see `useDatabaseBoot`). This runs before either, so that a
  * database which stays with the old build keeps its photos there. Throws what the adoption would, and
- * otherwise says which build has the database.
+ * otherwise says which build has the database, or that this build has lost its own: see {@link StartPlan}.
  */
-export async function checkLegacyAdoption(): Promise<DatabaseBuild | null> {
+export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
   const sqlite3 = await loadSqlite3();
   try {
     const found = await locateDatabaseForCertain();
     if (found?.build !== 'former') return found?.build ?? null;
+    if (wasAdopted) return 'lost';
     if (found.store === 'opfs') {
       requirePrimaryVfs(sqlite3);
       await checkLegacyDatabaseFile(found);
@@ -487,9 +489,10 @@ async function vfsTargetOf(found: DatabaseLocation | null): Promise<DbVfsTarget>
 
 /**
  * Open the live database. `expected` is the build that {@link checkLegacyAdoption} named, and a database of
- * the former build is adopted only when it is `'former'`: the photos moved, or did not, because of it.
+ * the former build is adopted only when it is `'former'`: the photos moved, or did not, because of it. When it is
+ * `'lost'`, a new database is made beside that one.
  */
-export async function bootstrapDatabase(expected?: DatabaseBuild | null): Promise<BootstrapResult> {
+export async function bootstrapDatabase(expected?: StartPlan): Promise<BootstrapResult> {
   const sqlite3 = await loadSqlite3();
   const { db, vfs } = await openConnection(sqlite3, expected);
 
@@ -557,10 +560,10 @@ export async function openFormerCopy(): Promise<BootstrapResult | null> {
  */
 async function openConnection(
   sqlite3: Sqlite3Static,
-  expected: DatabaseBuild | null | undefined,
+  expected: StartPlan | undefined,
 ): Promise<{ db: OpfsDatabase; vfs: string }> {
   const opened = await withRestoreLock(async () => {
-    const found = await locateDatabaseHere();
+    const found = withoutOthers(await locateDatabaseHere(), expected);
     if ((await vfsTargetOf(found)) === 'sahpool') return { found, db: null };
     return { found, db: await openPlainDatabase(sqlite3, found, expected) };
   });
@@ -571,7 +574,7 @@ async function openConnection(
 async function openPlainDatabase(
   sqlite3: Sqlite3Static,
   found: DatabaseLocation | null,
-  expected: DatabaseBuild | null | undefined,
+  expected: StartPlan | undefined,
 ): Promise<OpfsDatabase> {
   requirePrimaryVfs(sqlite3);
   try {
@@ -592,9 +595,13 @@ async function openPlainDatabase(
   }
 }
 
+/** What the start has to do with: not a database of the former build, when this build has lost its own. */
+const withoutOthers = <T extends DatabaseLocation>(found: T | null, expected: StartPlan | undefined) =>
+  expected === 'lost' && found?.build === 'former' ? null : found;
+
 /** Refuse to open what the check before the photos moved did not find. */
-function assertExpected(found: DatabaseLocation | null, expected: DatabaseBuild | null | undefined): void {
-  if (!found && expected) throw unreadableDatabase();
+function assertExpected(found: DatabaseLocation | null, expected: StartPlan | undefined): void {
+  if (!found && expected && expected !== 'lost') throw unreadableDatabase();
   if (found?.build === 'former' && expected !== 'former') {
     throw new DbError(
       'OPFS_UNAVAILABLE',
@@ -622,15 +629,18 @@ function requirePrimaryVfs(sqlite3: Sqlite3Static): void {
 async function openOnSahPool(
   sqlite3: Sqlite3Static,
   first: DatabaseLocation | null,
-  expected: DatabaseBuild | null | undefined,
+  expected: StartPlan | undefined,
 ): Promise<{ db: OpfsDatabase; vfs: string }> {
   try {
+    // The file without a name can be the lost one. `finishPoolRestore` takes it for a copy of the former one.
+    if (expected === 'lost' && !poolPromise) await nameLostDatabase(SAHPOOL_DIRECTORY, DB_FILENAME);
     // Again, because this build's pool can be read for certain only once it is open.
-    const { pool, found } = await locateInOpenPool(first);
+    const { pool, found: opened } = await locateInOpenPool(first);
+    const found = withoutOthers(opened, expected);
     // A plain file is not in the pool, and to copy it there would leave the original beside the copy.
     if (found?.store === 'opfs') throw unreadableDatabase();
     assertExpected(found, expected);
-    await adoptLegacyPool(sqlite3, pool, found);
+    if (expected !== 'lost') await adoptLegacyPool(sqlite3, pool, found);
     return { db: openSahPoolDatabase(sqlite3, pool, DB_FILENAME), vfs: pool.vfsName };
   } catch (err) {
     throw DbError.fromUnknown(err, 'OPFS_UNAVAILABLE');

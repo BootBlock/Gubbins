@@ -31,7 +31,7 @@ export const FORMER_KEY_PREFIX = 'gubbins:';
 export const FORMER_FS_HANDLE_DB = 'gubbins-fs';
 
 /**
- * Set once the settings saved under the former name are safely this build's. Also written out in
+ * Set once this build has opened its database, and the settings saved under the former name are its own. Also written out in
  * `public/adopt-gubbins-storage.js`, which cannot import it. `adopt-gubbins-storage.test.ts` runs
  * that script against this constant, and fails if the two differ.
  */
@@ -49,6 +49,18 @@ export const FORMER_IMAGES_ADOPTED_KEY = 'itemgubbins:former-images-adopted';
  * `public/adopt-gubbins-storage.js` has it too, and `adopt-gubbins-storage.test.ts` fails if they differ.
  */
 export const FORMER_SWEEP_HELD = String(Number.MAX_SAFE_INTEGER);
+
+/**
+ * True when this build has opened its own database on this device before. Then a database under the former
+ * name is what an old copy of the app made since, and never the user's data on its way here.
+ */
+export function wasFormerBuildAdopted(storage?: Storage): boolean {
+  try {
+    return (storage ?? localStorage).getItem(STORAGE_ADOPTED_KEY) !== null;
+  } catch {
+    return false; // Site data is blocked, so nothing was ever recorded.
+  }
+}
 
 /**
  * Finish adopting the settings that `public/adopt-gubbins-storage.js` copied: remove the old keys,

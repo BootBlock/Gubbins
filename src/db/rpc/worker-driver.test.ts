@@ -105,6 +105,16 @@ describe('WorkerDatabaseDriver', () => {
     await expect(rows).resolves.toEqual([{ n: 1 }]);
   });
 
+  it('sends the plan of a start, and what the check needs, to the worker', () => {
+    const driver = createDriver();
+    void driver.checkLegacyAdoption(true);
+    void driver.init('lost');
+    expect(worker.posted.map(({ request }) => request)).toEqual([
+      { kind: 'checkLegacyAdoption', wasAdopted: true },
+      { kind: 'init', expected: 'lost' },
+    ]);
+  });
+
   it('forwards a snapshot merge to the worker and resolves with its result (#173)', async () => {
     const driver = createDriver();
     const request = {

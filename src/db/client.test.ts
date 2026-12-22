@@ -9,12 +9,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const worker = vi.hoisted(() => ({
   dead: false,
   findDatabaseBuild: vi.fn<() => Promise<'current' | 'former' | null>>(),
+  checkLegacyAdoption: vi.fn(async () => 'former'),
+  init: vi.fn(() => Promise.reject(new Error('stop here'))),
 }));
 const locateDatabase = vi.hoisted(() => vi.fn());
 
 vi.mock('./rpc/worker-driver', () => {
   class FakeWorkerDatabaseDriver {
     readonly findDatabaseBuild = worker.findDatabaseBuild;
+    readonly checkLegacyAdoption = worker.checkLegacyAdoption;
+    readonly init = worker.init;
     readonly close = vi.fn(async () => {});
     get isUnavailable() {
       return worker.dead;
@@ -27,13 +31,26 @@ vi.mock('./db-storage', async (original) => ({
   locateDatabase,
 }));
 
-import { disposeDatabase, findDatabaseBuild } from './client';
+import { bootDatabase, checkLegacyAdoption, disposeDatabase, findDatabaseBuild } from './client';
 
 beforeEach(async () => {
   vi.clearAllMocks();
   worker.dead = false;
   await disposeDatabase();
   locateDatabase.mockResolvedValue({ build: 'current' });
+});
+
+it.each(['former', 'current', 'lost', null] as const)(
+  'tells the worker that the check said %s',
+  async (plan) => {
+    await expect(bootDatabase(plan)).rejects.toThrow('stop here');
+    expect(worker.init).toHaveBeenCalledExactlyOnceWith(plan);
+  },
+);
+
+it('asks the worker with what is recorded, and gives its answer', async () => {
+  expect(await checkLegacyAdoption(true)).toBe('former');
+  expect(worker.checkLegacyAdoption).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 describe('findDatabaseBuild', () => {
