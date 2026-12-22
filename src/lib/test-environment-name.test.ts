@@ -60,7 +60,10 @@ function repositoryFiles(): string[] {
 
 /** The lines of `path` that name any of `names`, as `path:line: text`. */
 function mentions(path: string, names: readonly string[]): string[] {
-  const pattern = new RegExp(`\\b(?:${names.map((name) => name.replace(/[-]/g, '\\-')).join('|')})\\b`, 'i');
+  const pattern = new RegExp(
+    `\\b(?:${names.map((name) => name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&')).join('|')})\\b`,
+    'i',
+  );
   return readFileSync(join(REPO_ROOT, path), 'utf8')
     .split(/\r?\n/)
     .flatMap((text, index) => (pattern.test(text) ? [`${path}:${index + 1}: ${text.trim()}`] : []));

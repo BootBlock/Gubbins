@@ -103,7 +103,10 @@ function bigPage(count: number, offset = 0, hasNextPage = true) {
  * lands in it. Restored by `vi.restoreAllMocks()` in the shared afterEach.
  */
 function withViewport(width = 1000, height = 800) {
-  // The virtualizer sizes its scroller from offsetWidth/offsetHeight, both hard-wired to 0 here.
+  // The virtualizer sizes its scroller from clientWidth/clientHeight and each row from
+  // offsetWidth/offsetHeight. All four are hard-wired to 0 here.
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
 }

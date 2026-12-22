@@ -23,26 +23,27 @@ vi.mock('./FoundHereField', () => ({ FoundHereField: () => null }));
 const VIEWPORT_HEIGHT = 300;
 
 /**
- * The virtualiser sizes its viewport from `offsetHeight`, which happy-dom always reports as 0.
+ * The virtualiser sizes its viewport from `clientHeight` and each row from `offsetHeight`,
+ * both of which happy-dom always reports as 0.
  * Give the scroll container a height for the duration of this file so the window it computes
  * is a real one.
  */
-const OFFSET_KEYS = ['offsetHeight', 'offsetWidth'] as const;
-const originalOffsets = new Map<string, PropertyDescriptor | undefined>();
+const SIZE_KEYS = ['clientHeight', 'clientWidth', 'offsetHeight', 'offsetWidth'] as const;
+const originalSizes = new Map<string, PropertyDescriptor | undefined>();
 
 beforeAll(() => {
-  for (const key of OFFSET_KEYS) {
-    originalOffsets.set(key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key));
+  for (const key of SIZE_KEYS) {
+    originalSizes.set(key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key));
     Object.defineProperty(HTMLElement.prototype, key, {
       configurable: true,
-      get: () => (key === 'offsetHeight' ? VIEWPORT_HEIGHT : 600),
+      get: () => (key.endsWith('Height') ? VIEWPORT_HEIGHT : 600),
     });
   }
 });
 
 afterAll(() => {
-  for (const key of OFFSET_KEYS) {
-    const descriptor = originalOffsets.get(key);
+  for (const key of SIZE_KEYS) {
+    const descriptor = originalSizes.get(key);
     if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor);
     else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key];
   }
