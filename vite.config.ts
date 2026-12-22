@@ -248,7 +248,7 @@ export default defineConfig({
         // padding Android's adaptive mask needs, so reusing one image for both (which
         // would crop the glyph) is avoided. PNGs also cover platforms — notably iOS,
         // see the apple-touch-icon in index.html — that ignore SVG manifest icons.
-        // The icon set is generated from a single glyph by scripts/generate-icons.mjs.
+        // The icon set is generated from one SVG master by scripts/generate-icons.mjs.
         icons: [
           {
             src: 'icons/itemgubbins.svg',

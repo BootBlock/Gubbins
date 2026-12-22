@@ -4,6 +4,13 @@
 
 # itemGubbins
 
+> [!IMPORTANT]
+> **Gubbins has been renamed to itemGubbins.** The app is now at
+> **<https://bootblock.github.io/itemGubbins/>**. Your items and settings stay in your browser, and
+> the app finds them at the new address. If you use the bridge, the Home Assistant integration or
+> the browser extension, you must change some names. See
+> [Renamed from Gubbins](https://github.com/BootBlock/itemGubbins/wiki/Renamed-from-Gubbins).
+
 [![Tests](https://github.com/BootBlock/itemGubbins/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/BootBlock/itemGubbins/actions/workflows/tests.yml?query=branch%3Amain)
 
 ## Use it

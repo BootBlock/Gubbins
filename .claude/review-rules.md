@@ -7,21 +7,21 @@ general checks are the skill's.
 
 ## Rules to collect
 
-Always the root `CLAUDE.md`. Memory notes live in `P:/Source/!Memories/itemGubbins/<title>.md`; collect
+Always the root `CLAUDE.md`. Memory notes live in `P:/Source/!Memories/Gubbins/<title>.md`; collect
 the ones whose kind of change is in the diff.
 
 | The diff touches | Collect |
 | --- | --- |
-| UI markup, classes, styles (`src/components`, `src/features/**/*.tsx`, `src/styles/index.css`) | *Pick an itemGubbins design token by semantic role*, *No UI bodges*, *Handset variant zoom safe hiding*, *Modal stack seam*, *Foundry money control* |
+| UI markup, classes, styles (`src/components`, `src/features/**/*.tsx`, `src/styles/index.css`) | *Pick a Gubbins design token by semantic role*, *No UI bodges*, *Handset variant zoom safe hiding*, *Modal stack seam*, *Foundry money control* |
 | A user-facing string, or `src/features/i18n/catalogs/*.json` | *I18n typed catalog seam* |
 | A user-facing or configurable surface | *Wiki staged in repo*, *Wiki screenshot regeneration* |
 | The item model, a `FieldType`, a status or tracking mode | *Item model parallel lists*, *Field type add touchpoints*, *Field dictionary and location inheritance* |
 | `src/db`, sync, backup, restore, a synced table or flag | *LWW resolves in JS not SQL*, *One of n flag sync invariant*, *Save before destroying seam* |
 | Dates, intervals, money, errors, imports, exports, switches over a string union | *DST calendar days seam*, *Date input midnight seam*, *Money rounding seam*, *Error copy seam*, *Import file read seam*, *Import row problems seam*, *Tabular export seam*, *Exhaustive switch guard seam* |
 | Persisted stores, editors with drafts, the agenda, pagination | *Persisted state reconcile on read*, *Unsaved changes guard seam*, *Agenda invalidation seam*, *Pagination app wide seam* |
-| A comment claiming one definition mirrors another | *A mirrors-X comment in itemGubbins needs a drift test* |
+| A comment claiming one definition mirrors another | *A mirrors-X comment in Gubbins needs a drift test* |
 | `docs/todo/` | *Docs todo status convention*, `docs/todo/README.md` |
-| `package.json` dependencies or the lockfile | *The itemGubbins lockfile must be resolved on Linux* |
+| `package.json` dependencies or the lockfile | *The Gubbins lockfile must be resolved on Linux* |
 | Tests | *Component test gotchas* |
 
 ## Compliance checklist (lane 1)

@@ -7,6 +7,9 @@ browser, works fully offline, and keeps all of your data on your own device.
 This wiki explains every feature, concept, option and setting, with pictures. If you're new,
 start with the three pages below; otherwise jump straight to a section from the sidebar.
 
+> **Gubbins is now itemGubbins.** If you used it under the old name, see
+> [[Renamed from Gubbins|Renamed-from-Gubbins]].
+
 ## New here? Start with these
 
 - **[[Introduction]]** — what itemGubbins is, who it's for, and the ideas behind it.
