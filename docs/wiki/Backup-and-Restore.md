@@ -151,6 +151,10 @@ where it doesn't.
 > the quickest way — then restore the same file again with **Merge**. Everything already there is
 > simply written over, and the images that were missing land this time.
 
+An older backup can contain an empty file in place of a photo. itemGubbins never puts such a file over a
+photo that this device has. If this device does not have the photo, itemGubbins counts it as one that it
+could not save.
+
 ## Backing up when itemGubbins won't start
 
 If itemGubbins can't open your database — most often because an update changed its shape while itemGubbins

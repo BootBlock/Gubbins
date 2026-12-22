@@ -56,6 +56,25 @@ export class ImageRepository extends BaseRepository {
     return byItem;
   }
 
+  /**
+   * The names of the items and locations whose photos are at these paths, each name once and in order.
+   * The paths go in one JSON value, because there can be more of them than a statement takes parameters.
+   */
+  async listOwnerNames(paths: readonly string[]): Promise<string[]> {
+    if (paths.length === 0) return [];
+    const rows = await this.driver.query<{ name: string }>(
+      `WITH wanted AS (SELECT value AS path FROM json_each(?1))
+       SELECT i.name FROM item_images p JOIN items i ON i.id = p.item_id
+        WHERE p.full_res_opfs_path IN (SELECT path FROM wanted)
+       UNION
+       SELECT l.name FROM location_photos p JOIN locations l ON l.id = p.location_id
+        WHERE p.full_res_opfs_path IN (SELECT path FROM wanted)
+       ORDER BY name COLLATE NOCASE;`,
+      [JSON.stringify(paths)],
+    );
+    return rows.map((row) => row.name);
+  }
+
   /** Insert one image record. Write-gated (it grows storage). */
   async add(input: CreateImageInput): Promise<ItemImage> {
     this.assertPermission('items:write');

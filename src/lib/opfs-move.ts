@@ -45,7 +45,8 @@ export async function removeFile(directory: FileSystemDirectoryHandle, name: str
  * Move one file, **replacing** any file at the destination.
  *
  * At every moment the whole file is under one name or the other. A failure reaches the caller with
- * the source still in place, so the move can be tried again.
+ * the source still in place and nothing at the destination, so the move can be tried again. The one
+ * exception is a source that can neither be removed nor be read: then the copy stays as well.
  */
 export async function moveFile(
   source: { readonly directory: FileSystemDirectoryHandle; readonly name: string },
@@ -68,16 +69,32 @@ export async function moveFile(
     }
   }
 
-  // `createWritable` stages its bytes until it closes, so a copy that is interrupted leaves at most
-  // an empty file under the new name.
+  // `createWritable` stages its bytes until it closes, so a tab that is closed during the copy leaves at
+  // most an empty file under the new name.
+  const content = await file.getFile();
   const handle = await target.directory.getFileHandle(target.name, { create: true });
-  const writable = await handle.createWritable();
+  let writable: FileSystemWritableFileStream | undefined;
   try {
-    await writable.write(await file.getFile());
+    writable = await handle.createWritable();
+    await writable.write(content);
     await writable.close();
   } catch (error) {
-    await writable.abort?.().catch(() => {});
+    await writable?.abort?.().catch(() => {});
+    await removeFile(target.directory, target.name).catch(() => {});
     throw error;
   }
-  await source.directory.removeEntry(source.name);
+
+  try {
+    await removeFile(source.directory, source.name);
+  } catch (error) {
+    // Something has the source open and will go on using it, so the copy must not stay beside it. But
+    // the copy goes only when the source is proved to be there and whole.
+    const left = await findFile(source.directory, source.name)
+      .then((found) => found?.getFile() ?? null)
+      .catch(() => undefined);
+    // It is gone after all, so the move is done.
+    if (left === null) return;
+    if (left?.size === content.size) await removeFile(target.directory, target.name).catch(() => {});
+    throw error;
+  }
 }

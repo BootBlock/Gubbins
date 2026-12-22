@@ -35,27 +35,19 @@ vi.mock('@/db/tab-lock', () => ({
 const bootDatabase = vi.fn(() => Promise.resolve({ driver: {}, migration: { from: 0, to: 1, applied: [] } }));
 const countStoredItems = vi.fn(() => Promise.resolve(0));
 const detectDbStorageLayout = vi.fn(() => Promise.resolve('none' as 'none' | 'opfs' | 'sahpool'));
-const hasUnadoptedDatabase = vi.fn(() => Promise.resolve(false));
-vi.mock('@/db/db-storage', () => ({
-  detectDbStorageLayout: () => detectDbStorageLayout(),
-  hasUnadoptedDatabase: () => hasUnadoptedDatabase(),
+vi.mock('@/db/db-storage', () => ({ detectDbStorageLayout: () => detectDbStorageLayout() }));
+
+// What an earlier build left, and the order in which it is adopted, are tested in adopt-former-build.test.ts.
+const unmovedPhotos = new Set(['a.webp']);
+vi.mock('./adopt-former-build', () => ({
+  openAdoptedDatabase: async () => ({ result: await bootDatabase(), unmovedPhotos }),
+}));
+const keepMovingPhotos = vi.fn();
+vi.mock('@/features/images/unmoved-photos', () => ({
+  keepMovingPhotos: (photos: unknown) => keepMovingPhotos(photos),
 }));
 
-const completeImageAdoption = vi.fn();
-const undoImageAdoption = vi.fn(() => Promise.resolve());
-const adoptLegacyImages = vi.fn(() =>
-  Promise.resolve({ complete: completeImageAdoption, undo: undoImageAdoption }),
-);
-vi.mock('@/features/images/adopt-legacy-images', () => ({
-  adoptLegacyImages: () => adoptLegacyImages(),
-}));
-
-const checkLegacyAdoption = vi.fn(() => Promise.resolve());
-vi.mock('@/db/client', () => ({
-  checkLegacyAdoption: () => checkLegacyAdoption(),
-  bootDatabase: () => bootDatabase(),
-  countStoredItems: () => countStoredItems(),
-}));
+vi.mock('@/db/client', () => ({ countStoredItems: () => countStoredItems() }));
 
 vi.mock('@/state/stores/useStorageStore', () => ({
   useStorageStore: {
@@ -83,11 +75,7 @@ afterEach(() => {
     .mockClear()
     .mockResolvedValue({ cause: 'browser-unsupported', missing: [], signals: {} });
   acquireDatabaseTabLock.mockClear();
-  adoptLegacyImages.mockClear();
-  completeImageAdoption.mockClear();
-  undoImageAdoption.mockClear();
-  checkLegacyAdoption.mockClear();
-  hasUnadoptedDatabase.mockClear().mockResolvedValue(false);
+  keepMovingPhotos.mockClear();
   bootDatabase.mockClear().mockResolvedValue({ driver: {}, migration: { from: 0, to: 1, applied: [] } });
   countStoredItems.mockClear().mockResolvedValue(0);
   detectDbStorageLayout.mockClear().mockResolvedValue('none');
@@ -440,79 +428,18 @@ describe('useDatabaseBoot — `schema-too-new` lab flag', () => {
 });
 
 describe('useDatabaseBoot — a database from before the rename', () => {
-  it('retires the old settings and photo directory only once the database has opened', async () => {
-    localStorage.setItem('gubbins:layout', 'old');
-    localStorage.setItem('itemgubbins:layout', 'old');
+  it('tries again to move the photos that did not move, once the database has opened', async () => {
     bootDatabase.mockRejectedValueOnce(new Error('locked'));
     const failed = renderHook(() => useDatabaseBoot());
     await waitFor(() => expect(failed.result.current.status).toBe('error'));
-    expect(localStorage.getItem('gubbins:layout')).toBe('old');
-    expect(completeImageAdoption).not.toHaveBeenCalled();
+    expect(keepMovingPhotos).not.toHaveBeenCalled();
 
     const opened = renderHook(() => useDatabaseBoot());
     await waitFor(() => expect(opened.result.current.status).toBe('ready'));
-    expect(localStorage.getItem('gubbins:layout')).toBeNull();
-    expect(completeImageAdoption).toHaveBeenCalledOnce();
-  });
-
-  it('leaves the photos with the old build when its database cannot be adopted', async () => {
-    checkLegacyAdoption.mockRejectedValueOnce(new Error('file is not a database'));
-    const { result } = renderHook(() => useDatabaseBoot());
-    await waitFor(() => expect(result.current.status).toBe('error'));
-
-    expect(adoptLegacyImages).not.toHaveBeenCalled();
-    expect(bootDatabase).not.toHaveBeenCalled();
-  });
-
-  it.each([true, false])(
-    'gives the photos back after a failure only when the database is still the old build’s (%s)',
-    async (unadopted) => {
-      hasUnadoptedDatabase.mockResolvedValueOnce(true).mockResolvedValue(unadopted);
-      // Without its database, an old copy of the app would take this marker for proof of a loss.
-      localStorage.setItem('gubbins:db-presence', 'old');
-      localStorage.setItem('itemgubbins:db-presence', 'copy');
-      bootDatabase.mockRejectedValueOnce(new Error('the device is full'));
-      const { result } = renderHook(() => useDatabaseBoot());
-      await waitFor(() => expect(result.current.status).toBe('error'));
-
-      expect(undoImageAdoption).toHaveBeenCalledTimes(unadopted ? 1 : 0);
-      expect(localStorage.getItem('gubbins:db-presence')).toBe(unadopted ? 'old' : null);
-      expect(completeImageAdoption).not.toHaveBeenCalled();
-    },
-  );
-
-  it('takes back the marker of the old build before its database is adopted, once it is copied', async () => {
-    localStorage.setItem('gubbins:db-presence', 'old');
-    hasUnadoptedDatabase.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    const seen: (string | null)[] = [];
-    bootDatabase.mockImplementation(() => {
-      seen.push(localStorage.getItem('gubbins:db-presence'));
-      return Promise.reject(new Error('the migration failed'));
-    });
-    for (const copy of [false, true]) {
-      if (copy) localStorage.setItem('itemgubbins:db-presence', 'copy');
-      const { result } = renderHook(() => useDatabaseBoot());
-      await waitFor(() => expect(result.current.status).toBe('error'));
-    }
-    expect(seen).toEqual(['old', null]);
-  });
-
-  it('leaves the marker of an old copy of the app that has a database of its own', async () => {
-    localStorage.setItem('gubbins:db-presence', 'its own');
-    localStorage.setItem('itemgubbins:db-presence', 'ours');
-    bootDatabase.mockRejectedValueOnce(new Error('locked'));
-    const { result } = renderHook(() => useDatabaseBoot());
-    await waitFor(() => expect(result.current.status).toBe('error'));
-    expect(localStorage.getItem('gubbins:db-presence')).toBe('its own');
-  });
-
-  it('moves the photos before the database, which is what an old copy of the app would sweep by', async () => {
-    const { result } = renderHook(() => useDatabaseBoot());
-    await waitFor(() => expect(result.current.status).toBe('ready'));
-
-    const [images] = adoptLegacyImages.mock.invocationCallOrder;
-    expect(images).toBeLessThan(bootDatabase.mock.invocationCallOrder[0]);
-    // And under the lock that keeps an old copy of the app out.
-    expect(images).toBeGreaterThan(acquireDatabaseTabLock.mock.invocationCallOrder[0]);
+    expect(keepMovingPhotos).toHaveBeenCalledExactlyOnceWith(unmovedPhotos);
+    // Under the lock that keeps an old copy of the app out.
+    expect(bootDatabase.mock.invocationCallOrder[0]).toBeGreaterThan(
+      acquireDatabaseTabLock.mock.invocationCallOrder[0],
+    );
   });
 });

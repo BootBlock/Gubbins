@@ -22,6 +22,7 @@ import {
   imageFilenameOf,
   imagePathOf,
   isFormerPhoto,
+  isNoPhoto,
   readFormerPhotos,
 } from './image-directories';
 
@@ -48,7 +49,7 @@ async function photoDirectories(): Promise<readonly PhotoDirectory[]> {
   const former = readFormerPhotos();
   const candidates = [
     { name: IMAGES_DIRECTORY, owns: () => true },
-    ...(former !== 'all' && former.size === 0
+    ...(isNoPhoto(former)
       ? []
       : [{ name: LEGACY_IMAGES_DIRECTORY, owns: (name: string) => isFormerPhoto(former, name) }]),
   ];
@@ -133,24 +134,22 @@ export function reserveImagePath(extension = 'webp'): string {
 
 /**
  * Read a high-resolution image back from OPFS as a Blob (for the detail view).
- * Returns `undefined` when the file is missing (e.g. synced from another device).
+ * Returns `undefined` when the file is missing (e.g. synced from another device), or empty: that is what
+ * a tab closed in the middle of a write or a move leaves, and it is not a photo.
  */
 export async function readImageBlob(path: string): Promise<Blob | undefined> {
   const filename = imageFilenameOf(path);
   if (!filename) return undefined;
-  let empty: Blob | undefined;
   for (const { handle, owns } of await photoDirectories().catch(() => [])) {
     if (!owns(filename)) continue;
     try {
       const file = await (await handle.getFileHandle(filename)).getFile();
       if (file.size > 0) return file;
-      // What a move that was cut off leaves here. The photo itself is then still in the other place.
-      empty ??= file;
     } catch {
       // Not in this directory.
     }
   }
-  return empty;
+  return undefined;
 }
 
 /** One stored full-resolution image: its OPFS filename and raw bytes. */
@@ -168,10 +167,13 @@ export async function readAllImages(): Promise<OpfsImageFile[]> {
   const files = new Map<string, OpfsImageFile>();
   for (const directory of await photoDirectories().catch(() => [])) {
     for (const [name, handle] of (await photosIn(directory).catch(() => null)) ?? []) {
-      // An empty one is what a move that was cut off leaves, so the other directory has the photo.
-      if ((files.get(name)?.bytes.byteLength ?? 0) > 0) continue;
+      if (files.has(name)) continue;
       try {
-        files.set(name, { name, bytes: new Uint8Array(await (await handle.getFile()).arrayBuffer()) });
+        const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+        // An empty file is what a tab closed in the middle of a write or a move leaves, and not a photo. In
+        // a backup it would replace the photo itself on a device that has it.
+        if (bytes.byteLength > 0) files.set(name, { name, bytes });
+        else console.warn(`[itemgubbins] left out the photo ${name}, because its file is empty`);
       } catch (error) {
         // One that cannot be read must not cost the user every photo after it.
         console.warn(`[itemgubbins] could not read the photo ${name}`, error);
@@ -277,6 +279,9 @@ export interface ImageWriteReport {
  * propagate would have the caller announce a restore that had in fact already happened. A file
  * that cannot be written is named in {@link ImageWriteReport.failed} and the run carries on —
  * sizes vary, so the file after the one that exhausted the quota may well still fit.
+ *
+ * An empty file is never written, because older backups can hold one in place of a photo that could not be
+ * read. The photo that this device has stays, and without one the file is among the failed.
  */
 export async function writeImageFiles(files: readonly OpfsImageFile[]): Promise<ImageWriteReport> {
   if (files.length === 0) return { failed: [] };
@@ -295,6 +300,12 @@ export async function writeImageFiles(files: readonly OpfsImageFile[]): Promise<
   const failed: string[] = [];
   let failure: unknown;
   for (const { name, bytes } of files) {
+    if (bytes.byteLength === 0) {
+      if (await readImageBlob(name)) continue;
+      failed.push(name);
+      failure ??= new Error(`The backup has no content for the photo ${name}.`);
+      continue;
+    }
     try {
       const handle = await dir.getFileHandle(name, { create: true });
       const writable = await handle.createWritable();

@@ -2513,5 +2513,19 @@
   "contacts.checkin.stillOutOfLoan": "{outstanding} of {quantity} still out",
   "contacts.checkin.submit": "Return",
   "contacts.checkin.submitPartial": "Return {quantity}",
-  "contacts.loan.outstanding": "{outstanding} of {quantity} still with {borrower}"
+  "contacts.loan.outstanding": "{outstanding} of {quantity} still with {borrower}",
+  "legacyPhotos.heading.one": "{count} photo is still in the old Gubbins storage",
+  "legacyPhotos.heading.other": "{count} photos are still in the old Gubbins storage",
+  "legacyPhotos.headingUnknown": "itemGubbins could not read the old Gubbins photo storage",
+  "legacyPhotos.body": "You can still see all your photos here. Do not open the old Gubbins app, because it can delete the photos that did not move. itemGubbins tries again to move them while it is open.",
+  "legacyPhotos.owners": "The photos belong to:",
+  "legacyPhotos.more.one": "and {count} more",
+  "legacyPhotos.more.other": "and {count} more",
+  "legacyPhotos.move": "Move now",
+  "legacyPhotos.moving": "Moving…",
+  "legacyPhotos.moveFailed": "itemGubbins could not move all the photos. Close every window of the old Gubbins app and make sure that this device has free space. Then try again.",
+  "legacyPhotos.moved": "All photos have moved",
+  "legacyPhotos.movedBody": "The old Gubbins app can no longer delete them.",
+  "legacyPhotos.dismiss": "Dismiss",
+  "legacyPhotos.dismissTooltip": "Hides this notice until itemGubbins starts again."
 }

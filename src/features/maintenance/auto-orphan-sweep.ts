@@ -51,7 +51,9 @@ export const ORPHAN_SWEEP_INTERVAL_MS = 12 * 60 * 60 * 1000;
 export const SWEEP_MIN_FILE_AGE_MS = 5 * 60 * 1000;
 
 /**
- * Whether an automatic sweep is due: never swept, or the interval has elapsed since the last one.
+ * Whether an automatic sweep is due: never swept, or the interval has elapsed since the last one. A last
+ * sweep in the future counts as never. The device's clock was wrong when it was written, or it is the value
+ * that holds back a copy of the app from before the rename (`images/adopt-legacy-images.ts`), copied here.
  * Pure, so the cadence is tested without a clock or storage. Mirrors `isArchiveDue`.
  */
 export function isOrphanSweepDue(
@@ -59,7 +61,7 @@ export function isOrphanSweepDue(
   now: number,
   intervalMs: number = ORPHAN_SWEEP_INTERVAL_MS,
 ): boolean {
-  if (lastSweptAt === null) return true;
+  if (lastSweptAt === null || lastSweptAt > now) return true;
   return now - lastSweptAt >= intervalMs;
 }
 

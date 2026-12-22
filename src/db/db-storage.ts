@@ -19,9 +19,10 @@
  * and must never pull the SQLite WASM glue in for the sake of a path (issue #165). Everything
  * here is plain File System Access API.
  */
-import { findFile, isNotFound } from '@/lib/opfs-move';
+import { findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
 import { DB_FILENAME } from './db-file';
 import { readPoolFiles } from './sahpool-files';
+import { isSqliteFile } from './sqlite-header';
 
 /** The primary VFS name as registered by sqlite-wasm (spec §2.2.1). */
 export const OPFS_VFS = 'opfs';
@@ -51,6 +52,17 @@ export const LEGACY_SAHPOOL_DIRECTORY = '.gubbins-sahpool';
 export const DB_BASENAME = DB_FILENAME.replace(/^\//, '');
 
 /**
+ * Where a restored database waits, whole, until it has taken the place of the one it replaces. The name
+ * is given only to a complete file, so from that moment the restore is certain: a start that finds one
+ * finishes it. Until then the previous database and its journal are untouched.
+ *
+ * To write over the database in place is not safe. A tab that is closed part-way leaves a mixture of the
+ * two, and one that is closed just after leaves the previous journal to be applied to the new file.
+ */
+export const RESTORED_FILENAME = `${DB_FILENAME}.restored`;
+export const RESTORED_BASENAME = `${DB_BASENAME}.restored`;
+
+/**
  * The journal/WAL sidecar files SQLite keeps beside the database. Shared so every path that
  * replaces or purges the database can never disagree about what counts as a sidecar.
  */
@@ -64,34 +76,109 @@ export const DB_SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm'] as const;
  */
 export type DbStorageLayout = 'opfs' | 'sahpool' | 'none';
 
-/**
- * Decide where this origin's database lives, from the file system alone.
- *
- * A plain file wins over the pool directory: an origin that once ran on the primary VFS keeps
- * running on it, even if a pool was left behind by a spell without isolation. An empty husk of
- * a file does not count — a failed `create` would otherwise pin the origin to a VFS it never
- * managed to use.
- *
- * A database under the current name, in **either** store, wins over one under the former name. An
- * old copy of the app can still be opened after the user's data moved here, and it then makes a new
- * and empty database of its own. That one must never hide the real one.
- */
-export async function detectDbStorageLayout(): Promise<DbStorageLayout> {
-  const current = await readRootFile(DB_BASENAME);
-  if (current && current.size > 0) return 'opfs';
-  const legacy = await readRootFile(LEGACY_DB_BASENAME);
-  if (legacy && legacy.size > 0 && !(await currentPoolHasDatabase())) return 'opfs';
-  return (await hasSahPoolStore()) ? 'sahpool' : 'none';
+/** A database file, and the journal that belongs to it. */
+export interface DatabaseFiles {
+  readonly file: Blob;
+  /**
+   * Left by a transaction that was cut off part-way. Without it the file may be torn, so a copy of the
+   * file alone is not a copy of the database. Only SQLite can apply it.
+   */
+  readonly journal: Blob | null;
 }
 
-/** Whether the current pool holds a database. One that cannot be read is in use, so it counts. */
-async function currentPoolHasDatabase(): Promise<boolean> {
+/** The one database that holds the user's data: see {@link locateDatabase}. */
+export interface DatabaseLocation {
+  /** `former` while it is still under the name it had before the rename, and so to be adopted. */
+  readonly build: 'current' | 'former';
+  readonly store: 'opfs' | 'sahpool';
+  /** Read it as it is stored. Rejects when it is there and cannot be read. */
+  readonly read: () => Promise<DatabaseFiles>;
+}
+
+/** The files in a pool, by the path SQLite knows them under. `null` when there is no such pool. */
+export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
+
+/**
+ * Find the database that holds the user's data, or `null` when this origin has none.
+ *
+ * **The only place that decides this.** The start, the adoption, a rescue copy, a restore point and the
+ * return of photos to the former build all ask here, because any two that disagree lose data: one
+ * saves or replaces a database that is not the one the other opens.
+ *
+ *  - An empty file is not a database. A `create` that failed, or a first run that was cut off, leaves one.
+ *  - A plain file wins over the pool: an origin that once ran on the primary VFS keeps running on it,
+ *    even if a pool was left behind by a spell without isolation.
+ *  - A database under the current name, in **either** store, wins over one under the former name. An old
+ *    copy of the app can still be opened after the user's data moved here, and it then makes a new and
+ *    empty database of its own. That one must never hide the real one.
+ *  - A restored database that is not in its place yet wins over the one that it replaces. A file of that
+ *    name that is not a database does not.
+ *
+ * A pool of this build that cannot be read is in use, so it counts, and {@link DatabaseLocation.read}
+ * rejects. Every other store that cannot be looked up is an error here.
+ *
+ * `currentPool` lets a worker that holds the pool open read it through its own handles.
+ */
+export async function locateDatabase(
+  currentPool: PoolReader = () => readPoolFiles(SAHPOOL_DIRECTORY),
+): Promise<DatabaseLocation | null> {
+  const plain = async (build: DatabaseLocation['build'], name: string) => {
+    const file = await readRootFile(name);
+    if (!file || file.size === 0) return null;
+    const read = async () => ({ file, journal: orNull(await readRootFile(`${name}-journal`)) });
+    return { build, store: 'opfs', read } as const;
+  };
+  const pooled = (build: DatabaseLocation['build'], name: string, files: Awaited<ReturnType<PoolReader>>) => {
+    const file = files?.get(name);
+    if (!file || file.size === 0) return null;
+    const read = async () => ({ file, journal: orNull(files?.get(`${name}-journal`)) });
+    return { build, store: 'sahpool', read } as const;
+  };
+
+  const restored = await readRootFile(RESTORED_BASENAME);
+  const current =
+    (restored && (await isDatabaseFile(restored)) && (await plain('current', RESTORED_BASENAME))) ||
+    (await plain('current', DB_BASENAME));
+  if (current) return current;
   try {
-    const database = (await readPoolFiles(SAHPOOL_DIRECTORY))?.get(DB_FILENAME);
-    return database !== undefined && database.size > 0;
-  } catch {
-    return true;
+    const files = await currentPool();
+    const found =
+      ((await isDatabaseFile(files?.get(RESTORED_FILENAME))) &&
+        pooled('current', RESTORED_FILENAME, files)) ||
+      pooled('current', DB_FILENAME, files);
+    if (found) return found;
+  } catch (error) {
+    return { build: 'current', store: 'sahpool', read: () => Promise.reject(error) };
   }
+  return (
+    (await plain('former', LEGACY_DB_BASENAME)) ??
+    pooled('former', `/${LEGACY_DB_BASENAME}`, await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY))
+  );
+}
+
+/**
+ * True when a restored file can take the place of the present database. It asks no more than whether it is
+ * a database at all: the user can choose to restore a damaged one, when that is all they have.
+ */
+export async function isDatabaseFile(file: Blob | undefined): Promise<boolean> {
+  return !!file && isSqliteFile(new Uint8Array(await file.slice(0, 100).arrayBuffer()));
+}
+
+/** Refuse to store anything else as a restored database, because {@link locateDatabase} would ignore it. */
+export function assertDatabaseBytes(bytes: Uint8Array): void {
+  if (!isSqliteFile(bytes)) throw new Error('The file to restore is not a SQLite database.');
+}
+
+const orNull = (journal: Blob | null | undefined) => (journal && journal.size > 0 ? journal : null);
+
+/**
+ * Decide which store this origin uses, from the file system alone: the one that holds its database, and
+ * otherwise a pool that is already there.
+ */
+export async function detectDbStorageLayout(currentPool?: PoolReader): Promise<DbStorageLayout> {
+  const found = await locateDatabase(currentPool);
+  if (found) return found.store;
+  return (await hasSahPoolStore()) ? 'sahpool' : 'none';
 }
 
 /** True when the SAHPool VFS has a store on this origin (whether or not it holds a database). */
@@ -117,43 +204,12 @@ async function hasDirectory(name: string): Promise<boolean> {
 }
 
 /**
- * The plain-OPFS database, or `null` when this origin has none (or has no OPFS at all).
- *
- * A database still under the app's former name counts, until it is adopted. Otherwise Safe Mode
- * would find "nothing to lose" on a device whose adoption had failed, and restore over it.
- */
-export async function readPlainDatabaseFile(): Promise<PlainDatabase | null> {
-  for (const name of [DB_BASENAME, LEGACY_DB_BASENAME]) {
-    const file = await readRootFile(name);
-    if (!file || file.size === 0) continue;
-    const journal = await readRootFile(`${name}-journal`);
-    return { file, journal: journal && journal.size > 0 ? journal : null };
-  }
-  return null;
-}
-
-/** A plain database file, and the journal that belongs to it. */
-export interface PlainDatabase {
-  readonly file: File;
-  /**
-   * Left by a transaction that was cut off part-way. Without it the file may be torn, so a copy of the
-   * file alone is not a copy of the database. Only SQLite can apply it.
-   */
-  readonly journal: File | null;
-}
-
-/**
  * True when a database is still under the app's former name, and none is in use under the current one.
  *
  * It then still belongs to the old build. Throws when a store cannot be read.
  */
 export async function hasUnadoptedDatabase(): Promise<boolean> {
-  const current = await readRootFile(DB_BASENAME);
-  if ((current && current.size > 0) || (await currentPoolHasDatabase())) return false;
-  const legacy = await readRootFile(LEGACY_DB_BASENAME);
-  if (legacy && legacy.size > 0) return true;
-  const pooled = (await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY))?.get(`/${LEGACY_DB_BASENAME}`);
-  return pooled !== undefined && pooled.size > 0;
+  return (await locateDatabase())?.build === 'former';
 }
 
 /**
@@ -172,9 +228,9 @@ export async function readRootFile(name: string): Promise<File | null> {
 /** The outcome of {@link writePlainDatabaseFile} — see {@link PlainWriteResult.staleSidecar}. */
 export interface PlainWriteResult {
   /**
-   * The sidecar that could not be removed *after* the new bytes committed, if any. Reported
-   * rather than thrown because the write itself succeeded: the caller must finish its work and
-   * then refuse to reload, not unwind a restore that already landed (issue #203).
+   * The file of the previous database that could not be removed *after* the new bytes committed, if
+   * any. Reported rather than thrown because the restore itself is certain: the caller must finish its
+   * work, not unwind it (issue #203). The next start tries again, and opens nothing until it succeeds.
    */
   readonly staleSidecar: string | null;
   /** Why {@link staleSidecar} could not be removed, for the error the caller raises. */
@@ -182,23 +238,19 @@ export interface PlainWriteResult {
 }
 
 /**
- * Overwrite the plain-OPFS database file with raw SQLite bytes, then clear the previous
- * session's journal sidecars.
+ * Replace the plain-OPFS database with raw SQLite bytes: see {@link RESTORED_FILENAME}.
  *
- * **Order matters (issue #203).** The write comes *first* and the sidecars go only once it has
- * committed. Deleting them up front discards, before anything has replaced it, the one thing
- * that could repair the current database — a hot rollback journal left by an unclean shutdown —
- * so a write that then fails (quota, a tab closed mid-write, any OPFS error) turns a database
- * that was merely un-updated into one that is unrecoverable. A failed write aborts the writable
- * rather than closing it, so the original file keeps its contents and its sidecars still match it.
+ * **Order matters (issue #203).** The new bytes commit *first*, under a name of their own. The previous
+ * journal is the one thing that could repair the current database, so a write that fails (quota, a tab
+ * closed mid-write, any OPFS error) must find it still there.
  *
  * The caller must have released the database connection beforehand, and must reload afterwards
  * so it is re-opened.
  */
 export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteResult> {
+  assertDatabaseBytes(bytes);
   const root = await navigator.storage.getDirectory();
-
-  const handle = await root.getFileHandle(DB_BASENAME, { create: true });
+  const handle = await root.getFileHandle(RESTORED_BASENAME, { create: true });
   const writable = await handle.createWritable();
   try {
     await writable.write(bytes as BufferSource);
@@ -207,22 +259,40 @@ export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWr
     // Discard the staged write instead of committing a partial file. Best-effort: the stream
     // may already be errored, and that must not mask the failure the caller needs to see.
     await writable.abort?.().catch(() => {});
+    if ((await handle.getFile().catch(() => null))?.size === 0) {
+      await removeFile(root, RESTORED_BASENAME).catch(() => {});
+    }
     throw error;
   }
+  return finishPlainRestore();
+}
 
-  // Only now the new bytes are on disk: a sidecar from the old session would otherwise be
-  // replayed over them. A removal that fails for a reason other than absence is *not*
-  // swallowed — the database has been replaced but a stale journal survives beside it, which
-  // the caller must surface rather than reload into.
+/** Put a restored database in its place, if one waits. It can be run again after a stop at any step. */
+export async function finishPlainRestore(): Promise<PlainWriteResult> {
+  const done = { staleSidecar: null, cause: undefined };
+  const restored = await readRootFile(RESTORED_BASENAME);
+  if (!restored) return done;
+  const root = await navigator.storage.getDirectory();
+  if (!(await isDatabaseFile(restored))) {
+    // Mostly a write that was cut off before it committed anything. The previous database stays.
+    await removeFile(root, RESTORED_BASENAME).catch(() => {});
+    return done;
+  }
+
+  // The sidecars go first: beside the new database, SQLite would play them back over it.
   for (const name of DB_SIDECAR_SUFFIXES.map((suffix) => `${DB_BASENAME}${suffix}`)) {
     try {
-      await root.removeEntry(name);
+      await removeFile(root, name);
     } catch (error) {
-      if (isNotFound(error)) continue;
       return { staleSidecar: name, cause: error };
     }
   }
-  return { staleSidecar: null, cause: undefined };
+  try {
+    await moveFile({ directory: root, name: RESTORED_BASENAME }, { directory: root, name: DB_BASENAME });
+  } catch (error) {
+    return { staleSidecar: DB_BASENAME, cause: error };
+  }
+  return done;
 }
 
 /**
@@ -232,10 +302,10 @@ export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWr
  * progress on every front rather than stop at the first thing that was not there.
  */
 export async function deletePlainDatabaseFiles(): Promise<void> {
-  const root = await opfsRoot();
+  const root = await opfsRoot().catch(() => null);
   if (!root) return;
   // The old name goes too: a purge that left it behind would see it adopted on the next boot.
-  for (const name of [DB_BASENAME, LEGACY_DB_BASENAME]) {
+  for (const name of [RESTORED_BASENAME, DB_BASENAME, LEGACY_DB_BASENAME]) {
     for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
       try {
         await root.removeEntry(`${name}${suffix}`);
@@ -248,7 +318,7 @@ export async function deletePlainDatabaseFiles(): Promise<void> {
 
 /** Delete the SAHPool store outright, best-effort — every file in it belongs to the VFS. */
 export async function deleteSahPoolStore(): Promise<void> {
-  const root = await opfsRoot();
+  const root = await opfsRoot().catch(() => null);
   if (!root) return;
   try {
     await root.removeEntry(SAHPOOL_DIRECTORY, { recursive: true });
@@ -268,11 +338,11 @@ export async function deleteLegacySahPoolStore(): Promise<void> {
   }
 }
 
-/** The OPFS root, or `null` where OPFS is unavailable (private mode, blocked site data). */
+/**
+ * The OPFS root, or `null` in a browser that has no OPFS. A browser that has it and does not give it now is
+ * an error: to call that "nothing is stored" would let a restore replace a database without a copy.
+ */
 async function opfsRoot(): Promise<FileSystemDirectoryHandle | null> {
-  try {
-    return await navigator.storage.getDirectory();
-  } catch {
-    return null;
-  }
+  if (typeof navigator.storage?.getDirectory !== 'function') return null;
+  return navigator.storage.getDirectory();
 }

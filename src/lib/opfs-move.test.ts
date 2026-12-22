@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { findFile, isNotFound } from './opfs-move';
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SimulatedOpfs } from '../test/simulated-opfs';
+import { findFile, isNotFound, moveFile } from './opfs-move';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('isNotFound', () => {
   it.each([
@@ -25,4 +29,55 @@ it('reports a file that cannot be read, instead of calling it absent', async () 
     }) as unknown as FileSystemDirectoryHandle;
   expect(await findFile(failing('NotFoundError'), 'a')).toBeNull();
   await expect(findFile(failing('NotAllowedError'), 'a')).rejects.toMatchObject({ name: 'NotAllowedError' });
+});
+
+describe('moveFile, in a browser that must copy', () => {
+  async function move(opfs: SimulatedOpfs): Promise<void> {
+    opfs.move = 'none';
+    opfs.install();
+    const directory = await navigator.storage.getDirectory();
+    await moveFile({ directory, name: 'a' }, { directory, name: 'b' });
+  }
+  const holding = (content: string): SimulatedOpfs => {
+    const opfs = new SimulatedOpfs();
+    opfs.write('a', content);
+    return opfs;
+  };
+
+  it('leaves nothing under the new name when the copy fails', async () => {
+    const opfs = holding('data');
+    opfs.failBefore = (operation) => operation === 'write b';
+    await expect(move(opfs)).rejects.toThrow('interrupted before: write b');
+    expect(opfs.texts()).toEqual({ a: 'data' });
+  });
+
+  it('takes the copy away again when the original cannot be removed, so that there is only one', async () => {
+    const opfs = holding('data');
+    opfs.failBefore = (operation) => operation === 'remove a';
+    await expect(move(opfs)).rejects.toThrow('interrupted before: remove a');
+    expect(opfs.texts()).toEqual({ a: 'data' });
+  });
+
+  it('is complete when something else removed the original after the copy', async () => {
+    const opfs = holding('data');
+    opfs.failBefore = (operation) => {
+      if (operation === 'remove a') opfs.root.entries.delete('a');
+      return operation === 'remove a';
+    };
+    await move(opfs);
+    expect(opfs.texts()).toEqual({ b: 'data' });
+  });
+
+  it.each([
+    ['has another size now', (opfs: SimulatedOpfs) => opfs.write('a', 'da')],
+    ['cannot be read', (opfs: SimulatedOpfs) => void opfs.unreadable.add('a')],
+  ])('keeps the copy when the original %s', async (_, change) => {
+    const opfs = holding('data');
+    opfs.failBefore = (operation) => {
+      if (operation === 'remove a') change(opfs);
+      return operation === 'remove a';
+    };
+    await expect(move(opfs)).rejects.toThrow('interrupted before: remove a');
+    expect(opfs.texts()).toMatchObject({ b: 'data' });
+  });
 });

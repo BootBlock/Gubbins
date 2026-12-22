@@ -14,7 +14,7 @@
  * tab of the old build out of the database while this happens, and afterwards.
  */
 import { findFile, moveFile, removeFile } from '@/lib/opfs-move';
-import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, readRootFile } from './db-storage';
+import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, locateDatabase } from './db-storage';
 
 /**
  * Rename the old database file, and its journal, to the names this build opens.
@@ -37,7 +37,17 @@ export async function adoptLegacyDatabaseFile(): Promise<void> {
   for (const suffix of DB_SIDECAR_SUFFIXES) {
     await copySidecar(root, `${LEGACY_DB_BASENAME}${suffix}`, `${DB_BASENAME}${suffix}`);
   }
-  await moveFile({ directory: root, name: LEGACY_DB_BASENAME }, { directory: root, name: DB_BASENAME });
+  try {
+    await moveFile({ directory: root, name: LEGACY_DB_BASENAME }, { directory: root, name: DB_BASENAME });
+  } catch (error) {
+    // The database stayed with the old build, so its journals here belong to nothing.
+    if (await hasDatabaseFileToAdopt().catch(() => false)) {
+      for (const suffix of DB_SIDECAR_SUFFIXES) {
+        await removeFile(root, `${DB_BASENAME}${suffix}`).catch(() => {});
+      }
+    }
+    throw error;
+  }
 
   for (const suffix of DB_SIDECAR_SUFFIXES) {
     // The database is safely moved. An old journal with no database beside it does no harm.
@@ -47,10 +57,8 @@ export async function adoptLegacyDatabaseFile(): Promise<void> {
 
 /** True when there is an old database file, and none in use under the current name. */
 async function hasDatabaseFileToAdopt(): Promise<boolean> {
-  const legacy = await readRootFile(LEGACY_DB_BASENAME);
-  if (!legacy || legacy.size === 0) return false;
-  const current = await readRootFile(DB_BASENAME);
-  return !current || current.size === 0;
+  const found = await locateDatabase();
+  return found?.build === 'former' && found.store === 'opfs';
 }
 
 /**

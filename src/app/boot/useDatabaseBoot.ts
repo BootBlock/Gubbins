@@ -24,11 +24,10 @@ import {
   type SupportDiagnosis,
 } from '@/lib/env/support-diagnosis';
 import { isolationWaived } from '@/lib/env/isolation-waiver';
-import { detectDbStorageLayout, hasUnadoptedDatabase } from '@/db/db-storage';
-import { adoptLegacyImages } from '@/features/images/adopt-legacy-images';
-import { completeStorageAdoption } from '@/lib/former-name';
+import { detectDbStorageLayout } from '@/db/db-storage';
+import { keepMovingPhotos } from '@/features/images/unmoved-photos';
 import { acquireDatabaseTabLock, type TabLockDenial } from '@/db/tab-lock';
-import { bootDatabase, checkLegacyAdoption, countStoredItems, type DbBootResult } from '@/db/client';
+import { countStoredItems, type DbBootResult } from '@/db/client';
 import { DbError } from '@/db/errors';
 import { storageWriteGate, useStorageStore } from '@/state/stores/useStorageStore';
 import { setStorageWriteGate } from '@/features/storage/write-gate';
@@ -38,10 +37,10 @@ import {
   evaluateDbPresence,
   readDbPresence,
   recordKnownItemCount,
-  releaseFormerDbPresence,
   writeDbPresence,
   type DbLossRecord,
 } from '@/db/db-presence';
+import { openAdoptedDatabase } from './adopt-former-build';
 
 export type BootState =
   | { readonly status: 'starting' }
@@ -213,25 +212,10 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
     return;
   }
 
-  // 3. Boot the database and migrate to the target schema. The photos come first: once the database
-  // is this build's, an old copy of the app would see every photo it could still reach as an orphan.
-  // But they go only with a database that can follow them, and they go back if it does not.
+  // 3. Boot the database and migrate to the target schema, with everything from before the rename.
   try {
-    await checkLegacyAdoption();
-    const images = await adoptLegacyImages();
-    // Only for a database that is about to move: a marker found later describes one of the old app's own.
-    const adopting = await hasUnadoptedDatabase().catch(() => false);
-    const restoreFormerPresence = adopting ? releaseFormerDbPresence() : () => {};
-    const result = await bootDatabase().catch(async (error: unknown) => {
-      // When it cannot be said whose the database is, the photos stay where this build can use them.
-      if (await hasUnadoptedDatabase().catch(() => false)) {
-        restoreFormerPresence();
-        await images.undo();
-      }
-      throw error;
-    });
-    images.complete();
-    completeStorageAdoption();
+    const { result, unmovedPhotos } = await openAdoptedDatabase();
+    keepMovingPhotos(unmovedPhotos);
 
     // 3a. Was there a database here before this one? Read the marker *before* re-stamping it, and
     // stamp it either way: a device that has booted once is a device whose next disappearance is

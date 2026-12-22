@@ -23,17 +23,18 @@ export function imageFilenameOf(path: string): string | undefined {
 }
 
 /**
- * Which files in {@link LEGACY_IMAGES_DIRECTORY} are this build's photos: `'all'` until its photos and
- * database are both adopted, then only the ones that could not be moved yet, and in the end none.
+ * Which files in {@link LEGACY_IMAGES_DIRECTORY} are this build's photos: `'all'` until its photos are
+ * adopted, then only the ones that could not be moved yet, and in the end none. While the database is
+ * still the old build's, they are all of them, whatever is recorded (see `adopt-legacy-images.ts`).
  *
  * An old copy of the app can be opened after the adoption, and then keeps photos of its own there.
  * Those must not be counted, backed up or deleted as if they belonged to this database.
  */
 export type FormerPhotos = 'all' | ReadonlySet<string>;
 
-export function readFormerPhotos(storage: () => Storage = () => localStorage): FormerPhotos {
+export function readFormerPhotos(): FormerPhotos {
   try {
-    const recorded = storage().getItem(FORMER_IMAGES_ADOPTED_KEY);
+    const recorded = localStorage.getItem(FORMER_IMAGES_ADOPTED_KEY);
     return recorded === null ? 'all' : new Set(JSON.parse(recorded) as string[]);
   } catch {
     // Site data is blocked, or this is no page. Nothing was recorded, so nothing is ruled out.
@@ -41,10 +42,19 @@ export function readFormerPhotos(storage: () => Storage = () => localStorage): F
   }
 }
 
-/** Record which photos are still to be moved. Throws when site data is blocked or full. */
-export function recordFormerPhotos(names: readonly string[], storage: Storage = localStorage): void {
-  storage.setItem(FORMER_IMAGES_ADOPTED_KEY, JSON.stringify(names));
+/** Record which photos are still to be moved. Returns false when site data is blocked or full. */
+export function recordFormerPhotos(photos: FormerPhotos): boolean {
+  try {
+    if (photos === 'all') localStorage.removeItem(FORMER_IMAGES_ADOPTED_KEY);
+    else localStorage.setItem(FORMER_IMAGES_ADOPTED_KEY, JSON.stringify([...photos]));
+    return true;
+  } catch {
+    return false;
+  }
 }
+
+/** True when no photo is left there. */
+export const isNoPhoto = (photos: FormerPhotos): boolean => photos !== 'all' && photos.size === 0;
 
 export const isFormerPhoto = (photos: FormerPhotos, name: string): boolean =>
   photos === 'all' || photos.has(name);

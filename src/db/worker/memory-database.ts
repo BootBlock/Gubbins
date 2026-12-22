@@ -4,31 +4,47 @@
  */
 import type { Database, Sqlite3Static, WasmPointer, sqlite3_vfs } from '@sqlite.org/sqlite-wasm';
 
-/**
- * Open `bytes` as a database and give it to `read`, then discard it. A `journal` is put beside it, so
- * SQLite applies it exactly as it would after a crash. Opening is part of `read`'s failure: anything
- * that SQLite refuses reaches the caller.
- */
-export function withMemoryDatabase<T>(
+/** Some bytes to open as a database. A `journal` is put beside them, so SQLite applies it as after a crash. */
+interface MemoryDatabaseSource {
+  readonly bytes: Uint8Array;
+  readonly journal?: Uint8Array;
+  readonly readOnly: boolean;
+}
+
+/** Open `bytes` as a database, which is discarded when it is closed. Throws what SQLite refuses. */
+export function openMemoryDatabase(
   sqlite3: Sqlite3Static,
-  { bytes, journal, readOnly }: { bytes: Uint8Array; journal?: Uint8Array; readOnly: boolean },
-  read: (db: Database) => T,
-): T {
+  { bytes, journal, readOnly }: MemoryDatabaseSource,
+): Database {
   // A new name each time, so that no earlier file can be the one that is opened.
   const path = `/itemgubbins-${crypto.randomUUID()}.sqlite3`;
   const journalPath = `${path}-journal`;
-  let db: Database | null = null;
+  const discard = () => {
+    for (const file of [path, journalPath]) deleteMemoryFile(sqlite3, file);
+  };
   try {
     sqlite3.capi.sqlite3_js_posix_create_file(path, bytes);
     if (journal) sqlite3.capi.sqlite3_js_posix_create_file(journalPath, journal);
-    db = new sqlite3.oo1.DB(path, readOnly ? 'r' : 'w');
+    const db = new sqlite3.oo1.DB(path, readOnly ? 'r' : 'w');
+    db.onclose = { after: discard };
+    return db;
+  } catch (error) {
+    discard();
+    throw error;
+  }
+}
+
+/** Open `bytes` as a database and give it to `read`, then discard it. See {@link openMemoryDatabase}. */
+export function withMemoryDatabase<T>(
+  sqlite3: Sqlite3Static,
+  source: MemoryDatabaseSource,
+  read: (db: Database) => T,
+): T {
+  const db = openMemoryDatabase(sqlite3, source);
+  try {
     return read(db);
   } finally {
-    try {
-      db?.close();
-    } finally {
-      for (const file of [path, journalPath]) deleteMemoryFile(sqlite3, file);
-    }
+    db.close();
   }
 }
 

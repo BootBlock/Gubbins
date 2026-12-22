@@ -80,6 +80,26 @@ export async function installSahPool(sqlite3: Sqlite3Static, directory: string):
 }
 
 /**
+ * Close every file of an installed pool, and leave the pool on disk. The library's own way to do the first
+ * is the one that deletes the pool too, so this refuses it that part. No database may be open in it.
+ */
+export async function releaseSahPool(pool: SAHPoolUtil, directory: string): Promise<void> {
+  const directories = globalThis.FileSystemDirectoryHandle.prototype;
+  const { removeEntry } = directories;
+  directories.removeEntry = function (name, options) {
+    if (name === directory || name === SLOT_DIRECTORY) {
+      return Promise.reject(new Error('The database store is kept when it is closed.'));
+    }
+    return removeEntry.call(this, name, options);
+  };
+  try {
+    await pool.removeVfs();
+  } finally {
+    directories.removeEntry = removeEntry;
+  }
+}
+
+/**
  * Open a database in the pool, so that SQLite repairs what an unclean shutdown left behind.
  *
  * A transaction that was cut off leaves a journal, and the next connection must roll it back. SQLite

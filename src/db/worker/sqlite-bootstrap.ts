@@ -19,6 +19,7 @@
  * Runs exclusively inside the database Web Worker (§2.2.2).
  */
 import sqlite3InitModule, {
+  type Database,
   type OpfsDatabase,
   type SAHPoolUtil,
   type Sqlite3Static,
@@ -28,21 +29,25 @@ import { DB_FILENAME } from '../db-file';
 import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile } from '../legacy-database';
 import {
   DB_SIDECAR_SUFFIXES,
-  LEGACY_DB_BASENAME,
-  LEGACY_SAHPOOL_DIRECTORY,
   OPFS_VFS,
+  RESTORED_FILENAME,
   SAHPOOL_DIRECTORY,
   deleteLegacySahPoolStore,
   detectDbStorageLayout,
+  assertDatabaseBytes,
+  finishPlainRestore,
+  isDatabaseFile,
+  locateDatabase,
+  type DatabaseLocation,
 } from '../db-storage';
-import { readPoolFiles } from '../sahpool-files';
-import { applyJournal, withMemoryDatabase } from './memory-database';
-import { installSahPool, openSahPoolDatabase } from './sah-pool';
+import { applyJournal, openMemoryDatabase, withMemoryDatabase } from './memory-database';
+import { installSahPool, openSahPoolDatabase, releaseSahPool } from './sah-pool';
+import { addPoolFile, hasPoolSlots, readPoolFiles, removePoolFile, renamePoolFile } from '../sahpool-files';
 import type { DbDiagnostics, StoredDatabase } from '../rpc/protocol';
 
 export interface BootstrapResult {
   readonly sqlite3: Sqlite3Static;
-  readonly db: OpfsDatabase;
+  readonly db: Database;
   readonly sqliteVersion: string;
   readonly fts5Available: boolean;
   readonly vfs: string;
@@ -75,13 +80,15 @@ let poolPromise: Promise<SAHPoolUtil> | null = null;
  * what reads, replaces or clears them (see db-file-store.ts).
  */
 export function loadSahPool(): Promise<SAHPoolUtil> {
-  poolPromise ??= loadSqlite3().then((sqlite3) => {
+  poolPromise ??= loadSqlite3().then(async (sqlite3) => {
     if (typeof sqlite3.installOpfsSAHPoolVfs !== 'function') {
       throw new DbError(
         'OPFS_UNAVAILABLE',
         'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so itemGubbins has nowhere to store your data.',
       );
     }
+    // First, while nothing holds the files. The library would open the database that is to be replaced.
+    await finishPoolRestore();
     return installSahPool(sqlite3, SAHPOOL_DIRECTORY);
   });
   // A failure is not kept: what stopped it is usually another tab that is about to let go.
@@ -89,8 +96,26 @@ export function loadSahPool(): Promise<SAHPoolUtil> {
   return poolPromise;
 }
 
-/** The database's name inside a pool from before the app was renamed from Gubbins. */
-const LEGACY_POOL_FILENAME = `/${LEGACY_DB_BASENAME}`;
+/**
+ * The files of the pool that this worker holds open, or `undefined` when it holds none. A browser may
+ * refuse to give a file that has a sync access handle to anything but that handle.
+ */
+async function heldPoolReader() {
+  const pool = await poolPromise?.catch(() => undefined);
+  if (!pool) return undefined;
+  return async () => {
+    const files = new Map<string, Blob>();
+    for (const name of pool.getFileNames()) {
+      files.set(name, new Blob([(await pool.exportFile(name)).slice()]));
+    }
+    return files;
+  };
+}
+
+/** As {@link locateDatabase}, for this worker. It never opens the pool, so it works when that fails. */
+export async function locateDatabaseHere(): Promise<DatabaseLocation | null> {
+  return locateDatabase(await heldPoolReader());
+}
 
 /**
  * The database's bytes, with its journal applied where it has one that still can be.
@@ -98,10 +123,7 @@ const LEGACY_POOL_FILENAME = `/${LEGACY_DB_BASENAME}`;
  * For Safe Mode, which must give the user a copy even when nothing can repair it. So a journal that
  * SQLite refuses gives the bytes as they are stored, and says so.
  */
-export async function repairedOrStored(
-  bytes: Uint8Array,
-  journal: Uint8Array | undefined,
-): Promise<StoredDatabase> {
+async function repairedOrStored(bytes: Uint8Array, journal: Uint8Array | undefined): Promise<StoredDatabase> {
   if (!journal || journal.byteLength === 0) return { bytes, repaired: true };
   try {
     return { bytes: applyJournal(await loadSqlite3(), bytes, journal), repaired: true };
@@ -111,37 +133,25 @@ export async function repairedOrStored(
   }
 }
 
-/** The database and journal in a pool from before the rename, or `null` when it holds none. */
-async function readLegacyPool(): Promise<{ bytes: Uint8Array; journal: Uint8Array } | null> {
-  const files = await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY);
-  const database = files?.get(LEGACY_POOL_FILENAME);
-  if (!database) return null;
-  const read = async (file: Blob | undefined) => new Uint8Array(file ? await file.arrayBuffer() : []);
-  return { bytes: await read(database), journal: await read(files?.get(`${LEGACY_POOL_FILENAME}-journal`)) };
+/** The bytes of a located database, repaired where that is possible. See {@link repairedOrStored}. */
+export async function readLocatedDatabase(found: DatabaseLocation): Promise<StoredDatabase> {
+  const { file, journal } = await found.read();
+  return repairedOrStored(await bytesOf(file), journal ? await bytesOf(journal) : undefined);
 }
 
-/**
- * The raw bytes of a database still under the former name, or `null` when there is none. For Safe
- * Mode: a database that could not be adopted must still be one the user can save a copy of.
- */
-export async function readLegacyPoolDatabase(): Promise<StoredDatabase | null> {
-  const legacy = await readLegacyPool();
-  return legacy && (await repairedOrStored(legacy.bytes, legacy.journal));
-}
+const bytesOf = async (file: Blob) => new Uint8Array(await file.arrayBuffer());
 
 /**
  * The bytes to adopt from the pool of the app's former name, or `null` when there are none to adopt.
  *
  * The old pool is only ever *read*, and never through the VFS (see `sahpool-files.ts`).
  */
-async function readAdoptableDatabase(sqlite3: Sqlite3Static, pool: SAHPoolUtil): Promise<Uint8Array | null> {
-  const legacy = await readLegacyPool();
-  if (!legacy) return null;
-  // A database already in the current pool is never replaced. An empty file is not a database: it is
-  // what a run leaves if it stops before its first commit.
-  const current = pool.getFileNames().includes(DB_FILENAME) ? await pool.exportFile(DB_FILENAME) : null;
-  if (current && current.byteLength > 0) return null;
-  return legacy.journal.byteLength > 0 ? applyJournal(sqlite3, legacy.bytes, legacy.journal) : legacy.bytes;
+async function readAdoptableDatabase(sqlite3: Sqlite3Static): Promise<Uint8Array | null> {
+  const found = await locateDatabaseHere();
+  if (found?.build !== 'former') return null;
+  const { file, journal } = await found.read();
+  const bytes = await bytesOf(file);
+  return journal ? applyJournal(sqlite3, bytes, await bytesOf(journal)) : bytes;
 }
 
 /**
@@ -152,30 +162,105 @@ async function readAdoptableDatabase(sqlite3: Sqlite3Static, pool: SAHPoolUtil):
  * and with no copy left to hide it from the next start.
  */
 async function adoptLegacyPool(sqlite3: Sqlite3Static, pool: SAHPoolUtil): Promise<void> {
-  const bytes = await readAdoptableDatabase(sqlite3, pool);
-  if (!bytes) return;
-  if (bytes.byteLength > 0) {
-    // Anything here belongs to an empty database. Its journal would be applied to the new one, and
-    // roll it back to nothing. The database file goes too: `importDb` would write over it in place, and
-    // then a copy that is cut off part-way has the name of a whole one.
-    removeStoredDatabase(pool);
+  // An old copy of the app made the old pool after the adoption, and it is not this build's to remove.
+  if ((await locateDatabaseHere())?.build === 'current') return;
+  const bytes = await readAdoptableDatabase(sqlite3);
+  // Without any, the old pool holds only the empty file of a first run that was cut off.
+  if (bytes) {
     try {
-      await pool.importDb(DB_FILENAME, bytes);
+      await replaceStoredDatabase(pool, bytes);
       const db = openSahPoolDatabase(sqlite3, pool, DB_FILENAME);
       try {
         db.selectValue('SELECT count(*) FROM sqlite_schema;');
       } finally {
         db.close();
       }
-      if (!isSameDatabase(await pool.exportFile(DB_FILENAME), bytes)) {
-        throw new DbError('OPFS_UNAVAILABLE', 'The copy of your database does not match the original.');
-      }
+      await assertStored(pool, DB_FILENAME, bytes);
     } catch (error) {
-      removeStoredDatabase(pool);
+      try {
+        removeStoredDatabase(pool);
+      } finally {
+        // The library can have forgotten a name that is still on the device. The next attempt looks there.
+        await releaseHeldPool();
+      }
       throw error;
     }
   }
   await deleteLegacySahPoolStore();
+}
+
+/**
+ * Put `bytes` in the pool as the database. The present one must hold nothing, or have a whole successor.
+ *
+ * It goes first, and so does its journal, which would be applied to the new one. `importDb` would write
+ * over a file in place. It names a new file only when all of it is there.
+ */
+async function replaceStoredDatabase(pool: SAHPoolUtil, bytes: Uint8Array): Promise<void> {
+  removeStoredDatabase(pool);
+  await pool.importDb(DB_FILENAME, bytes);
+  await assertStored(pool, DB_FILENAME, bytes);
+}
+
+async function assertStored(pool: SAHPoolUtil, name: string, bytes: Uint8Array): Promise<void> {
+  if (!isSameDatabase(await pool.exportFile(name), bytes)) {
+    throw new DbError('OPFS_UNAVAILABLE', 'The copy of your database does not match the original.');
+  }
+}
+
+/** Let go of the pool, so that its files can be changed directly. No database may be open in it. */
+async function releaseHeldPool(): Promise<void> {
+  const held = poolPromise;
+  poolPromise = null;
+  const pool = await held?.catch(() => null);
+  if (pool) await releaseSahPool(pool, SAHPOOL_DIRECTORY);
+}
+
+/**
+ * Replace the database in the pool with `bytes`, so that a stop or a failure at any step leaves one of the
+ * two whole. It needs room for the new one once, beside the present one.
+ *
+ * It throws when the present database stays. Once the new one has its name the restore is certain, and a
+ * later failure is returned: the next start finishes it.
+ */
+export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unfinished: unknown } | null> {
+  assertDatabaseBytes(bytes);
+  // Only the library makes a new pool, with all the slots that it needs.
+  if (!(await hasPoolSlots(SAHPOOL_DIRECTORY))) await loadSahPool();
+  await releaseHeldPool();
+  // One that waits already is the user's database, and this gives it the name of the present one.
+  await finishPoolRestore();
+
+  // The pool cannot keep a write-ahead log, so these two bytes say that the database has none.
+  const stored = bytes.slice();
+  stored.fill(1, 18, 20);
+  await addPoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, stored);
+  try {
+    await finishPoolRestore();
+    return null;
+  } catch (error) {
+    return { unfinished: error };
+  }
+}
+
+/**
+ * Put a restored database in its place, if one waits: see {@link RESTORED_FILENAME}. The pool must not be
+ * open. It can be run again after a stop at any step, because until the last one the waiting database is
+ * the only one that counts, and that step only changes its name.
+ */
+async function finishPoolRestore(): Promise<void> {
+  const files = await readPoolFiles(SAHPOOL_DIRECTORY);
+  const waiting = files?.get(RESTORED_FILENAME);
+  if (!waiting) return;
+  if (!(await isDatabaseFile(waiting))) {
+    // Never written whole, so the present database stays.
+    console.warn('[itemgubbins] discarded a restored file that is not a database');
+    await removePoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME);
+    return;
+  }
+  for (const suffix of [...DB_SIDECAR_SUFFIXES, '']) {
+    await removePoolFile(SAHPOOL_DIRECTORY, `${DB_FILENAME}${suffix}`);
+  }
+  await renamePoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, DB_FILENAME);
 }
 
 function removeStoredDatabase(pool: SAHPoolUtil): void {
@@ -196,9 +281,10 @@ export async function checkLegacyAdoption(): Promise<void> {
       await checkLegacyDatabaseFile();
       return;
     }
-    if (!(await readLegacyPool())) return;
-    const bytes = await readAdoptableDatabase(sqlite3, await loadSahPool());
-    if (!bytes || bytes.byteLength === 0) return;
+    const bytes = await readAdoptableDatabase(sqlite3);
+    if (!bytes) return;
+    // It needs somewhere to go.
+    await loadSahPool();
     withMemoryDatabase(sqlite3, { bytes, readOnly: true }, (db) =>
       db.selectValue('SELECT count(*) FROM sqlite_schema;'),
     );
@@ -224,7 +310,7 @@ export type DbVfsTarget = 'opfs' | 'sahpool';
  * only the loaded module can say whether the primary VFS registered.
  */
 export async function resolveVfsTarget(): Promise<DbVfsTarget> {
-  const layout = await detectDbStorageLayout();
+  const layout = await detectDbStorageLayout(await heldPoolReader());
   if (layout !== 'none') return layout === 'opfs' ? 'opfs' : 'sahpool';
   return hasPrimaryVfs(await loadSqlite3()) ? 'opfs' : 'sahpool';
 }
@@ -260,12 +346,48 @@ export async function bootstrapDatabase(): Promise<BootstrapResult> {
   };
 }
 
+/**
+ * A read-only copy, in memory, of a database that is still the former build's, or `null` when there is
+ * none to adopt.
+ *
+ * Only the start adopts a database, because the photos have to move with it. A rescue on the error
+ * screen can run when the start has refused to, and must still be able to read the user's data.
+ */
+export async function openFormerCopy(): Promise<BootstrapResult | null> {
+  const found = await locateDatabaseHere();
+  if (found?.build !== 'former') return null;
+  const sqlite3 = await loadSqlite3();
+  try {
+    const { file, journal } = await found.read();
+    const stored = await bytesOf(file);
+    const bytes = journal ? applyJournal(sqlite3, stored, await bytesOf(journal)) : stored;
+    return {
+      sqlite3,
+      db: openMemoryDatabase(sqlite3, { bytes, readOnly: true }),
+      sqliteVersion: sqlite3.version.libVersion,
+      fts5Available: true,
+      vfs: 'memory',
+      filename: DB_FILENAME,
+    };
+  } catch (error) {
+    throw DbError.fromUnknown(error, 'OPFS_UNAVAILABLE');
+  }
+}
+
 /** Open the live database on whichever VFS {@link resolveVfsTarget} names. */
 async function openConnection(sqlite3: Sqlite3Static): Promise<{ db: OpfsDatabase; vfs: string }> {
   if ((await resolveVfsTarget()) === 'sahpool') return openOnSahPool(sqlite3);
 
   requirePrimaryVfs(sqlite3);
   try {
+    const { staleSidecar, cause } = await finishPlainRestore();
+    if (staleSidecar) {
+      throw new DbError(
+        'OPFS_UNAVAILABLE',
+        `Your restored data is safe, but ${staleSidecar} from the previous database cannot be removed. ` +
+          `Close any other itemGubbins tabs and reload. (${String(cause)})`,
+      );
+    }
     await adoptLegacyDatabaseFile();
     // Flags 'c': open read-write, creating the database file if it does not exist.
     return { db: new sqlite3.oo1.OpfsDb(DB_FILENAME, 'c'), vfs: OPFS_VFS };
@@ -316,7 +438,7 @@ function hasPrimaryVfs(sqlite3: Sqlite3Static): boolean {
  * real CREATE is definitive. Uses the `temp` schema so the persistent DB is never
  * touched (spec §2.2.1a, §1.2).
  */
-function probeFts5(db: OpfsDatabase): boolean {
+function probeFts5(db: Database): boolean {
   try {
     db.exec('CREATE VIRTUAL TABLE temp.__itemgubbins_fts5_probe USING fts5(content);');
     db.exec('DROP TABLE temp.__itemgubbins_fts5_probe;');

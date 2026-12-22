@@ -37,7 +37,10 @@ function fakeDb(label: string) {
 
 const sahPoolDb = fakeDb('sahpool');
 const primaryDb = fakeDb('opfs');
-const installSahPool = vi.fn(async (_directory: string) => ({ vfsName: 'opfs-sahpool' }));
+const installSahPool = vi.fn(async (_directory: string) => ({
+  vfsName: 'opfs-sahpool',
+  getFileNames: () => [],
+}));
 
 /** Configure the loaded module: `primaryVfs` mirrors sqlite-wasm registering `oo1.OpfsDb`. */
 function stubSqlite(options: { primaryVfs: boolean; onOpen?: () => void }) {
@@ -68,7 +71,7 @@ function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
           if (store !== 'sahpool' || name !== SAHPOOL_DIRECTORY) {
             throw new DOMException('No such directory.', 'NotFoundError');
           }
-          return {};
+          return { getDirectoryHandle: async () => ({ entries: async function* () {} }) };
         },
       }),
     },

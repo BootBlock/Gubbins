@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs, type MoveSupport } from '../test/simulated-opfs';
 import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile } from './legacy-database';
-import { detectDbStorageLayout, hasUnadoptedDatabase, readPlainDatabaseFile } from './db-storage';
+import { detectDbStorageLayout, hasUnadoptedDatabase, locateDatabase } from './db-storage';
 
 function stubOpfs(files: Record<string, string>, move: MoveSupport = 'every-form'): SimulatedOpfs {
   const opfs = new SimulatedOpfs();
@@ -85,6 +85,16 @@ describe('adoptLegacyDatabaseFile', () => {
     },
   );
 
+  it('leaves one database, the old one, when something holds it after the copy', async () => {
+    const files = { 'gubbins.sqlite3': 'data', 'gubbins.sqlite3-journal': 'log' };
+    const opfs = stubOpfs(files, 'none');
+    opfs.failBefore = (operation) => operation === 'remove gubbins.sqlite3';
+    await expect(adoptLegacyDatabaseFile()).rejects.toThrow(/interrupted/);
+    // A second database would hide every change that the old build still makes to its own.
+    expect(opfs.texts()).toEqual(files);
+    expect(await hasUnadoptedDatabase()).toBe(true);
+  });
+
   it.each([
     ['ended cleanly', {}],
     ['was cut off too', { 'gubbins.sqlite3-journal': 'newer log' }],
@@ -111,7 +121,16 @@ describe('detectDbStorageLayout', () => {
     stubOpfs({ 'gubbins.sqlite3': 'data' });
     expect(await detectDbStorageLayout()).toBe('opfs');
     // And Safe Mode, which copies this file before a restore, would find nothing to lose.
-    expect(await (await readPlainDatabaseFile())?.file.text()).toBe('data');
+    expect(await (await (await locateDatabase())?.read())?.file.text()).toBe('data');
+  });
+
+  it('reports storage that does not open for a moment, instead of calling it empty', async () => {
+    // Otherwise a restore would find no database to copy first, and then replace the one that is there.
+    stubOpfs({ 'itemgubbins.sqlite3': 'data' });
+    vi.spyOn(navigator.storage, 'getDirectory').mockRejectedValue(new DOMException('', 'UnknownError'));
+    await expect(locateDatabase()).rejects.toMatchObject({ name: 'UnknownError' });
+    await expect(detectDbStorageLayout()).rejects.toMatchObject({ name: 'UnknownError' });
+    await expect(hasUnadoptedDatabase()).rejects.toMatchObject({ name: 'UnknownError' });
   });
 
   it('reports a store it cannot look up, instead of calling it absent', async () => {

@@ -2513,5 +2513,19 @@
   "contacts.checkin.stillOutOfLoan": "{outstanding} von {quantity} noch ausgeliehen",
   "contacts.checkin.submit": "Zurückgeben",
   "contacts.checkin.submitPartial": "{quantity} zurückgeben",
-  "contacts.loan.outstanding": "{outstanding} von {quantity} noch bei {borrower}"
+  "contacts.loan.outstanding": "{outstanding} von {quantity} noch bei {borrower}",
+  "legacyPhotos.heading.one": "{count} Foto ist noch im alten Gubbins-Speicher",
+  "legacyPhotos.heading.other": "{count} Fotos sind noch im alten Gubbins-Speicher",
+  "legacyPhotos.headingUnknown": "itemGubbins konnte den alten Gubbins-Fotospeicher nicht lesen",
+  "legacyPhotos.body": "Sie sehen hier weiterhin alle Ihre Fotos. Öffnen Sie die alte Gubbins-App nicht, denn sie kann die Fotos löschen, die nicht verschoben wurden. itemGubbins versucht erneut, sie zu verschieben, solange es geöffnet ist.",
+  "legacyPhotos.owners": "Die Fotos gehören zu:",
+  "legacyPhotos.more.one": "und {count} weiterer Eintrag",
+  "legacyPhotos.more.other": "und {count} weitere Einträge",
+  "legacyPhotos.move": "Jetzt verschieben",
+  "legacyPhotos.moving": "Wird verschoben…",
+  "legacyPhotos.moveFailed": "itemGubbins konnte nicht alle Fotos verschieben. Schließen Sie alle Fenster der alten Gubbins-App und stellen Sie sicher, dass auf diesem Gerät Speicherplatz frei ist. Versuchen Sie es dann erneut.",
+  "legacyPhotos.moved": "Alle Fotos wurden verschoben",
+  "legacyPhotos.movedBody": "Die alte Gubbins-App kann sie nicht mehr löschen.",
+  "legacyPhotos.dismiss": "Ausblenden",
+  "legacyPhotos.dismissTooltip": "Blendet diesen Hinweis aus, bis itemGubbins neu startet."
 }

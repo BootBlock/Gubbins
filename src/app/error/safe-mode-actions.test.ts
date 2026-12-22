@@ -132,7 +132,10 @@ function mockOpfs(
     }
     return {
       getFile: async () =>
-        new File([new Uint8Array(typeof size === 'number' ? size : 0)], 'itemgubbins.sqlite3'),
+        new File(
+          [typeof size === 'number' && size > 0 ? sqliteBytes(size).slice() : ''],
+          'itemgubbins.sqlite3',
+        ),
       createWritable: async () => ({
         write: vi.fn(async () => {
           if (options.failAt === 'write') failWith('Quota exceeded.', 'QuotaExceededError');
@@ -158,7 +161,8 @@ function mockOpfs(
     if (!options.sahPool || name !== SAHPOOL_DIRECTORY) {
       failWith('No such directory.', 'NotFoundError');
     }
-    return {};
+    // Its slots cannot be read while the worker has them open.
+    return { getDirectoryHandle: async () => failWith('In use.', 'NoModificationAllowedError') };
   });
   vi.stubGlobal('navigator', {
     storage: { getDirectory: async () => ({ getFileHandle, getDirectoryHandle, removeEntry }) },
@@ -391,15 +395,18 @@ describe('overwriteDatabaseFile (issue #203)', () => {
     // A hot rollback journal is the only thing that can repair the current database, so it
     // must outlive every step that could still fail. The `-shm` removal is absent here, which
     // is the ordinary case after a clean shutdown rather than a failure.
-    const events = mockOpfs(4096);
+    const opfs = new SimulatedOpfs();
+    opfs.write('itemgubbins.sqlite3', 'previous');
+    opfs.write('itemgubbins.sqlite3-journal', 'log');
+    opfs.install();
 
     await overwriteDatabaseFile(sqliteBytes());
 
-    expect(events).toEqual([
-      'write',
-      'close',
-      'remove:itemgubbins.sqlite3-journal',
-      'remove:itemgubbins.sqlite3-wal',
+    expect(opfs.log).toEqual([
+      'write itemgubbins.sqlite3.restored',
+      'remove itemgubbins.sqlite3-journal',
+      'remove itemgubbins.sqlite3',
+      'move itemgubbins.sqlite3.restored -> itemgubbins.sqlite3',
     ]);
   });
 
@@ -518,8 +525,9 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
   });
 
   it('reports nothing captured when the pool holds no database', async () => {
-    mockOpfs('absent', { sahPool: true });
-    readDatabaseFile.mockResolvedValue(null);
+    const opfs = new SimulatedOpfs();
+    opfs.write(`${SAHPOOL_DIRECTORY}/.opaque/slot`, new Uint8Array(4096));
+    opfs.install();
 
     expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
@@ -600,8 +608,26 @@ describe('the extraction rescues after a worker crash (issue #503)', () => {
 
     // With nothing stored, the reason that it did not open is what the user needs to see.
     exportBinary.mockRejectedValueOnce(new Error('could not be repaired'));
-    readDatabaseFile.mockResolvedValue(null);
+    mockOpfs('absent');
     await expect(downloadRawSqlite()).rejects.toThrow('could not be repaired');
+  });
+
+  it.each([
+    ['whole', {}, true],
+    ['perhaps torn', { 'itemgubbins.sqlite3-journal': 'log' }, false],
+  ])('copies the file from here when no worker can start (it is %s)', async (_, journal, repaired) => {
+    const opfs = new SimulatedOpfs();
+    for (const [name, text] of Object.entries({ 'itemgubbins.sqlite3': 'data', ...journal })) {
+      opfs.write(name, text);
+    }
+    opfs.install();
+    const dead = new Error('The database worker did not load.');
+    exportBinary.mockRejectedValueOnce(dead);
+    readDatabaseFile.mockRejectedValue(dead);
+
+    expect(await downloadRawSqlite()).toEqual({ repaired });
+    expect(await (downloadBlob.mock.calls[0][1] as Blob).text()).toBe('data');
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired });
   });
 
   it('exports the JSON dump through a driver whose dead worker has been replaced', async () => {

@@ -25,6 +25,11 @@ describe('auto orphan sweep', () => {
       expect(isOrphanSweepDue(last, last + ORPHAN_SWEEP_INTERVAL_MS)).toBe(true);
     });
 
+    it('is due when the last run is in the future, which no real run is', () => {
+      expect(isOrphanSweepDue(1_000_001, 1_000_000)).toBe(true);
+      expect(isOrphanSweepDue(Number.MAX_SAFE_INTEGER, Date.now())).toBe(true);
+    });
+
     it('honours a custom interval', () => {
       expect(isOrphanSweepDue(0, 500, 1_000)).toBe(false);
       expect(isOrphanSweepDue(0, 1_000, 1_000)).toBe(true);

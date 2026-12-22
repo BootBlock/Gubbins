@@ -18,11 +18,13 @@ import {
   deleteSahPoolStore,
   detectDbStorageLayout,
   hasSahPoolStore,
-  readPlainDatabaseFile,
+  locateDatabase,
+  type DatabaseLocation,
   writePlainDatabaseFile,
 } from '@/db/db-storage';
 import { acknowledgeDbLoss, clearDbPresence } from '@/db/db-presence';
 import { inspectRestoreCandidate } from '@/db/restore-candidate';
+import type { StoredDatabase } from '@/db/rpc/protocol';
 import { isSqliteFile } from '@/db/sqlite-header';
 import { removeImagesDirectory } from '@/features/images/opfs-images';
 import { reportStorageFailure } from '@/features/storage/exhaustion';
@@ -41,15 +43,33 @@ export async function downloadRawSqlite(): Promise<{ readonly repaired: boolean 
   const { bytes, repaired } = await db.exportBinary().then(
     (exported) => ({ bytes: exported, repaired: true }),
     async (error: unknown) => {
-      const stored = await db.readDatabaseFile();
-      if (!stored || stored.bytes.length === 0) throw error;
-      return stored;
+      const found = await locateDatabase();
+      if (!found) throw error;
+      return readStoredDatabase(found);
     },
   );
   // Copy into a standalone ArrayBuffer so the Blob is independent of WASM memory.
   const copy = bytes.slice();
   downloadBlob(`itemgubbins-${fileTimestamp()}.sqlite`, new Blob([copy], { type: 'application/x-sqlite3' }));
   return { repaired };
+}
+
+/**
+ * The stored database, without opening it.
+ *
+ * The worker makes this copy, because only SQLite can roll an interrupted transaction back. A worker that
+ * crashed is replaced first. If none can be started at all, the files are read from here as they are, and
+ * `repaired` is false where a journal could not be applied.
+ */
+async function readStoredDatabase(found: DatabaseLocation): Promise<StoredDatabase> {
+  try {
+    const stored = await (await getRescueDatabaseDriver()).readDatabaseFile();
+    if (stored && stored.bytes.length > 0) return stored;
+  } catch (error) {
+    console.warn('[itemgubbins] the database worker could not copy the database', error);
+  }
+  const { file, journal } = await found.read();
+  return { bytes: new Uint8Array(await file.arrayBuffer()), repaired: journal === null };
 }
 
 // Re-exported so the long-standing `@/app/error/safe-mode-actions` import site keeps working;
@@ -93,9 +113,13 @@ export async function overwriteDatabaseFile(bytes: Uint8Array): Promise<void> {
     return;
   }
 
-  const { staleSidecar } = await (await getRescueDatabaseDriver()).writeDatabaseFile(bytes);
+  // The worker goes even after a failure. The next one finds out again what is on the device.
+  const { staleSidecar } = await (
+    await getRescueDatabaseDriver()
+  )
+    .writeDatabaseFile(bytes)
+    .finally(disposeDatabase);
   acknowledgeDbLoss();
-  await disposeDatabase();
   if (staleSidecar) throw new StaleJournalError(staleSidecar, undefined);
 }
 
@@ -185,36 +209,25 @@ export function restorePointFilename(): string {
  */
 export async function captureRestorePoint(save: SafeSave): Promise<{ readonly repaired: boolean } | null> {
   // Only *absence* is benign here. Anything else — a locked file, an I/O error — means data is
-  // there and we could not copy it, so `readPlainDatabaseFile` lets the failure reach the
+  // there and we could not copy it, so `locateDatabase` lets the failure reach the
   // caller and stop the restore. Swallowing it would overwrite a database with no copy behind
   // it, which is the exact loss this function exists to prevent.
-  const layout = await detectDbStorageLayout();
-  if (layout === 'none') return null;
-  const plain = layout === 'opfs' ? await readPlainDatabaseFile() : null;
-  if (layout === 'opfs' && !plain) return null;
-  if (plain && !plain.journal) {
-    // The `File` is already a `Blob` over the OPFS bytes, so it saves without ever
-    // materialising the whole database in memory.
-    await saveRestorePoint(plain.file, save);
-    return { repaired: true };
+  const found = await locateDatabase();
+  if (!found) return null;
+  if (found.store === 'opfs') {
+    const { file, journal } = await found.read();
+    if (!journal) {
+      // It is already a `Blob` over the OPFS bytes, so it saves without ever
+      // materialising the whole database in memory.
+      await saveRestorePoint(file, save);
+      return { repaired: true };
+    }
   }
-
-  const stored = await getRescueDatabaseDriver()
-    .then((db) => db.readDatabaseFile())
-    .catch((error: unknown) => {
-      // The pool can be read only there. A plain file can still be saved without its journal.
-      if (!plain) throw error;
-      return null;
-    });
-  if (stored && stored.bytes.length > 0) {
-    // Copy into a standalone ArrayBuffer: bytes crossing from the worker can be
-    // SharedArrayBuffer-backed, which `Blob` rejects.
-    await saveRestorePoint(new Blob([stored.bytes.slice()], { type: 'application/x-sqlite3' }), save);
-    return { repaired: stored.repaired };
-  }
-  if (!plain) return null;
-  await saveRestorePoint(plain.file, save);
-  return { repaired: false };
+  const { bytes, repaired } = await readStoredDatabase(found);
+  // Copy into a standalone ArrayBuffer: bytes crossing from the worker can be
+  // SharedArrayBuffer-backed, which `Blob` rejects.
+  await saveRestorePoint(new Blob([bytes.slice()], { type: 'application/x-sqlite3' }), save);
+  return { repaired };
 }
 
 /**

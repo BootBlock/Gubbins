@@ -12,15 +12,19 @@
  * opened. They do require the caller to have closed any live connection first: importing over or
  * wiping a file that is still open is undefined behaviour in the pool.
  */
-import { DB_FILENAME } from '../db-file';
 import {
-  DB_SIDECAR_SUFFIXES,
+  DB_BASENAME,
   deleteLegacySahPoolStore,
   deletePlainDatabaseFiles,
-  readPlainDatabaseFile,
   writePlainDatabaseFile,
 } from '../db-storage';
-import { loadSahPool, readLegacyPoolDatabase, repairedOrStored, resolveVfsTarget } from './sqlite-bootstrap';
+import {
+  loadSahPool,
+  locateDatabaseHere,
+  readLocatedDatabase,
+  resolveVfsTarget,
+  restoreIntoPool,
+} from './sqlite-bootstrap';
 import type { StoredDatabase, WriteDatabaseFileResult } from '../rpc/protocol';
 
 /**
@@ -29,28 +33,12 @@ import type { StoredDatabase, WriteDatabaseFileResult } from '../rpc/protocol';
  * A database that has a journal is copied with the interrupted transaction rolled back, because a
  * file without its journal may be torn. {@link StoredDatabase.repaired} says when that failed.
  *
- * The counterpart to `captureRestorePoint`'s direct OPFS read: a pool database can only be
- * exported through the VFS. `exportFile` reads the file rather than the *database*, so a
- * corrupt one still comes back — which is the whole point of a restore point.
+ * It reads the file rather than the *database*, so a corrupt one still comes back, which is the whole
+ * point of a restore point. It does not open the pool either, because that can be what failed.
  */
 export async function readDatabaseFile(): Promise<StoredDatabase | null> {
-  if ((await resolveVfsTarget()) === 'sahpool') {
-    const pool = await loadSahPool();
-    const names = pool.getFileNames();
-    if (!names.includes(DB_FILENAME)) return await readLegacyPoolDatabase();
-    const journal = `${DB_FILENAME}-journal`;
-    return await repairedOrStored(
-      await pool.exportFile(DB_FILENAME),
-      names.includes(journal) ? await pool.exportFile(journal) : undefined,
-    );
-  }
-  const stored = await readPlainDatabaseFile();
-  if (!stored) return null;
-  const read = async (file: File) => new Uint8Array(await file.arrayBuffer());
-  return await repairedOrStored(
-    await read(stored.file),
-    stored.journal ? await read(stored.journal) : undefined,
-  );
+  const found = await locateDatabaseHere();
+  return found && (await readLocatedDatabase(found));
 }
 
 /**
@@ -62,13 +50,9 @@ export async function readDatabaseFile(): Promise<StoredDatabase | null> {
  */
 export async function writeDatabaseFile(bytes: Uint8Array): Promise<WriteDatabaseFileResult> {
   if ((await resolveVfsTarget()) === 'sahpool') {
-    const pool = await loadSahPool();
-    // `importDb` overwrites the named file whole and rewrites its header to disable WAL, so the
-    // journal state that survives is only ever the pool's own sidecars — drop those and the
-    // restored database stands alone. `unlink` reports absence rather than throwing.
-    await pool.importDb(DB_FILENAME, bytes);
-    for (const suffix of DB_SIDECAR_SUFFIXES) pool.unlink(`${DB_FILENAME}${suffix}`);
-    return { staleSidecar: null };
+    const result = await restoreIntoPool(bytes);
+    if (result) console.error('[itemgubbins] the restore is not finished yet', result.unfinished);
+    return { staleSidecar: result && DB_BASENAME };
   }
   const { staleSidecar } = await writePlainDatabaseFile(bytes);
   return { staleSidecar };

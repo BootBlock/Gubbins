@@ -17,6 +17,7 @@ import { executeTransaction, type TransactionConnection } from './transaction';
 import {
   bootstrapDatabase,
   checkLegacyAdoption,
+  openFormerCopy,
   readDiagnostics,
   type BootstrapResult,
 } from './sqlite-bootstrap';
@@ -32,6 +33,8 @@ const scope = globalThis as unknown as DedicatedWorkerGlobalScope;
 
 let boot: BootstrapResult | null = null;
 let bootPromise: Promise<BootstrapResult> | null = null;
+/** Stands in for {@link boot} while the database is still the former build's: see {@link openFor}. */
+let formerCopy: BootstrapResult | null = null;
 
 /** Strictly ordered processing chain (spec §2.2.4). */
 let queue: Promise<void> = Promise.resolve();
@@ -86,7 +89,7 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     return null;
   }
 
-  const active = await ensureBoot();
+  const active = await openFor(request);
 
   switch (request.kind) {
     case 'init':
@@ -113,13 +116,30 @@ async function dispatch(request: DbRequest): Promise<unknown> {
  * whether the database ever opened.
  */
 function closeConnection(): void {
-  const open = boot;
+  const open = [boot, formerCopy];
   // Cleared unconditionally, not just when a connection existed: a *failed* boot latches its
   // rejection in `bootPromise`, and replacing the database file is exactly the fix that should
   // let the next request try again.
   boot = null;
   bootPromise = null;
-  open?.db.close();
+  formerCopy = null;
+  for (const each of open) each?.db.close();
+}
+
+/**
+ * The connection for a request. **Only `init` adopts a database** from before the rename, because the
+ * photos must move first (see `useDatabaseBoot`). Anything else that comes while there is one to adopt
+ * is a rescue after the start refused it, and reads a copy.
+ */
+async function openFor(request: DbRequest): Promise<BootstrapResult> {
+  if (boot) return boot;
+  if (request.kind === 'init') {
+    formerCopy?.db.close();
+    formerCopy = null;
+    return ensureBoot();
+  }
+  formerCopy ??= await openFormerCopy();
+  return formerCopy ?? ensureBoot();
 }
 
 function ensureBoot(): Promise<BootstrapResult> {

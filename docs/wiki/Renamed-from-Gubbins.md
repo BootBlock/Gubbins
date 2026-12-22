@@ -22,6 +22,22 @@ If you installed the app, do these steps:
 > Make a [[backup|Backup-and-Restore]] before you start. itemGubbins can restore a backup or an
 > archive that Gubbins made.
 
+### If some photos did not move
+
+itemGubbins moves your photos to storage of its own. If a photo cannot move, a notice at the top of the
+app tells you how many photos stayed, and which items and locations they belong to. You can still see
+these photos in itemGubbins, and a backup includes them.
+
+- Do not open the old Gubbins app while you see this notice. It can delete the photos that did not move.
+- itemGubbins tries again while it is open, and each time that it starts. To try at once, choose
+  **Move now**.
+- If the photos still do not move, close every window of the old app. Then make sure that the device has
+  free space.
+
+If your items cannot move, your photos stay with them in the old app, and you can continue to use it.
+
+## Links and labels
+
 Printed QR labels continue to work.
 
 If you keep `web+gubbins://…` links in notes or in another app, change them to

@@ -42,6 +42,10 @@ export class SimulatedOpfs {
   failBefore: (operation: string) => boolean = () => false;
   /** Files whose sync access handle cannot be opened, by name. */
   readonly unopenable = new Set<string>();
+  /** Files whose content cannot be read, by name. */
+  readonly unreadable = new Set<string>();
+  /** How many bytes all the files together may have. A write that needs more fails, and changes nothing. */
+  quota = Infinity;
   /** Set to open sync access handles a moment later, so that one can fail before the others open. */
   slowToOpen = false;
 
@@ -101,6 +105,13 @@ export class SimulatedOpfs {
       if (node.kind === 'file') yield [prefix + name, node.bytes.slice()];
       else yield* this.#walk(node, `${prefix}${name}/`);
     }
+  }
+
+  /** @internal Refuse to make one file this much longer when there is no room for it. */
+  grow(by: number): void {
+    if (this.quota === Infinity) return;
+    const used = Object.values(this.files()).reduce((total, bytes) => total + bytes.byteLength, 0);
+    if (used + by > this.quota) throw new DOMException('The device is full.', 'QuotaExceededError');
   }
 
   /** @internal Record a change, or refuse it where the test asked for that. */
@@ -228,6 +239,9 @@ class SimulatedFileHandle {
   }
 
   async getFile() {
+    if (this.opfs.unreadable.has(this.name)) {
+      throw new DOMException(`"${this.name}" cannot be read.`, 'NotReadableError');
+    }
     return new File([this.#node().bytes.slice()], this.name);
   }
 
@@ -252,6 +266,7 @@ class SimulatedFileHandle {
         end();
         const bytes = new Uint8Array(await new Blob(staged).arrayBuffer());
         this.opfs.change(`write ${this.name}`);
+        this.opfs.grow(bytes.byteLength - node.bytes.byteLength);
         node.bytes = bytes;
       },
       abort: async () => {
@@ -275,6 +290,7 @@ class SimulatedFileHandle {
       return node;
     };
     const resize = (size: number) => {
+      opfs.grow(size - opened().bytes.byteLength);
       const next = new Uint8Array(size);
       next.set(opened().bytes.subarray(0, size));
       node.bytes = next;
