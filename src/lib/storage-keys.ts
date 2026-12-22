@@ -388,6 +388,14 @@ export const STORAGE_KEYS = [
     backupIncluded: false,
     note: 'A Web Locks name, not a stored value — nothing to erase or back up.',
   },
+  {
+    key: 'itemgubbins:db-restore',
+    store: 'db/db-storage',
+    storage: 'web-lock',
+    eraseGroup: null,
+    backupIncluded: false,
+    note: 'A Web Locks name, not a stored value. The page and a worker hold it in turn while a restored database is written and put in its place.',
+  },
 ] as const satisfies readonly StorageKeyEntry[];
 
 /**

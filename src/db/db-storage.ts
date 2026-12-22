@@ -278,28 +278,54 @@ export interface PlainWriteResult {
  * The caller must have released the database connection beforehand, and must reload afterwards
  * so it is re-opened.
  */
-export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteResult> {
+export function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteResult> {
   assertDatabaseBytes(bytes);
-  const root = await navigator.storage.getDirectory();
-  const handle = await root.getFileHandle(RESTORED_BASENAME, { create: true });
-  const writable = await handle.createWritable();
-  try {
-    await writable.write(bytes as BufferSource);
-    await writable.close();
-  } catch (error) {
-    // Discard the staged write instead of committing a partial file. Best-effort: the stream
-    // may already be errored, and that must not mask the failure the caller needs to see.
-    await writable.abort?.().catch(() => {});
-    if ((await handle.getFile().catch(() => null))?.size === 0) {
-      await removeFile(root, RESTORED_BASENAME).catch(() => {});
+  return withRestoreLock(async () => {
+    const root = await navigator.storage.getDirectory();
+    const handle = await root.getFileHandle(RESTORED_BASENAME, { create: true });
+    const writable = await handle.createWritable();
+    try {
+      await writable.write(bytes as BufferSource);
+      await writable.close();
+    } catch (error) {
+      // Discard the staged write instead of committing a partial file. Best-effort: the stream
+      // may already be errored, and that must not mask the failure the caller needs to see.
+      await writable.abort?.().catch(() => {});
+      if ((await handle.getFile().catch(() => null))?.size === 0) {
+        await removeFile(root, RESTORED_BASENAME).catch(() => {});
+      }
+      throw error;
     }
-    throw error;
-  }
-  return finishPlainRestore();
+    try {
+      return await putRestoredInPlace();
+    } catch (error) {
+      // The restore is certain from the moment that the file has its name, so this is not a failure of it.
+      return { staleSidecar: DB_BASENAME, cause: error };
+    }
+  });
 }
 
 /** Put a restored database in its place, if one waits. It can be run again after a stop at any step. */
-export async function finishPlainRestore(): Promise<PlainWriteResult> {
+export function finishPlainRestore(): Promise<PlainWriteResult> {
+  return withRestoreLock(putRestoredInPlace);
+}
+
+/**
+ * Run one piece of the work on a restored file at a time, in every tab and worker of this origin.
+ *
+ * The page writes the file, and a worker that starts at that moment finishes a restore that it finds. Each
+ * step of the two is safe by itself, but together one moves the restored file into place and the other
+ * then removes "the previous database" there, which is that same file.
+ */
+function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  // Every browser that has OPFS has Web Locks. Without them there is nothing to wait for.
+  return locks ? (locks.request(RESTORE_LOCK, work) as Promise<T>) : work();
+}
+
+const RESTORE_LOCK = 'itemgubbins:db-restore';
+
+async function putRestoredInPlace(): Promise<PlainWriteResult> {
   const done = { staleSidecar: null, cause: undefined };
   const restored = await readRootFile(RESTORED_BASENAME);
   if (!restored) return done;
