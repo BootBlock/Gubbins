@@ -53,10 +53,13 @@ import {
   PoolUnreadableError,
   addPoolFile,
   clearDuplicateSlots,
+  clearPoolMarks,
   deletePoolFile,
   ensurePoolSlots,
   hasPoolSlots,
+  markPoolFile,
   nameLostDatabase,
+  nameMarkedFile,
   readPoolFiles,
   removePoolFile,
   renamePoolFile,
@@ -362,8 +365,9 @@ async function preparePool(): Promise<void> {
  * Replace the database in the pool with `bytes`, so that a stop or a failure at any step leaves one of the
  * two whole. It needs room for the new one once, beside the present one.
  *
- * It throws when the present database stays. Once the new one has its name the restore is certain, and a
- * later failure is returned: the next start finishes it.
+ * It throws when the present database stays, and also in the one case that is worse: when the device then
+ * loses both. Once the new one has its name the restore is certain, and a later failure is returned: the next
+ * start finishes it.
  */
 export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unfinished: unknown } | null> {
   assertDatabaseBytes(bytes);
@@ -377,19 +381,33 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   const stored = bytes.slice();
   stored.fill(1, 18, 20);
   try {
+    // First, because nothing is changed yet if the device refuses it.
+    await markPoolFile(SAHPOOL_DIRECTORY, DB_FILENAME, stored);
     await addPoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, stored);
   } catch (error) {
     // It can have its name although the device then failed. The next start opens it in that case.
-    const files = await readPoolFiles(SAHPOOL_DIRECTORY).catch(() => null);
-    if (await isDatabaseFile(files?.get(RESTORED_FILENAME))) return { unfinished: error };
+    if (await isNextDatabase(stored).catch(() => false)) return { unfinished: error };
     throw error;
   }
   try {
     await finishPoolRestore();
     return null;
   } catch (error) {
-    return { unfinished: error };
+    // It had its name and its mark. Only an answer from the device can say that both are gone.
+    if (await isNextDatabase(stored).catch(() => true)) return { unfinished: error };
+    throw new DbError(
+      'UNKNOWN',
+      'The device lost the restored database while it was stored. Keep your backup file, and restore it again.',
+      { cause: error },
+    );
   }
+}
+
+/** True when the next start opens exactly this database from the pool. */
+async function isNextDatabase(bytes: Uint8Array): Promise<boolean> {
+  const files = await readPoolFiles(SAHPOOL_DIRECTORY);
+  const next = files?.get(RESTORED_FILENAME) ?? files?.get(DB_FILENAME);
+  return !!next && isSameDatabase(await bytesOf(next), bytes);
 }
 
 /**
@@ -405,24 +423,33 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
  *  3. The restored one goes. A stop before then starts again at step 1, before anybody used the copy.
  *
  * A device can have no room for the copy, and that must not stop the start. Then the restored file itself
- * gets the final name. If that is cut off, the only database has no name, and the next start gives it back.
+ * gets the final name. If that is cut off, the only database has no name. Its mark, which was stored before
+ * all of this and goes last, says which file it is, and the next start gives the name back.
  */
 async function finishPoolRestore(): Promise<void> {
   const pool = SAHPOOL_DIRECTORY;
   const files = await readPoolFiles(pool);
   if (!files) return;
   const restored = files.get(RESTORED_FILENAME);
-  if (!restored) {
-    if (!files.has(DB_FILENAME)) await returnLostDatabase();
-    return;
+  if (restored && (await isDatabaseFile(restored))) {
+    await putRestoredInPlace(restored);
+  } else {
+    if (restored) {
+      console.warn('[itemgubbins] discarded a restored file that is not a database');
+      // It is never used, so it does no harm if it stays.
+      await removePoolFile(pool, RESTORED_FILENAME).catch(() => {});
+    }
+    if (!(await nameMarkedFile(pool, DB_FILENAME)) && !files.has(DB_FILENAME)) await returnLostDatabase();
   }
-  if (!(await isDatabaseFile(restored))) {
-    console.warn('[itemgubbins] discarded a restored file that is not a database');
-    // It is never used, so it does no harm if it stays.
-    await removePoolFile(pool, RESTORED_FILENAME).catch(() => {});
-    return;
-  }
+  await clearPoolMarks(pool, DB_FILENAME).catch((error: unknown) => {
+    // The database has its name, and then a mark means nothing.
+    console.warn('[itemgubbins] the mark of a restored database could not be removed', error);
+  });
+}
 
+/** The three steps of {@link finishPoolRestore}. */
+async function putRestoredInPlace(restored: Blob): Promise<void> {
+  const pool = SAHPOOL_DIRECTORY;
   // Nothing of the database that was here may be applied to the new one.
   for (const suffix of [...DB_SIDECAR_SUFFIXES, '']) await removePoolFile(pool, `${DB_FILENAME}${suffix}`);
   try {

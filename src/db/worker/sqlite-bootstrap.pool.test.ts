@@ -1085,10 +1085,15 @@ describe('a restore', () => {
   const roomForOne = (files: Record<string, Uint8Array>, restored: Uint8Array) =>
     sizeOf(files) + restored.byteLength + 20_000;
 
-  it.each(['has room for a copy', 'has no room for a copy'])(
+  it.each([
+    'has room for a copy',
+    'has no room for a copy',
+    'has no room for a copy, beside the database of an old copy of the app',
+  ])(
     'leaves one whole database when two starts in a row are stopped, on a device that %s',
     async (device) => {
       await storePool(CURRENT);
+      if (device.endsWith('the app')) await storePool(OLD, 'former');
       const restored = await databaseBytes('restored', LARGER_BYTES);
       // A stop can then leave a file that was being named with no name.
       opfs.pieceBytes = SECTOR_BYTES;
@@ -1120,9 +1125,18 @@ describe('a restore', () => {
         if (!seen.has(key)) {
           opfs = left.clone().install();
           opfs.quota = quota;
+          // The page can ask before the start, and would then save this one before it replaces it.
+          const { withMemoryDatabase } = await import('./memory-database');
+          await freshBootstrap();
+          const { bytes } = (await readStoredFile())!;
+          const copy = withMemoryDatabase(await initBrowserSqlite(), { bytes, readOnly: true }, (copied) =>
+            copied.selectValues(NAMES),
+          );
           const { db } = await boot();
           expect(db.selectValue('PRAGMA integrity_check;')).toBe('ok');
           seen.set(key, db.selectValues(NAMES));
+          expect(copy).toEqual(seen.get(key));
+          expect(await marks()).toEqual([]);
         }
         return seen.get(key);
       };
@@ -1157,12 +1171,15 @@ describe('a restore', () => {
   it.each([
     ['has room for a copy', Infinity],
     ['has no room for a copy', 0],
-  ])('says what the next start opens when the device stops working and it %s', async (_, room) => {
+    ['has no room for a copy, beside the database of an old copy of the app', 0, 'former'],
+  ])('says what the next start opens when the device stops working and it %s', async (...row) => {
+    const [, room, former] = row;
     await storePool(CURRENT);
+    if (former) await storePool(OLD, former as string);
     const restored = await databaseBytes('restored', LARGER_BYTES);
     opfs.pieceBytes = SECTOR_BYTES;
     const start = opfs;
-    const quota = room || roomForOne(start.files(), restored);
+    const quota = (room as number) || roomForOne(start.files(), restored);
     const said = new Set<boolean>();
     for (const failsFrom of ['a write', 'a flush']) {
       for (let at = 0, changes = 1; at < changes; at += 1) {
@@ -1188,6 +1205,161 @@ describe('a restore', () => {
       }
     }
     expect(said).toEqual(new Set([true, false]));
+  });
+
+  /** The marks in the pool: what a stopped restore leaves, and a finished start does not. */
+  const marks = async () =>
+    [...(await (await import('../sahpool-files')).readPoolFiles(CURRENT.directory))!.keys()].filter((path) =>
+      path.includes('.mark-'),
+    );
+
+  /** Do `restore` again and again, each time with the tab closed before the next change. Show each start. */
+  async function eachStop(
+    quota: number,
+    restored: Uint8Array,
+    check: (names: unknown[], at: number) => void,
+    show = async () => (await (await freshBootstrap()).bootstrapDatabase()).db.selectValues(NAMES),
+  ) {
+    const start = opfs;
+    let stops = 0;
+    for (let at = 0; ; at += 1) {
+      opfs = start.clone().install();
+      const tab = opfs;
+      tab.quota = quota;
+      let left: SimulatedOpfs | null = null;
+      let count = 0;
+      tab.failBefore = () => {
+        if (!left && count++ === at) left = tab.clone();
+        return left !== null;
+      };
+      await freshBootstrap();
+      await (await import('./db-file-store')).writeDatabaseFile(restored).catch(() => {});
+      if (!left) return stops;
+      stops += 1;
+      opfs = (left as SimulatedOpfs).install();
+      opfs.quota = quota;
+      check(await show(), at);
+      expect(await marks()).toEqual([]);
+    }
+  }
+
+  it('keeps a damaged file that the user chose to restore, on a device with no room for a copy', async () => {
+    await storePool(CURRENT);
+    const whole = await databaseBytes('restored', LARGER_BYTES);
+    const restored = whole.slice(0, whole.length - 3 * 4096);
+    opfs.pieceBytes = SECTOR_BYTES;
+    const seen = new Set<unknown>();
+    const check = (names: unknown[], at: number) => {
+      expect([['saved'], ['restored']], `stop ${at}`).toContainEqual(names);
+      seen.add(names[0]);
+    };
+    // SQLite does not open it. What matters is that the start leaves it there, for the user to copy out.
+    const stops = await eachStop(roomForOne(opfs.files(), restored), restored, check, async () => {
+      const { bootstrapDatabase } = await freshBootstrap();
+      await bootstrapDatabase().then(
+        ({ db }) => db.close(),
+        () => {},
+      );
+      const { isSameDatabase } = await import('../sqlite-header');
+      const { bytes } = (await readStoredFile())!;
+      if (isSameDatabase(bytes, restored)) return ['restored'];
+      return [(await savedRows(bytes)) === ROWS ? 'saved' : 'neither'];
+    });
+    expect(seen).toEqual(new Set(['saved', 'restored']));
+    expect(stops).toBeGreaterThan(10);
+  });
+
+  it('is not misled by the mark of an earlier restore', async () => {
+    await storePool(CURRENT);
+    await storePool(OLD, 'former');
+    await freshBootstrap();
+    const { markPoolFile } = await import('../sahpool-files');
+    await markPoolFile(CURRENT.directory, CURRENT.database, await databaseBytes('earlier'));
+    opfs = opfs.clone().install();
+    expect(await marks()).toHaveLength(1);
+
+    const restored = await databaseBytes('restored', LARGER_BYTES);
+    opfs.pieceBytes = SECTOR_BYTES;
+    const seen = new Set<unknown>();
+    await eachStop(roomForOne(opfs.files(), restored), restored, (names, at) => {
+      expect([['saved'], ['restored']], `stop ${at}`).toContainEqual(names);
+      seen.add(names[0]);
+    });
+    expect(seen).toEqual(new Set(['saved', 'restored']));
+  });
+
+  it.each(['with its name', 'without its name'])(
+    'opens the database with the later work, %s, although its mark could not be removed',
+    async (name) => {
+      const restored = await databaseBytes('restored');
+      restored.fill(1, 18, 20);
+      let send = await startWorker();
+      expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: true });
+      opfs = opfs.clone().install();
+      const { markPoolFile } = await import('../sahpool-files');
+      await markPoolFile(CURRENT.directory, CURRENT.database, restored);
+      const [path] = await marks();
+      const slot = Object.entries(opfs.files()).find(([, bytes]) =>
+        Buffer.from(bytes.subarray(0, 512)).toString('latin1').startsWith(path),
+      )![0];
+      // The slot can be opened, but no write to it works.
+      const refuse = (operation: string) => operation === `write ${slot.split('/').pop()}`;
+      opfs.failBefore = refuse;
+      send = await startWorker();
+      expect(await send({ kind: 'query', sql: NAMES })).toMatchObject({ result: [{ name: 'restored' }] });
+      expect(await send({ kind: 'execute', sql: UPDATE })).toMatchObject({ ok: true });
+
+      opfs = opfs.clone().install();
+      opfs.failBefore = refuse;
+      expect(await marks()).toEqual([path]);
+      if (name === 'without its name') {
+        const database = `${CURRENT.directory}/.opaque/${databaseSlot()}`;
+        const bytes = opfs.files()[database];
+        bytes.fill(0, 0, 4096);
+        opfs.write(database, bytes);
+      } else {
+        // The restored file as it was, in a slot whose name went and whose data did not.
+        const [free] = Object.entries(opfs.files()).find(([, bytes]) => bytes.length === 4096 && !bytes[0])!;
+        const left = new Uint8Array(4096 + restored.length);
+        left.set(restored, 4096);
+        opfs.write(free, left);
+        const { locateDatabase } = await import('../db-storage');
+        const { file } = await (await locateDatabase())!.read();
+        expect(new Uint8Array(await file.arrayBuffer())).not.toEqual(restored);
+      }
+      send = await startWorker();
+      expect(await send({ kind: 'query', sql: NAMES })).toMatchObject({ result: [{ name: 'newer' }] });
+      // Nor does it stop the same file from being restored again.
+      expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: true });
+      expect(await send({ kind: 'query', sql: NAMES })).toMatchObject({ result: [{ name: 'restored' }] });
+    },
+  );
+
+  it('changes nothing when the device refuses the mark, and says that the restore failed', async () => {
+    await storePool(CURRENT);
+    const before = digest();
+    const send = await startWorker();
+    opfs.failBefore = () => true;
+    const bytes = await databaseBytes('restored');
+    expect(await send({ kind: 'writeDatabaseFile', bytes })).toMatchObject({ ok: false });
+    expect(digest()).toEqual(before);
+  });
+
+  it('does not say that a database is restored when the device lost it', async () => {
+    await storePool(CURRENT);
+    const restored = await databaseBytes('restored', LARGER_BYTES);
+    opfs.pieceBytes = SECTOR_BYTES;
+    opfs.quota = roomForOne(opfs.files(), restored);
+    const send = await startWorker();
+    const named = `${CURRENT.database}\0`;
+    // The new name reaches the device, but the data behind it does not survive.
+    opfs.failFlush = (_, bytes) => {
+      if (new TextDecoder().decode(bytes.subarray(0, named.length)) !== named) return false;
+      bytes.fill(0);
+      opfs.failBefore = () => true;
+      return true;
+    };
+    expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: false });
   });
 
   it('leaves the pool without a database that was cut off, when there is no whole one', async () => {
@@ -1287,6 +1459,11 @@ describe('a restore', () => {
     await storePool(CURRENT, 'earlier');
     const slot = `${CURRENT.directory}/.opaque/${databaseSlot()}`;
     const bytes = opfs.files()[slot];
+    // Nor when there is a mark for a file of the same size that is not this one.
+    const { markPoolFile } = await import('../sahpool-files');
+    const other = bytes.slice(4096);
+    other[other.length - 1] ^= 1;
+    await markPoolFile(CURRENT.directory, CURRENT.database, other);
     bytes.fill(0, 0, 4096);
     opfs.write(slot, bytes);
     await storePool(OLD);
