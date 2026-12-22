@@ -140,11 +140,11 @@ written moments earlier.
 
 If it happens the restore is **not** undone, because by then it has already taken effect: your
 items, locations and settings are in place, and the photos that wouldn't fit are the only thing
-missing. So itemGubbins says that rather than calling the whole restore a failure — *"3 images could
-not be saved to this device"* — and finishes the job either way. It carries on past a photo it
+missing. So itemGubbins says that rather than calling the whole restore a failure — *"3 of 12 images
+could not be saved to this device"* — and finishes the job either way. It carries on past a photo it
 can't write, too, so a single large one doesn't cost you all the ones after it.
 
-Restoring a full archive from the recovery screen is the one case that then stops and asks you to
+Restoring a full archive from the recovery screen is different, because it then stops and asks you to
 **reload**, with a button to do it: that restore replaces the database file itself, which closes
 the one itemGubbins was using, and reloading is what picks the restored one up. Everywhere else itemGubbins
 carries on by itself — reloading without asking where it has to, and simply refreshing the screen
@@ -155,6 +155,10 @@ where it doesn't.
 > the quickest way — then restore the same file again with **Merge**. Everything already there is
 > simply written over, and the images that were missing land this time.
 
+Your settings are written last, and the browser can refuse those too. The restore still counts, and
+itemGubbins tells you that some or all of your settings could not be restored. Keep the backup file, free
+up some space, and restore it again with **Merge**.
+
 An older backup can contain an empty file in place of a photo. itemGubbins never puts such a file over a
 photo that this device has. If this device does not have the photo, itemGubbins counts it as one that it
 could not save.
@@ -162,7 +166,7 @@ could not save.
 ### If a Replace restore is interrupted
 
 You can lose power, or close the tab, while a **Replace** writes the database. itemGubbins keeps your current
-database until all of the restored one is on the device, so you always have one of the two.
+database until all of the restored one is on the device.
 
 - If the restored database was not complete, itemGubbins opens the database that you had before. Start the
   restore again.
@@ -182,6 +186,22 @@ space for these files:
 
 If there is not enough space for the restored database, itemGubbins changes nothing. If only the photos do not
 fit, see [If some of the images can't be saved](#if-some-of-the-images-cant-be-saved).
+
+### If the last step does not finish
+
+Your data can be stored safely while the last step of the restore is still waiting. This happens mostly
+when another itemGubbins tab has the old database open. itemGubbins then shows *"Your data was restored"*
+and one button, **Reload itemGubbins**. You cannot close this message, because itemGubbins must not use
+your old settings over the restored ones.
+
+1. Close all other itemGubbins tabs.
+2. Select **Reload itemGubbins**. The restore finishes when itemGubbins starts again.
+
+If photos or settings are missing as well, the same message says so.
+
+> **⚠️ Heads-up**
+> In very rare cases, a device fails so badly that it loses the restored data while it is saved.
+> itemGubbins tells you when that happens. Keep your backup file, and restore it again.
 
 ## Backing up when itemGubbins won't start
 

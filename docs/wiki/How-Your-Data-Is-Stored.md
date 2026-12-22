@@ -52,6 +52,9 @@ to **restore a backup** — either a full `.zip` archive or a raw `.sqlite` file
 can also **continue with an empty inventory**; the notice reappears on the next start until you do
 one or the other, so it can't be lost by closing the tab.
 
+itemGubbins keeps the photo files that are still on the device, because a backup that you restore later
+can need them. They stay until you restore a backup, or remove unused photo files in database maintenance.
+
 > **⚠️ Heads-up**
 > If you have a backup, restore it **before** adding anything. Restoring into an inventory you've
 > started re-typing merges the two, which is far messier to untangle than a clean restore.

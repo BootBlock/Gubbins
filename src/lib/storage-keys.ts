@@ -33,6 +33,7 @@ import {
   LEFTOVER_CONTENT_KEY,
   LEFTOVER_DISMISSED_KEY,
   LEFTOVER_PHOTOS_KEY,
+  OWN_DATABASE_KEY,
   STORAGE_ADOPTED_KEY,
 } from './former-name';
 
@@ -361,6 +362,14 @@ export const STORAGE_KEYS = [
     eraseGroup: null,
     backupIncluded: false,
     note: 'Photos of the former app that the user chose to delete, and that are still there. Clearing it would leave their files on this device for ever.',
+  },
+  {
+    key: OWN_DATABASE_KEY,
+    store: 'lib/former-name',
+    storage: 'local',
+    eraseGroup: null,
+    backupIncluded: false,
+    note: 'Proof that this device had a database of this build. Without it, a start that lost that database would take the one of an old copy of the app for it. It says nothing about any other device.',
   },
   {
     key: FORMER_IMAGES_ADOPTED_KEY,

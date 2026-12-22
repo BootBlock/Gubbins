@@ -1,9 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Surface, Button, Spinner } from '@/components/foundry';
 import { BlockedIcon, CriticalIcon, DuplicateTabIcon, StorageIcon, WarningIcon } from '@/components/icons';
 import { BrandMark } from '@/components/BrandMark';
 import { RescueActions } from '@/app/error/RescueActions';
+import { RestoredReload } from '@/app/error/RestoredReload';
+import type { RestoreShortfall } from '@/app/error/restore-shortfall';
 import { labFlag } from '@/state/stores/useLabStore';
 import { useT, type MessageKey } from '@/features/i18n';
 import { useFormatters } from '@/lib/useFormatters';
@@ -347,6 +349,22 @@ export function MultiTabScreen({
 export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onContinue: () => void }) {
   const t = useT();
   const formatters = useFormatters();
+  const [restored, setRestored] = useState<RestoreShortfall | null>(null);
+
+  // "Your data is gone" is not true any more, and the way on would open the app on a database that is not
+  // connected and on the settings from before the restore.
+  if (restored) {
+    return (
+      <BootShell
+        accent="warning"
+        icon={<StorageIcon />}
+        title={t('restore.result.heading')}
+        testId="boot-data-restored"
+      >
+        <RestoredReload shortfall={restored} withHeading={false} />
+      </BootShell>
+    );
+  }
 
   // Say only what was actually recorded. A device whose marker predates the count — or could not
   // be read at all — still gets the fact that a database was here, without inventing a figure.
@@ -386,7 +404,7 @@ export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onCon
          * data would be worse than useless, and the purge is the very thing that has already
          * happened.
          */}
-        <RescueActions restoreOnly />
+        <RescueActions restoreOnly onReloadRequired={setRestored} />
       </div>
 
       <Button variant="ghost" className="mt-4 w-full" onClick={onContinue}>
@@ -408,8 +426,15 @@ const ERROR_HINTS: Partial<Record<DbErrorCode, string>> = {
   WORKER_TIMEOUT: 'The database took too long to start. Reload the page to try again.',
 };
 
+/** The hints that are in the catalogue. The reset button is on this screen too, so none may say that no data is there. */
+const ERROR_HINT_KEYS: Partial<Record<DbErrorCode, MessageKey>> = {
+  DATABASE_UNREACHABLE: 'boot.error.databaseUnreachable',
+  MULTI_TAB_LOCKED: 'db.error.multiTab',
+};
+
 export function BootErrorScreen({ error }: { error: DbError }) {
   const t = useT();
+  const hintKey = ERROR_HINT_KEYS[error.code];
   // Both schema mismatches — data ahead of this build, or behind it — get the same
   // pre-1.0 explanation and the same backup-then-reset rescue.
   const isSchemaMismatch = error.code === 'SCHEMA_TOO_NEW' || error.code === 'SCHEMA_STALE';
@@ -424,9 +449,8 @@ export function BootErrorScreen({ error }: { error: DbError }) {
       icon={<CriticalIcon />}
       title="Couldn't start the database"
       subtitle={
-        // The reset button is on this screen too, so here the text must not say that there is no data.
-        error.code === 'DATABASE_UNREACHABLE'
-          ? t('boot.error.databaseUnreachable')
+        hintKey
+          ? t(hintKey)
           : (ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting itemGubbins.')
       }
     >

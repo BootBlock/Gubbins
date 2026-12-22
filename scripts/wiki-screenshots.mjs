@@ -30,7 +30,7 @@
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const BASE = process.env.WIKI_BASE ?? 'http://localhost:5173/itemGubbins/';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -202,6 +202,25 @@ async function waitUntilLoaded(locator) {
   );
 }
 
+const catalogue = JSON.parse(
+  await readFile(join(ROOT, 'src', 'features', 'i18n', 'catalogs', 'en.json'), 'utf8'),
+);
+
+/** What a dashboard widget says in place of its content when its query, or the widget itself, fails. */
+const WIDGET_FAILURES = ['dashboard.widget.error', 'dashboard.widget.crashed'].map((key) => {
+  // Without its text the check would find nothing, and so would pass on every image.
+  if (!catalogue[key]) throw new Error(`the English catalogue has no ${key}`);
+  return catalogue[key];
+});
+
+/** Fail when a widget inside `locator` shows that it failed, because the rest of the image looks sound. */
+async function refuseFailedWidgets(locator) {
+  for (const text of WIDGET_FAILURES) {
+    const count = await locator.getByText(text, { exact: true }).filter({ visible: true }).count();
+    if (count > 0) throw new Error(`${count} × "${text}"`);
+  }
+}
+
 /** The characters of `text` as a pattern that matches them and nothing else. */
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -248,6 +267,7 @@ async function shot(name, locator, opts = {}) {
     await page.waitForTimeout(opts.settle ?? 350);
     // Again, because a query can start during the pause.
     await waitUntilLoaded(subject);
+    await refuseFailedWidgets(subject);
     if (locator) await locator.screenshot({ path });
     else await page.screenshot({ path, clip: opts.clip });
     if (TEXT_OUT) await writeFile(join(TEXT_OUT, `${name}.txt`), await subject.innerText());
@@ -876,7 +896,8 @@ await attempt('tare-preset-picker.png', async () => {
   await dialog.getByTestId('create-item-tare-preset').click();
   const picker = page.getByRole('dialog', { name: 'Pick a container' });
   await picker.waitFor({ state: 'visible', timeout: 8000 });
-  // The containers are read from the database, so the first of them is there once the list is.
+  // The list is the built-in catalogue, which needs no query. The seed saves no container of its own,
+  // so the query for those has nothing to add, and the list is complete when its first entry is there.
   await shot('tare-preset-picker', picker, { settle: 500, expect: [picker.getByRole('listitem').first()] });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -948,7 +969,8 @@ try {
  * Choose how the inventory lists its items: More → View → `mode`.
  *
  * The row of the menu names the view in use, so the menu is opened again to prove that the choice
- * took effect: a list is drawn the same way while it waits for one.
+ * took effect: a list is drawn the same way while it waits for one. The menu gives the focus back to
+ * its button as it closes, so the button loses it here, or the image would show its focus ring.
  */
 async function chooseView(mode) {
   const more = page.getByRole('button', { name: 'More inventory actions' });
@@ -962,6 +984,7 @@ async function chooseView(mode) {
   await chosen.waitFor({ state: 'visible', timeout: 8000 });
   await page.keyboard.press('Escape');
   await chosen.waitFor({ state: 'hidden', timeout: 8000 });
+  await more.blur();
 }
 
 // The Table (spreadsheet), Gallery and Compact views (issue #444). The Table shot starts at the
@@ -1219,13 +1242,15 @@ await screenShot('bookings', 'bookings', { expect: ['No bookings yet'] });
 // Reports loads a panel only when it is on screen, and most of its panels are below the fold. The
 // figures are the seed's: stock worth £232.30 after the draw-down above, at 5 g of filament a day,
 // with 675 days of cover. Each panel is named by what it draws from its own query, because its
-// title is there before the query starts and stays there when the query fails.
+// title is there before the query starts and stays there when the query fails. The low-stock and
+// dead-stock cards show a dash when their query fails, so each must show a figure.
 await screenShot('reports', 'reports', {
   fullHeight: true,
   expect: (main) => [
     '£232.30',
     '5g/day',
     /^675 days$/,
+    ...['stat-low-stock', 'stat-dead-stock'].map((card) => main.getByTestId(card).filter({ hasText: /\d/ })),
     ...[
       'value-breakdown',
       'consumption-breakdown',
@@ -1334,10 +1359,8 @@ try {
   await addButton.waitFor({ state: 'visible', timeout: 12000 });
 
   // The dialog is always opened and always captured, so the form shot stays current — but it is
-  // only *submitted* when this profile hasn't got the webhook already. Unlike the seeding block
-  // above, this step sits among the captures, which a re-run against a persistent profile reaches
-  // directly; submitting unconditionally would stack up another row every run until the list
-  // outgrew the clip below.
+  // only *submitted* when this profile hasn't got the webhook already: submitting
+  // unconditionally would stack up another row on every re-run against a persistent profile.
   const alreadyAdded = await page
     .getByText(WEBHOOK_NAME, { exact: true })
     .first()

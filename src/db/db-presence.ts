@@ -46,6 +46,11 @@ export interface DbPresenceMarker {
   readonly lastKnownItems: number | null;
   /** A detected loss the user has not yet been shown, or `null`. See {@link DbLossRecord}. */
   readonly unacknowledgedLoss: DbLossRecord | null;
+  /**
+   * True from a loss until the user restores data, or removes unused photos. The photos of the lost database
+   * are still here then, and no row names them. A restore can need them, so the automatic sweep must wait.
+   */
+  readonly keepsPhotos: boolean;
 }
 
 /**
@@ -102,6 +107,7 @@ export function evaluateDbPresence(
       // the current one. `recordKnownItemCount` fills it in once this boot has counted.
       lastKnownItems: freshlyCreated ? null : (previous?.lastKnownItems ?? null),
       unacknowledgedLoss: verdict.kind === 'lost' ? verdict.loss : null,
+      keepsPhotos: verdict.kind === 'lost' || (previous?.keepsPhotos ?? false),
     },
   };
 }
@@ -166,8 +172,18 @@ export function clearDbPresence(): void {
   }
 }
 
-/** Record that the user has been shown the loss notice, so later boots stop raising it. */
+/**
+ * Record that a loss is over, because the user restored data or removed the photos that nothing uses. Later
+ * boots stop raising it, and photos are swept again.
+ */
 export function acknowledgeDbLoss(): void {
+  const marker = readDbPresence();
+  if (!marker?.unacknowledgedLoss && !marker?.keepsPhotos) return;
+  writeDbPresence({ ...marker, unacknowledgedLoss: null, keepsPhotos: false });
+}
+
+/** Record that the user goes on without a restore, so later boots stop raising the loss. One can follow. */
+export function dismissDbLoss(): void {
   const marker = readDbPresence();
   if (!marker?.unacknowledgedLoss) return;
   writeDbPresence({ ...marker, unacknowledgedLoss: null });
@@ -191,6 +207,7 @@ const UNREADABLE_MARKER: DbPresenceMarker = {
   lastSeenAt: null,
   lastKnownItems: null,
   unacknowledgedLoss: null,
+  keepsPhotos: false,
 };
 
 function readRaw(): string | null {
@@ -222,6 +239,7 @@ export function parseMarker(raw: string): DbPresenceMarker | null {
     lastSeenAt: finiteOrNull(record.lastSeenAt),
     lastKnownItems: finiteOrNull(record.lastKnownItems),
     unacknowledgedLoss: parseLoss(record.unacknowledgedLoss),
+    keepsPhotos: record.keepsPhotos === true,
   };
 }
 

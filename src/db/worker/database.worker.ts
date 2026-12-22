@@ -79,7 +79,7 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     return readDatabaseFile();
   }
   if (request.kind === 'checkLegacyAdoption') {
-    return checkLegacyAdoption(request.wasAdopted);
+    return checkLegacyAdoption(request.hadDatabase);
   }
   if (request.kind === 'findDatabaseBuild') {
     return buildOf(await locateDatabaseHere());

@@ -22,10 +22,11 @@
  *
  * The images are re-hydrated *after* the data has committed, so they can never fail the restore
  * (issue #639): whatever could not be written is counted into {@link RestoreOutcome.imagesMissed}
- * and reported as a partial success. Past the commit there is nothing to unwind — the backup's
- * data is already the data on this device, and saying otherwise sends the user looking for
- * records that are no longer anywhere else.
+ * and reported as a partial success. So is a setting that the browser refuses to store. Past the
+ * commit there is nothing to unwind — the backup's data is already the data on this device, and
+ * saying otherwise sends the user looking for records that are no longer anywhere else.
  */
+import { acknowledgeDbLoss } from '@/db/db-presence';
 import { getDatabaseDriver, listStoredPhotoPaths } from '@/db/client';
 import type { IDatabaseDriver } from '@/db/rpc/driver';
 import { assertPermissions } from '@/features/users/assert-permission';
@@ -40,7 +41,8 @@ import {
   SYNC_TABLES,
 } from '@/features/sync/snapshot';
 import { ITEM_HISTORY_TABLE, STOCK_DELTAS_TABLE } from '@/db/repositories';
-import { overwriteDatabaseFile, StaleJournalError } from '@/app/error/safe-mode-actions';
+import type { RestoreShortfall } from '@/app/error/restore-shortfall';
+import { overwriteDatabaseFile } from '@/app/error/safe-mode-actions';
 import { ensureStorageWritable } from '@/features/storage/write-gate';
 import { mergeSnapshot } from '@/features/sync/merge';
 import { imageFilenameOf } from '@/features/images/image-directories';
@@ -100,17 +102,16 @@ export function consumeRestoreNotice(): RestoreNotice | null {
   }
 }
 
-/** What the caller must do after a restore to surface the new state. */
-export interface RestoreOutcome {
+/**
+ * What the caller must do after a restore to surface the new state.
+ *
+ * The parts that are missing make it a **partial** success, never a failure (issue #639): the data itself has
+ * already committed, so the caller still reloads or refreshes, and says what is missing.
+ */
+export interface RestoreOutcome extends RestoreShortfall {
   /** True when the app must reload (worker disposed, or settings re-hydrate at boot). */
   readonly reloadRequired: boolean;
-  /**
-   * How many of the backup's full-resolution images could not be written back to this device
-   * (issue #639). Non-zero makes this a **partial** success, never a failure: the data itself
-   * has already committed, so the caller still reloads or invalidates — it just says so.
-   */
-  readonly imagesMissed: number;
-  /** A short human summary of what was restored. */
+  /** A short human summary of what was restored. It does not name the parts that are missing. */
   readonly message: string;
 }
 
@@ -146,38 +147,48 @@ export async function restoreBackup(
     snapshot: narrowSnapshotSettings(parsed.snapshot, settingGroups),
   };
 
-  let reloadRequired = false;
-  let imagesMissed: number;
-  let unfinished: StaleJournalError | undefined;
-  if (mode === 'replace') {
-    ({ reloadRequired, imagesMissed, unfinished } = await restoreReplace(narrowed));
-  } else {
-    imagesMissed = await restoreMerge(narrowed);
-  }
+  const { workerReleased, unfinished, images, imagesMissed } =
+    mode === 'replace' ? await restoreReplace(narrowed) : await restoreMerge(narrowed);
+  // The database names the photos again, so a loss before this one is over. The copy of a leftover database
+  // does not name them: it was never the one that was lost.
+  if (mode === 'replace' || !isLeftoverCopy(parsed)) acknowledgeDbLoss();
 
-  const settingsRestored = parsed.settings ? applySettings(parsed.settings, settingGroups) : 0;
-  if (settingsRestored > 0) reloadRequired = true; // stores only re-hydrate on boot
-  // All of the backup is here now, so what is left is for the user to read how to finish it. It outranks a
-  // shortfall of images, because it has the one instruction that has to be followed.
-  if (unfinished) throw unfinished;
+  const settings = restoreSettings(parsed, settingGroups);
 
   return {
-    reloadRequired,
+    // The stores only re-hydrate on boot. After a refusal some of the settings can be written.
+    reloadRequired: workerReleased || settings.written > 0 || settings.missed,
+    unfinished,
+    images,
     imagesMissed,
-    message: restoreSummary(parsed, mode, settingsRestored, imagesMissed),
+    settingsMissed: settings.missed,
+    message: restoreSummary(parsed, mode, images, settings.written),
   };
 }
 
+/** Write the settings beside data that has *already* committed. A browser that refuses them cannot undo it. */
+function restoreSettings(
+  parsed: ParsedBackup,
+  groups: SettingsGroupSelection,
+): { readonly written: number; readonly missed: boolean } {
+  try {
+    return { written: parsed.settings ? applySettings(parsed.settings, groups) : 0, missed: false };
+  } catch (error) {
+    console.warn('[itemgubbins] restore: the settings could not be written', error);
+    return { written: 0, missed: true };
+  }
+}
+
 /** Non-destructive UPSERT from the portable snapshot, then re-hydrate images. */
-async function restoreMerge(parsed: ParsedBackup): Promise<number> {
+async function restoreMerge(parsed: ParsedBackup): Promise<DataResult> {
   const driver = getDatabaseDriver();
-  if (parsed.manifest?.origin === 'leftover') return await restoreLeftover(driver, parsed);
+  if (isLeftoverCopy(parsed)) return await restoreLeftover(driver, parsed);
   await restoreSnapshot(driver, parsed.snapshot);
-  return await rehydrateImages(parsed);
+  return { workerReleased: false, unfinished: false, ...(await rehydrateImages(parsed.images)) };
 }
 
 /** Add what the copy of a leftover database has, and keep each record that is here in a later version. */
-async function restoreLeftover(driver: IDatabaseDriver, parsed: ParsedBackup): Promise<number> {
+async function restoreLeftover(driver: IDatabaseDriver, parsed: ParsedBackup): Promise<DataResult> {
   await ensureStorageWritable();
   await mergeSnapshot(driver, {
     mode: 'leftover',
@@ -190,15 +201,22 @@ async function restoreLeftover(driver: IDatabaseDriver, parsed: ParsedBackup): P
   });
   // A photo that was deleted here stays deleted, so its file must not come back without it.
   const named = new Set((await listStoredPhotoPaths()).map(imageFilenameOf));
-  return await rehydrateImages({ ...parsed, images: parsed.images.filter(({ name }) => named.has(name)) });
+  const images = parsed.images.filter(({ name }) => named.has(name));
+  return { workerReleased: false, unfinished: false, ...(await rehydrateImages(images)) };
 }
 
-/** What {@link restoreReplace} did: whether the worker went, and what the images cost. */
-interface ReplaceResult {
-  readonly reloadRequired: boolean;
+/** A copy of the database that an old copy of the app keeps beside this one, and no backup of this one. */
+const isLeftoverCopy = (parsed: ParsedBackup): boolean => parsed.manifest?.origin === 'leftover';
+
+/** What the data half of a restore did, before the settings. */
+interface DataResult {
+  /** The worker is gone, and only a reload brings it back. */
+  readonly workerReleased: boolean;
+  /** The database is stored, and the next start has to finish the work. */
+  readonly unfinished: boolean;
+  /** How many images there were to write, and how many of them could not be. */
+  readonly images: number;
   readonly imagesMissed: number;
-  /** The database is restored, and the next start has to finish the work. */
-  readonly unfinished?: StaleJournalError;
 }
 
 /**
@@ -210,16 +228,18 @@ interface ReplaceResult {
  * user their data is where they left it when it is not. The cause is logged for diagnostics,
  * because the number is all the sentence the user gets.
  */
-async function rehydrateImages(parsed: ParsedBackup): Promise<number> {
-  if (parsed.images.length === 0) return 0;
-  const report = await writeImageFiles(parsed.images);
+async function rehydrateImages(
+  images: ParsedBackup['images'],
+): Promise<Pick<DataResult, 'images' | 'imagesMissed'>> {
+  if (images.length === 0) return { images: 0, imagesMissed: 0 };
+  const report = await writeImageFiles(images);
   if (report.failed.length > 0) {
     console.warn(
-      `[itemgubbins] restore: ${report.failed.length} of ${parsed.images.length} images could not be written`,
+      `[itemgubbins] restore: ${report.failed.length} of ${images.length} images could not be written`,
       report.failure,
     );
   }
-  return report.failed.length;
+  return { images: images.length, imagesMissed: report.failed.length };
 }
 
 /**
@@ -228,7 +248,7 @@ async function rehydrateImages(parsed: ParsedBackup): Promise<number> {
  * Without it, wipe-and-clone the portable snapshot in one transaction through the live worker
  * (no reload needed). Returns whether the worker was disposed, and what the images cost.
  */
-async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
+async function restoreReplace(parsed: ParsedBackup): Promise<DataResult> {
   if (parsed.sqlite) {
     // Refuse an exact-copy restore from an incompatible schema *before* touching OPFS. itemGubbins
     // is pre-release and does not migrate across baseline changes, so such a database would be
@@ -252,17 +272,10 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
           'brings your records across without replacing the database file.',
       );
     }
-    // A `StaleJournalError` lands *after* the new bytes commit, so the images and the settings still
-    // belong beside them. The caller reports it once they are written (#203).
-    let staleJournal: StaleJournalError | undefined;
-    try {
-      await overwriteDatabaseFile(parsed.sqlite);
-    } catch (error) {
-      if (!(error instanceof StaleJournalError)) throw error;
-      staleJournal = error;
-    }
-    const imagesMissed = await rehydrateImages(parsed);
-    return { reloadRequired: true, imagesMissed, unfinished: staleJournal };
+    // A database that still has a step to finish is stored all the same, so the images and the settings
+    // belong beside it (#203).
+    const { unfinished } = await overwriteDatabaseFile(parsed.sqlite);
+    return { workerReleased: true, unfinished, ...(await rehydrateImages(parsed.images)) };
   }
 
   const driver = getDatabaseDriver();
@@ -280,29 +293,20 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
       withCaptureDisabled(withRecomputeDeferred(buildCloneStatements(parsed.snapshot, dictionary))),
     ),
   );
-  const imagesMissed = await rehydrateImages(parsed);
-  return { reloadRequired: false, imagesMissed };
+  return { workerReleased: false, unfinished: false, ...(await rehydrateImages(parsed.images)) };
 }
 
 /** A short human summary of what was restored, shown once after the reload. */
 function restoreSummary(
   parsed: ParsedBackup,
   mode: RestoreMode,
+  images: number,
   settingsRestored: number,
-  imagesMissed: number,
 ): string {
   const verb = mode === 'replace' ? 'Replaced from' : 'Merged in';
   const items = parsed.snapshot.tables.items?.length ?? 0;
   const parts = [`${items} ${plural(items, 'item')}`];
-  const images = parsed.images.length;
   if (images > 0) parts.push(`${images} ${plural(images, 'image')}`);
   if (settingsRestored > 0) parts.push('settings');
-  const summary = `${verb} backup — ${parts.join(', ')}.`;
-  if (imagesMissed === 0) return summary;
-  // Says what is missing and what is not, because the alternative reading — that the whole
-  // restore came apart — is the one the user will otherwise reach for (issue #639).
-  return (
-    `${summary} ${imagesMissed} ${plural(imagesMissed, 'image')} could not be saved to this device, ` +
-    'which may be out of storage — everything else was restored.'
-  );
+  return `${verb} backup — ${parts.join(', ')}.`;
 }

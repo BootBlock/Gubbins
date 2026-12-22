@@ -10,22 +10,7 @@ import { finishPlainRestore, locateDatabase, withRestoreLock, writePlainDatabase
 const database = (content: string) => new TextEncoder().encode(`SQLite format 3\0${content}`);
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
-/** Web Locks for one origin: each request waits for the one before it under the same name. */
-function simulatedLocks() {
-  const last = new Map<string, Promise<unknown>>();
-  return {
-    request<T>(name: string, work: () => Promise<T>): Promise<T> {
-      const result = (last.get(name) ?? Promise.resolve()).then(work);
-      last.set(
-        name,
-        result.catch(() => {}),
-      );
-      return result;
-    },
-  };
-}
-
-function stubOpfs(move: MoveSupport, extra: Record<string, unknown> = { locks: simulatedLocks() }) {
+function stubOpfs(move: MoveSupport, extra?: Record<string, unknown>) {
   const opfs = new SimulatedOpfs();
   opfs.move = move;
   opfs.write('itemgubbins.sqlite3', database('previous'));
@@ -66,13 +51,38 @@ describe('writePlainDatabaseFile', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const opfs = stubOpfs('every-form', { locks: { request: refused } });
     expect(await writePlainDatabaseFile(database('restored'))).toMatchObject({ staleSidecar: null });
-    expect(opfs.texts()).toEqual({ 'itemgubbins.sqlite3': text(database('restored')) });
+    expect(opfs.texts()).toEqual({
+      'itemgubbins.sqlite3': text(database('restored')),
+      'itemgubbins.sqlite3.lock': '',
+    });
 
     // A failure of the work itself is not a refused lock.
     stubOpfs('every-form');
     const work = vi.fn(() => Promise.reject(new Error('the work failed')));
     await expect(withRestoreLock(work)).rejects.toThrow('the work failed');
     expect(work).toHaveBeenCalledOnce();
+  });
+
+  it('waits, as a page, for a worker that has the lock file, where the browser gives no lock', async () => {
+    const opfs = stubOpfs('every-form', { locks: undefined });
+    const root = await navigator.storage.getDirectory();
+    const lock = await root.getFileHandle('itemgubbins.sqlite3.lock', { create: true });
+    const held = await lock.createSyncAccessHandle();
+    // A page has no sync access handles.
+    Object.defineProperty(Object.getPrototypeOf(lock), 'createSyncAccessHandle', { value: undefined });
+    try {
+      const before = opfs.texts();
+      const written = writePlainDatabaseFile(database('restored'));
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(opfs.texts()).toEqual(before);
+      held.close();
+      expect(await written).toMatchObject({ staleSidecar: null });
+      expect(opfs.texts()['itemgubbins.sqlite3']).toBe(text(database('restored')));
+      // It let go of the file, for the next one.
+      await expect(withRestoreLock(async () => 'done')).resolves.toBe('done');
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('is not a failure when the browser reports one after it stored the file', async () => {
@@ -101,10 +111,15 @@ describe('writePlainDatabaseFile', () => {
       opfs.write('itemgubbins.sqlite3.restored', database('restored'));
       const page = finish();
       for (let tick = 0; tick < offset; tick += 1) await Promise.resolve();
+      const read = async (found: Awaited<ReturnType<typeof locateDatabase>>) =>
+        (await found!.read()).file.text();
       const found = await locateDatabase();
-      expect(await found!.read().then(({ file }) => file.text()), `offset ${offset}`).toBe(
-        text(database('restored')),
-      );
+      // The file can go after it was found, too. Then it is an error, and not another database.
+      const content = await read(found).catch(async (error: DOMException) => {
+        expect(error.name).toBe('NotFoundError');
+        return read(await locateDatabase());
+      });
+      expect(content, `offset ${offset}`).toBe(text(database('restored')));
       await page;
     }
   });

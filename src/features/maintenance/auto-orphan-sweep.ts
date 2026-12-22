@@ -33,6 +33,7 @@ import {
   type MaintenancePorts,
   type OrphanSweepResult,
 } from './db-maintenance-actions';
+import { readDbPresence } from '@/db/db-presence';
 import { listImageFilenamesOlderThan } from '@/features/images/opfs-images';
 import { LAST_ORPHAN_SWEEP_KEY } from '@/lib/storage-keys';
 
@@ -126,7 +127,11 @@ function writeLastSweptAt(at: number): void {
  * non-blocking — callers fire-and-forget it. The ports reuse {@link browserMaintenancePorts} but
  * swap in the age-filtered file listing so an in-flight add is never swept.
  */
-export function runAutoOrphanSweepInBrowser(now: number = Date.now()): Promise<OrphanSweepResult | null> {
+export async function runAutoOrphanSweepInBrowser(
+  now: number = Date.now(),
+): Promise<OrphanSweepResult | null> {
+  // The database was lost, so it names no photo. The sweep would delete every one that a restore can need.
+  if (readDbPresence()?.keepsPhotos) return null;
   return runAutoOrphanSweep({
     now,
     readLastSweptAt,

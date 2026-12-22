@@ -6,6 +6,7 @@
  * and the database can never be left with different builds.
  */
 import { bootDatabase, checkLegacyAdoption, findDatabaseBuild, type DbBootResult } from '@/db/client';
+import type { StartPlan } from '@/db/db-storage';
 import { releaseFormerDbPresence } from '@/db/db-presence';
 import {
   adoptLegacyImages,
@@ -14,7 +15,7 @@ import {
   settleFormerPhotos,
 } from '@/features/images/adopt-legacy-images';
 import { isNoPhoto, type FormerPhotos } from '@/features/images/image-directories';
-import { completeStorageAdoption, wasFormerBuildAdopted } from '@/lib/former-name';
+import { completeStorageAdoption, hadOwnDatabase, recordOwnDatabase } from '@/lib/former-name';
 
 export interface AdoptedDatabase {
   readonly result: DbBootResult;
@@ -27,13 +28,16 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   let restoreFormerPresence = () => {};
   let restoreFormerSweep = () => {};
   let result: DbBootResult;
+  const hadDatabase = hadOwnDatabase();
   // Then the photos here belong to this build, whatever an old copy of the app has made for itself since.
-  const wasAdopted = wasFormerBuildAdopted();
+  let isPhotoOwner = hadDatabase;
+  let build: StartPlan;
   try {
     // Only a database that is about to move takes these with it. Whatever is found under the old name
     // later belongs to an old copy of the app.
-    const build = await checkLegacyAdoption(wasAdopted);
+    build = await checkLegacyAdoption(hadDatabase);
     if (build === 'former') {
+      isPhotoOwner = false;
       // The photos come first: once the database is this build's, an old copy of the app would see every
       // photo that it could still reach as an orphan.
       const unmoved = await adoptLegacyImages();
@@ -44,7 +48,7 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   } catch (error) {
     // The database stays with the old build, so all the rest goes back to it. That includes what an
     // earlier start moved, if that one was cut off and this one failed before it moved anything.
-    if (!wasAdopted && (await isStillFormer())) {
+    if (!isPhotoOwner && (await isStillFormer())) {
       restoreFormerPresence();
       restoreFormerSweep();
       await returnLegacyImages();
@@ -52,6 +56,7 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
     throw error;
   }
   completeStorageAdoption();
+  if (build === 'current') recordOwnDatabase();
   return { result, unmovedPhotos: await settleFormerPhotos() };
 }
 

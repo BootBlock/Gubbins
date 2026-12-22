@@ -20,6 +20,8 @@ export type DbErrorCode =
   | 'OPFS_UNAVAILABLE'
   // This device can store data, and something of the user's is stored, but it cannot be opened now.
   | 'DATABASE_UNREACHABLE'
+  // A restore was cut off so badly that neither the present nor the restored database is on the device.
+  | 'RESTORE_LOST'
   | 'NOT_CROSS_ORIGIN_ISOLATED'
   | 'MULTI_TAB_LOCKED'
   | 'SCHEMA_TOO_NEW'
@@ -122,6 +124,7 @@ const DB_ERROR_CODES: Readonly<Record<DbErrorCode, true>> = {
   FTS5_UNAVAILABLE: true,
   OPFS_UNAVAILABLE: true,
   DATABASE_UNREACHABLE: true,
+  RESTORE_LOST: true,
   NOT_CROSS_ORIGIN_ISOLATED: true,
   MULTI_TAB_LOCKED: true,
   SCHEMA_TOO_NEW: true,

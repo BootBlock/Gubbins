@@ -31,7 +31,7 @@ export const FORMER_KEY_PREFIX = 'gubbins:';
 export const FORMER_FS_HANDLE_DB = 'gubbins-fs';
 
 /**
- * Set once this build has opened its database, and the settings saved under the former name are its own. Also written out in
+ * Set once the settings saved under the former name are this build's own. Also written out in
  * `public/adopt-gubbins-storage.js`, which cannot import it. `adopt-gubbins-storage.test.ts` runs
  * that script against this constant, and fails if the two differ.
  */
@@ -59,15 +59,30 @@ export const FORMER_IMAGES_ADOPTED_KEY = 'itemgubbins:former-images-adopted';
  */
 export const FORMER_SWEEP_HELD = String(Number.MAX_SAFE_INTEGER);
 
+/** Set once a start has found a database of this build: see {@link hadOwnDatabase}. */
+export const OWN_DATABASE_KEY = 'itemgubbins:had-own-database';
+
 /**
- * True when this build has opened its own database on this device before. Then a database under the former
- * name is what an old copy of the app made since, and never the user's data on its way here.
+ * True when a start on this device has found a database of this build. Then a database under the former name is
+ * what an old copy of the app made since, and not the user's data on its way here.
  */
-export function wasFormerBuildAdopted(storage?: Storage): boolean {
+export function hadOwnDatabase(): boolean {
   try {
-    return (storage ?? localStorage).getItem(STORAGE_ADOPTED_KEY) !== null;
+    return localStorage.getItem(OWN_DATABASE_KEY) !== null;
   } catch {
     return false; // Site data is blocked, so nothing was ever recorded.
+  }
+}
+
+/**
+ * Record that a start **found** a database of this build. The start that made or adopted it must not do this:
+ * nothing orders the two on the device. A power cut could then keep the record and undo the new name.
+ */
+export function recordOwnDatabase(): void {
+  try {
+    localStorage.setItem(OWN_DATABASE_KEY, '1');
+  } catch {
+    // Site data is blocked or full. The next start tries again.
   }
 }
 

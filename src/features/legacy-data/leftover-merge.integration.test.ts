@@ -9,6 +9,7 @@ import { migrations } from '@/db/migrations';
 import { runMigrations } from '@/db/migrations/engine';
 import { UNASSIGNED_LOCATION_ID } from '@/db/repositories/constants';
 import { ItemRepository, LocationRepository } from '@/db/repositories';
+import { readDbPresence, writeDbPresence } from '@/db/db-presence';
 import { readBackupFile } from '@/features/backup/backup-format';
 import { restoreBackup } from '@/features/backup/restore-backup';
 import { buildLocalSnapshot, restoreSnapshot } from '@/features/sync/snapshot';
@@ -95,11 +96,17 @@ const PAST = 1_000_000;
 const LATER = 2_000_000;
 
 beforeEach(async () => {
+  const stored = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => void stored.set(key, value),
+  });
   writeImageFiles.mockClear();
   [here, old] = await Promise.all([newDatabase(), newDatabase()]);
   db.driver = here;
 });
 afterEach(async () => {
+  vi.unstubAllGlobals();
   await Promise.all([here.close(), old.close()]);
 });
 
@@ -244,7 +251,20 @@ it('changes nothing the second time', async () => {
   expect(await buildLocalSnapshot(here, 0)).toEqual(once);
 });
 
-it('writes only the photos that a record here names', async () => {
-  await mergeOld();
+it('writes only the photos that a record here names, and reports only those', async () => {
+  expect(await mergeOld()).toMatchObject({ images: 1, imagesMissed: 0 });
   expect(writeImageFiles).toHaveBeenCalledWith([named('kept.webp')]);
+});
+
+it('leaves a loss of the database here open, because the photos of that one can still be needed', async () => {
+  const marker = {
+    version: 1,
+    lastSeenAt: 1,
+    lastKnownItems: 1,
+    unacknowledgedLoss: null,
+    keepsPhotos: true,
+  } as const;
+  writeDbPresence(marker);
+  await mergeOld();
+  expect(readDbPresence()).toEqual(marker);
 });

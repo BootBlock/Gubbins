@@ -12,7 +12,7 @@ import {
 } from './auto-archive';
 
 const prepareDestructiveRestore = vi.hoisted(() => vi.fn());
-const overwriteDatabaseFile = vi.hoisted(() => vi.fn());
+const overwriteDatabaseFile = vi.hoisted(() => vi.fn(async () => ({ unfinished: false })));
 const writeImageFiles = vi.hoisted(() => vi.fn());
 
 /**
@@ -25,7 +25,6 @@ vi.mock('@/app/error/safe-mode-actions', async () => {
     isSqliteFile,
     prepareDestructiveRestore,
     overwriteDatabaseFile,
-    StaleJournalError: class StaleJournalError extends Error {},
     IncompatibleDatabaseError: class IncompatibleDatabaseError extends Error {
       constructor() {
         super('That database was made by a different version of itemGubbins.');
@@ -36,7 +35,7 @@ vi.mock('@/app/error/safe-mode-actions', async () => {
 });
 vi.mock('@/features/images/opfs-images', () => ({ writeImageFiles }));
 
-import { IncompatibleDatabaseError, StaleJournalError } from '@/app/error/safe-mode-actions';
+import { IncompatibleDatabaseError } from '@/app/error/safe-mode-actions';
 import { InvalidArchiveError, parseArchive, readArchive, restoreArchive } from './restore-archive';
 import type { SafeSave } from '@/lib/save-file';
 
@@ -266,7 +265,7 @@ describe('restoreArchive — images that will not write (issue #639)', () => {
       save: SAVE,
     });
 
-    expect(outcome).toEqual({ images: 2, imagesMissed: 0 });
+    expect(outcome).toEqual({ unfinished: false, images: 2, imagesMissed: 0, settingsMissed: false });
     expect(location.reload).toHaveBeenCalledOnce();
   });
 
@@ -280,7 +279,7 @@ describe('restoreArchive — images that will not write (issue #639)', () => {
       save: SAVE,
     });
 
-    expect(outcome).toEqual({ images: 2, imagesMissed: 1 });
+    expect(outcome).toEqual({ unfinished: false, images: 2, imagesMissed: 1, settingsMissed: false });
     // The database is already replaced and the worker released; reloading before the user has
     // read what is missing would bury the only news this restore has to give.
     expect(location.reload).not.toHaveBeenCalled();
@@ -291,12 +290,14 @@ describe('restoreArchive — images that will not write (issue #639)', () => {
     // by the shortfall alone and this would pass however the two were ordered. Every image
     // landing leaves the stale journal as the only thing that can stop it — which is the
     // ordering #203 depends on, since reloading beside a hot journal rolls the restore back.
-    overwriteDatabaseFile.mockRejectedValueOnce(new StaleJournalError('itemgubbins.sqlite3-wal'));
+    overwriteDatabaseFile.mockResolvedValueOnce({ unfinished: true });
     writeImageFiles.mockResolvedValue({ failed: [] });
 
-    await expect(
-      restoreArchive(archiveFile({ [ARCHIVE_DB_ENTRY]: fakeSqlite(), ...IMAGES }), { save: SAVE }),
-    ).rejects.toBeInstanceOf(StaleJournalError);
+    const outcome = await restoreArchive(archiveFile({ [ARCHIVE_DB_ENTRY]: fakeSqlite(), ...IMAGES }), {
+      save: SAVE,
+    });
+
+    expect(outcome).toMatchObject({ unfinished: true, imagesMissed: 0 });
 
     expect(writeImageFiles).toHaveBeenCalledOnce();
     expect(location.reload).not.toHaveBeenCalled();

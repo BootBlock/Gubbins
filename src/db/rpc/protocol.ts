@@ -101,7 +101,7 @@ export type DbRequest =
    */
   | { readonly kind: 'readDatabaseFile' }
   /** Make sure that a database from before the rename can be adopted, before anything else moves. */
-  | { readonly kind: 'checkLegacyAdoption'; readonly wasAdopted: boolean }
+  | { readonly kind: 'checkLegacyAdoption'; readonly hadDatabase: boolean }
   /** Which build has the database: see `locateDatabase`. */
   | { readonly kind: 'findDatabaseBuild' }
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }

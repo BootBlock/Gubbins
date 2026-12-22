@@ -14,7 +14,6 @@ import { getRescueDatabaseDriver, disposeDatabase } from '@/db/client';
 // From the leaf storage module, never `db/worker/sqlite-bootstrap` — that would pull the
 // whole SQLite WASM glue into this chunk for the sake of a path (issue #165).
 import {
-  DB_BASENAME,
   deletePlainDatabaseFiles,
   deleteSahPoolStore,
   detectDbStorageLayout,
@@ -27,6 +26,7 @@ import { acknowledgeDbLoss, clearDbPresence } from '@/db/db-presence';
 import { inspectRestoreCandidate } from '@/db/restore-candidate';
 import type { StoredDatabase } from '@/db/rpc/protocol';
 import { isSameDatabase, isSqliteFile } from '@/db/sqlite-header';
+import { mustBeRead, NOTHING_MISSED, type RestoreShortfall } from './restore-shortfall';
 import { removeImagesDirectory } from '@/features/images/opfs-images';
 import { reportStorageFailure } from '@/features/storage/exhaustion';
 
@@ -95,16 +95,24 @@ export { isSqliteFile } from '@/db/sqlite-header';
  * raised on every boot until the user answers it, and restoring *is* the answer — without this,
  * the reload into freshly-restored data would open on a screen announcing that the data is gone.
  * Only once the bytes have committed: a restore that failed leaves the loss genuinely unresolved,
- * and one that landed beside a stale journal ({@link StaleJournalError}) still landed.
+ * and one whose last step did not finish still landed.
+ *
+ * `unfinished` is true when the new bytes committed but the work after that did not finish: mostly one of
+ * the old session's files that could not be removed (issue #203). The next start finishes it before it opens
+ * the database. So the caller finishes the rest of its own work, and then tells the user to reload.
  */
-export async function overwriteDatabaseFile(bytes: Uint8Array): Promise<void> {
+export async function overwriteDatabaseFile(bytes: Uint8Array): Promise<{ readonly unfinished: boolean }> {
   try {
-    await replaceStoredDatabase(bytes);
+    const { staleSidecar, cause } = await replaceStoredDatabase(bytes);
+    acknowledgeDbLoss();
+    if (staleSidecar) console.warn(`[itemgubbins] the restore stopped at ${staleSidecar}`, cause);
+    return { unfinished: staleSidecar !== null };
   } catch (error) {
-    if (error instanceof StaleJournalError || !(await isStoredDatabase(bytes))) throw error;
+    if (!(await isStoredDatabase(bytes))) throw error;
     // The worker can stop after the bytes are stored and before it answers. The restore landed all the same.
     acknowledgeDbLoss();
-    throw new StaleJournalError(DB_BASENAME, error);
+    console.warn('[itemgubbins] the restore is stored, but it did not finish', error);
+    return { unfinished: true };
   }
 }
 
@@ -122,10 +130,12 @@ async function isStoredDatabase(bytes: Uint8Array): Promise<boolean> {
   }
 }
 
-async function replaceStoredDatabase(bytes: Uint8Array): Promise<void> {
+async function replaceStoredDatabase(
+  bytes: Uint8Array,
+): Promise<{ readonly staleSidecar: string | null; readonly cause?: unknown }> {
   if ((await detectDbStorageLayout()) === 'opfs') {
     await disposeDatabase();
-    const { staleSidecar, cause } = await writePlainDatabaseFile(bytes).catch((error: unknown) => {
+    return await writePlainDatabaseFile(bytes).catch((error: unknown) => {
       // The one raw OPFS write the database worker never sees, and it backs the ordinary backup
       // restore as well as the crash screen. Replacing the whole database is the heaviest thing
       // the app writes, so running out of room here is exactly what the storage tier needs to
@@ -134,42 +144,10 @@ async function replaceStoredDatabase(bytes: Uint8Array): Promise<void> {
       reportStorageFailure(error);
       throw error;
     });
-    acknowledgeDbLoss();
-    if (staleSidecar) throw new StaleJournalError(staleSidecar, cause);
-    return;
   }
 
   // The worker goes even after a failure. The next one finds out again what is on the device.
-  const { staleSidecar } = await (
-    await getRescueDatabaseDriver()
-  )
-    .writeDatabaseFile(bytes)
-    .finally(disposeDatabase);
-  acknowledgeDbLoss();
-  if (staleSidecar) throw new StaleJournalError(staleSidecar, undefined);
-}
-
-/**
- * Thrown when the new database bytes committed, but the work after that did not finish: mostly one of the
- * old session's files that could not be removed (issue #203).
- *
- * Distinct from every other restore failure because it is the one that happens *after* the
- * overwrite: the restore did land, so a caller must finish the rest of its work rather than
- * unwind. The next start finishes it before it opens the database, so the user has to read what to do.
- */
-export class StaleJournalError extends Error {
-  /** The file that the restore stopped at, e.g. `itemgubbins.sqlite3-wal`. */
-  readonly sidecar: string;
-
-  constructor(sidecar: string, cause: unknown) {
-    super(
-      'Your data was restored, but the last step did not finish. ' +
-        'Close all other itemGubbins tabs. Then reload this page to finish the restore.',
-      { cause },
-    );
-    this.name = 'StaleJournalError';
-    this.sidecar = sidecar;
-  }
+  return await (await getRescueDatabaseDriver()).writeDatabaseFile(bytes).finally(disposeDatabase);
 }
 
 /**
@@ -314,8 +292,10 @@ export async function prepareDestructiveRestore(sqlite: Uint8Array, options: Res
  * pre-flight checks, `IncompatibleDatabaseError` for one built by another schema baseline, or
  * `RestorePointNotSavedError` when the restore point did not reach the user — in every failure
  * case, before anything is overwritten.
+ *
+ * **Reloads itself only when nothing is left to say.** Otherwise the caller tells the user to reload.
  */
-export async function restoreRawSqlite(file: File, options: RestoreOptions): Promise<void> {
+export async function restoreRawSqlite(file: File, options: RestoreOptions): Promise<RestoreShortfall> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!isSqliteFile(bytes)) {
     throw new InvalidRawSqliteError('That file is not a SQLite database (bad header).');
@@ -323,9 +303,9 @@ export async function restoreRawSqlite(file: File, options: RestoreOptions): Pro
 
   await prepareDestructiveRestore(bytes, options);
 
-  await overwriteDatabaseFile(bytes);
-
-  location.reload();
+  const outcome = { ...NOTHING_MISSED, ...(await overwriteDatabaseFile(bytes)) };
+  if (!mustBeRead(outcome)) location.reload();
+  return outcome;
 }
 
 /** Thrown when {@link restoreRawSqlite} is handed a non-SQLite file. */

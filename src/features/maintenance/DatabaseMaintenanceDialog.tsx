@@ -14,6 +14,7 @@
  * size, the storage estimate is refreshed and image-count queries invalidated so the rest
  * of the app reflects the reclaimed space.
  */
+import { acknowledgeDbLoss } from '@/db/db-presence';
 import { type ReactNode, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Modal, Spinner, useToast } from '@/components/foundry';
@@ -319,6 +320,8 @@ export function DatabaseMaintenanceDialog({ open, onClose }: DatabaseMaintenance
         });
         return;
       }
+      // The user asked for it, so photos of a lost database are not kept any longer.
+      acknowledgeDbLoss();
       void useStorageStore.getState().refresh();
       await queryClient.invalidateQueries();
       setSweepResult({

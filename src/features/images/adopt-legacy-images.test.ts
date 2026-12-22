@@ -68,6 +68,9 @@ describe('adoptLegacyImages', () => {
 
       expect(opfs.texts()).toEqual({ 'itemgubbins-images/a.webp': 'A', 'itemgubbins-images/b.webp': 'B' });
       // An old copy of the app sweeps this directory, so nothing of ours may stay in it.
+      // On a full device it could not be made again, and the database has not moved yet.
+      expect(opfs.has('images')).toBe(true);
+      await settleFormerPhotos();
       expect(opfs.has('images')).toBe(false);
       expect(await (await readImageBlob('images/a.webp'))?.text()).toBe('A');
     },

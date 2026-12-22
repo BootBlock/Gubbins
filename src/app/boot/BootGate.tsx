@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { assertExhaustive } from '@/lib/exhaustive';
 import { useDatabaseBoot } from './useDatabaseBoot';
 import { BootResultProvider } from './boot-context';
-import { acknowledgeDbLoss } from '@/db/db-presence';
+import { dismissDbLoss } from '@/db/db-presence';
 import {
   StartingScreen,
   UnsupportedScreen,
@@ -43,7 +43,7 @@ export function BootGate({ children }: { children: ReactNode }) {
           onContinue={() => {
             // Persist the acknowledgement first — the point of recording it is that the notice
             // survives a tab closed on it, so it must not depend on this render happening.
-            acknowledgeDbLoss();
+            dismissDbLoss();
             setLossAcknowledged(true);
           }}
         />

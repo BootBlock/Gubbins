@@ -48,15 +48,19 @@ import {
   type StartPlan,
 } from '../db-storage';
 import { applyJournal, openMemoryDatabase, withMemoryDatabase } from './memory-database';
+import { namesPhotoOfThisBuild } from './former-photos';
 import { installSahPool, openSahPoolDatabase, releaseSahPool } from './sah-pool';
 import {
   PoolUnreadableError,
   addPoolFile,
   clearDuplicateSlots,
+  clearPoolMarks,
   deletePoolFile,
   ensurePoolSlots,
   hasPoolSlots,
+  markPoolFile,
   nameLostDatabase,
+  nameMarkedFile,
   readPoolFiles,
   removePoolFile,
   renamePoolFile,
@@ -99,8 +103,10 @@ let poolHadDatabase = false;
  * Also the only way to reach the database *file* under that VFS: the pool stores its files
  * under opaque names it maps internally, so this handle — not an OPFS directory listing — is
  * what reads, replaces or clears them (see db-file-store.ts).
+ *
+ * `hadDatabase` says that this build had a database here: see {@link returnLostDatabase}.
  */
-export function loadSahPool(): Promise<SAHPoolUtil> {
+export function loadSahPool(hadDatabase = false): Promise<SAHPoolUtil> {
   poolPromise ??= loadSqlite3().then(async (sqlite3) => {
     if (typeof sqlite3.installOpfsSAHPoolVfs !== 'function') {
       throw new DbError(
@@ -108,7 +114,7 @@ export function loadSahPool(): Promise<SAHPoolUtil> {
         'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so itemGubbins has nowhere to store your data.',
       );
     }
-    await preparePool();
+    await preparePool(hadDatabase);
     return installSahPool(sqlite3, SAHPOOL_DIRECTORY);
   });
   // A failure is not kept: what stopped it is usually another tab that is about to let go.
@@ -148,9 +154,9 @@ type KnownLocation = DatabaseLocation & { readonly build: DatabaseBuild };
  * As {@link locateDatabaseHere}, but it opens the pool when only that can say whose the database is. It
  * throws when the pool does not open: another page has it, or let go of it only a moment ago.
  */
-async function locateDatabaseForCertain(): Promise<KnownLocation | null> {
+async function locateDatabaseForCertain(hadDatabase = false): Promise<KnownLocation | null> {
   const found = await locateDatabaseHere();
-  return isKnown(found) ? found : (await locateInOpenPool(found)).found;
+  return isKnown(found) ? found : (await locateInOpenPool(found, hadDatabase)).found;
 }
 
 const isKnown = (found: DatabaseLocation | null): found is KnownLocation | null => found?.build !== 'unknown';
@@ -161,18 +167,20 @@ const isKnown = (found: DatabaseLocation | null): found is KnownLocation | null 
  */
 async function locateInOpenPool(
   first: DatabaseLocation | null,
+  hadDatabase: boolean,
 ): Promise<{ readonly pool: SAHPoolUtil; readonly found: KnownLocation | null }> {
-  const pool = await loadSahPool();
+  const pool = await loadSahPool(hadDatabase);
   const found = await locateDatabaseHere();
   // The names are known now that it is open. One file that cannot be read must not stop SQLite from trying.
   if (!isKnown(found)) {
     if (!(await holdsDatabase(pool))) throw unreadableDatabase();
     return { pool, found: { ...found, build: 'current' } };
   }
-  // What could not be read at first was empty, if none of its files had data when this worker opened it.
+  // What could not be read at first was empty, if none of its files had data when this worker opened it. Else
+  // it was the database of this build, and any other answer is one that would take its place.
   const isSame = isKnown(first)
     ? !first || (found?.build === first.build && found.store === first.store)
-    : found !== null || !poolHadDatabase;
+    : found?.build === 'current' || !poolHadDatabase;
   if (!isSame) throw unreadableDatabase();
   return { pool, found };
 }
@@ -194,10 +202,17 @@ const unreadableDatabase = () =>
   );
 
 /** What to report when a database does not open. That it is there is what the user has to know first. */
-function openingError(error: unknown, found: DatabaseLocation | null): DbError {
-  const isThere = found !== null || error instanceof PoolUnreadableError;
+async function openingError(error: unknown, found: DatabaseLocation | null): Promise<DbError> {
+  const isThere = found !== null || error instanceof PoolUnreadableError || (await isAnythingStored());
   return DbError.fromUnknown(error, isThere ? 'DATABASE_UNREACHABLE' : 'OPFS_UNAVAILABLE');
 }
+
+/** True when any database is here now, although the start did not find it, or had to leave it alone. */
+const isAnythingStored = (): Promise<boolean> =>
+  locateDatabaseHere().then(
+    (found) => found !== null,
+    (error) => error instanceof PoolUnreadableError,
+  );
 
 /**
  * The database's bytes, with its journal applied where it has one that still can be.
@@ -345,9 +360,10 @@ async function releaseHeldPool(): Promise<void> {
  * Put the files of the pool in order while nothing holds them, which the library cannot do once it has them
  * open: it would open the database that is to be replaced, or the older of two that have one name.
  */
-async function preparePool(): Promise<void> {
+async function preparePool(hadDatabase: boolean): Promise<void> {
+  // First, for the same reason as in `restoreIntoPool`.
   await clearDuplicateSlots(SAHPOOL_DIRECTORY);
-  await finishPoolRestore();
+  await finishPoolRestore(hadDatabase);
   const files = await readPoolFiles(SAHPOOL_DIRECTORY);
   poolHadDatabase = [DB_FILENAME, RESTORED_FILENAME].some((name) => (files?.get(name)?.size ?? 0) > 0);
   try {
@@ -362,14 +378,17 @@ async function preparePool(): Promise<void> {
  * Replace the database in the pool with `bytes`, so that a stop or a failure at any step leaves one of the
  * two whole. It needs room for the new one once, beside the present one.
  *
- * It throws when the present database stays. Once the new one has its name the restore is certain, and a
- * later failure is returned: the next start finishes it.
+ * It throws when the present database stays, and also in the one case that is worse: when the device then
+ * loses both. Once the new one has its name the restore is certain, and a later failure is returned: the next
+ * start finishes it.
  */
 export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unfinished: unknown } | null> {
   assertDatabaseBytes(bytes);
   // Only the library makes a new pool.
   if (!(await hasPoolSlots(SAHPOOL_DIRECTORY))) await loadSahPool();
   await releaseHeldPool();
+  // Before anything is removed by its name, or a stop in between would leave the older of two that have it.
+  await clearDuplicateSlots(SAHPOOL_DIRECTORY);
   // One that waits already is the user's database, and this gives it the name of the present one.
   await finishPoolRestore();
 
@@ -377,19 +396,33 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   const stored = bytes.slice();
   stored.fill(1, 18, 20);
   try {
+    // First, because nothing is changed yet if the device refuses it.
+    await markPoolFile(SAHPOOL_DIRECTORY, DB_FILENAME, stored);
     await addPoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, stored);
   } catch (error) {
     // It can have its name although the device then failed. The next start opens it in that case.
-    const files = await readPoolFiles(SAHPOOL_DIRECTORY).catch(() => null);
-    if (await isDatabaseFile(files?.get(RESTORED_FILENAME))) return { unfinished: error };
+    if (await isNextDatabase(stored).catch(() => false)) return { unfinished: error };
     throw error;
   }
   try {
     await finishPoolRestore();
     return null;
   } catch (error) {
-    return { unfinished: error };
+    // It had its name and its mark. Only an answer from the device can say that both are gone.
+    if (await isNextDatabase(stored).catch(() => true)) return { unfinished: error };
+    throw new DbError(
+      'RESTORE_LOST',
+      'The device lost the restored database while it was stored. Keep your backup file, and restore it again.',
+      { cause: error },
+    );
   }
+}
+
+/** True when the next start opens exactly this database from the pool. */
+async function isNextDatabase(bytes: Uint8Array): Promise<boolean> {
+  const files = await readPoolFiles(SAHPOOL_DIRECTORY);
+  const next = files?.get(RESTORED_FILENAME) ?? files?.get(DB_FILENAME);
+  return !!next && isSameDatabase(await bytesOf(next), bytes);
 }
 
 /**
@@ -405,24 +438,35 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
  *  3. The restored one goes. A stop before then starts again at step 1, before anybody used the copy.
  *
  * A device can have no room for the copy, and that must not stop the start. Then the restored file itself
- * gets the final name. If that is cut off, the only database has no name, and the next start gives it back.
+ * gets the final name. If that is cut off, the only database has no name. Its mark, which was stored before
+ * all of this and goes last, says which file it is, and the next start gives the name back.
  */
-async function finishPoolRestore(): Promise<void> {
+async function finishPoolRestore(hadDatabase = false): Promise<void> {
   const pool = SAHPOOL_DIRECTORY;
   const files = await readPoolFiles(pool);
   if (!files) return;
   const restored = files.get(RESTORED_FILENAME);
-  if (!restored) {
-    if (!files.has(DB_FILENAME)) await returnLostDatabase();
-    return;
+  if (restored && (await isDatabaseFile(restored))) {
+    await putRestoredInPlace(restored);
+  } else {
+    if (restored) {
+      console.warn('[itemgubbins] discarded a restored file that is not a database');
+      // It is never used, so it does no harm if it stays.
+      await removePoolFile(pool, RESTORED_FILENAME).catch(() => {});
+    }
+    if (!(await nameMarkedFile(pool, DB_FILENAME)) && !files.has(DB_FILENAME)) {
+      await returnLostDatabase(hadDatabase);
+    }
   }
-  if (!(await isDatabaseFile(restored))) {
-    console.warn('[itemgubbins] discarded a restored file that is not a database');
-    // It is never used, so it does no harm if it stays.
-    await removePoolFile(pool, RESTORED_FILENAME).catch(() => {});
-    return;
-  }
+  await clearPoolMarks(pool, DB_FILENAME).catch((error: unknown) => {
+    // The database has its name, and then a mark means nothing.
+    console.warn('[itemgubbins] the mark of a restored database could not be removed', error);
+  });
+}
 
+/** The three steps of {@link finishPoolRestore}. */
+async function putRestoredInPlace(restored: Blob): Promise<void> {
+  const pool = SAHPOOL_DIRECTORY;
   // Nothing of the database that was here may be applied to the new one.
   for (const suffix of [...DB_SIDECAR_SUFFIXES, '']) await removePoolFile(pool, `${DB_FILENAME}${suffix}`);
   try {
@@ -438,10 +482,11 @@ async function finishPoolRestore(): Promise<void> {
 
 /**
  * Find the database that lost its name when it was given its final one. While a former database is there, a
- * file without a name is a copy of it that was cut off, and the adoption makes a new one.
+ * file without a name is a copy of it that was cut off, and the adoption makes a new one. But when this build
+ * had a database, the former one was made since by an old copy of the app, and the file without a name is ours.
  */
-async function returnLostDatabase(): Promise<void> {
-  if (await locateFormerDatabase()) return;
+async function returnLostDatabase(hadDatabase: boolean): Promise<void> {
+  if (!hadDatabase && (await locateFormerDatabase())) return;
   if (await nameLostDatabase(SAHPOOL_DIRECTORY, DB_FILENAME)) {
     console.warn('[itemgubbins] the database had lost its name, and has it again');
   }
@@ -457,14 +502,15 @@ function removeStoredDatabase(pool: SAHPoolUtil): void {
  * The photos move before the database does (see `useDatabaseBoot`). This runs before either, so that a
  * database which stays with the old build keeps its photos there. Throws what the adoption would, and
  * otherwise says which build has the database, or that this build has lost its own: see {@link StartPlan}.
+ * `hadDatabase` says that an earlier start found a database of this build.
  */
-export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
+export async function checkLegacyAdoption(hadDatabase: boolean): Promise<StartPlan> {
   const sqlite3 = await loadSqlite3();
   let found: KnownLocation | null = null;
   try {
-    found = await locateDatabaseForCertain();
+    found = await locateDatabaseForCertain(hadDatabase);
     if (found?.build !== 'former') return found?.build ?? null;
-    if (wasAdopted) return 'lost';
+    if (hadDatabase && !(await isOwnFormerDatabase(sqlite3, found))) return 'lost';
     if (found.store === 'opfs') {
       requirePrimaryVfs(sqlite3);
       await checkLegacyDatabaseFile(found);
@@ -472,13 +518,23 @@ export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPla
     }
     const bytes = await readFormerDatabase(sqlite3, found);
     // It needs somewhere to go.
-    await loadSahPool();
+    await loadSahPool(hadDatabase);
     withMemoryDatabase(sqlite3, { bytes, readOnly: true }, (db) =>
       db.selectValue('SELECT count(*) FROM sqlite_schema;'),
     );
     return 'former';
   } catch (error) {
-    throw openingError(error, found);
+    throw await openingError(error, found);
+  }
+}
+
+/** When that cannot be said, it is not: the start then leaves it as it is, and the user reads of the loss. */
+async function isOwnFormerDatabase(sqlite3: Sqlite3Static, found: DatabaseLocation): Promise<boolean> {
+  try {
+    return await namesPhotoOfThisBuild(sqlite3, await readFormerDatabase(sqlite3, found));
+  } catch (error) {
+    console.warn('[itemgubbins] could not read whose photos the former database has', error);
+    return false;
   }
 }
 
@@ -563,7 +619,7 @@ export async function openFormerCopy(): Promise<BootstrapResult | null> {
       filename: DB_FILENAME,
     };
   } catch (error) {
-    throw openingError(error, found);
+    throw await openingError(error, found);
   }
 }
 
@@ -607,7 +663,7 @@ async function openPlainDatabase(
     // Both flags open it for reading and writing. Only 'c' creates one that does not exist.
     return new sqlite3.oo1.OpfsDb(DB_FILENAME, found ? 'w' : 'c');
   } catch (err) {
-    throw openingError(err, found);
+    throw await openingError(err, found);
   }
 }
 
@@ -648,10 +704,8 @@ async function openOnSahPool(
   expected: StartPlan | undefined,
 ): Promise<{ db: OpfsDatabase; vfs: string }> {
   try {
-    // The file without a name can be the lost one. `finishPoolRestore` takes it for a copy of the former one.
-    if (expected === 'lost' && !poolPromise) await nameLostDatabase(SAHPOOL_DIRECTORY, DB_FILENAME);
     // Again, because this build's pool can be read for certain only once it is open.
-    const { pool, found: opened } = await locateInOpenPool(first);
+    const { pool, found: opened } = await locateInOpenPool(first, expected === 'lost');
     const found = withoutOthers(opened, expected);
     // The pool could not be read at first, and is empty. The database is the plain file, which stays one.
     if (found?.store === 'opfs') return await openFoundPlain(sqlite3, expected);
@@ -659,7 +713,7 @@ async function openOnSahPool(
     if (expected !== 'lost') await adoptLegacyPool(sqlite3, pool, found);
     return { db: openSahPoolDatabase(sqlite3, pool, DB_FILENAME), vfs: pool.vfsName };
   } catch (err) {
-    throw openingError(err, first);
+    throw await openingError(err, first);
   }
 }
 

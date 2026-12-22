@@ -46,6 +46,7 @@ describe('describeDbError', () => {
     ['MULTI_TAB_LOCKED', 'db.error.multiTab'],
     ['OPFS_UNAVAILABLE', 'db.error.opfsUnavailable'],
     ['DATABASE_UNREACHABLE', 'db.error.databaseUnreachable'],
+    ['RESTORE_LOST', 'db.error.restoreLost'],
     ['NOT_CROSS_ORIGIN_ISOLATED', 'db.error.notIsolated'],
     ['SCHEMA_TOO_NEW', 'db.error.schemaTooNew'],
     ['SCHEMA_STALE', 'db.error.schemaStale'],

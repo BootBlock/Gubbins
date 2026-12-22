@@ -192,6 +192,10 @@ function readSql(
     return { chunks, spans, opaque: null };
   }
 
+  // A statement that several modules share is a constant, which can be read as a fragment is.
+  const span = readSpan(argument, checker);
+  if (span.kind !== 'runtime') return { chunks: ['', ''], spans: [span], opaque: null };
+
   return { chunks: [], spans: [], opaque: ts.SyntaxKind[argument.kind] };
 }
 

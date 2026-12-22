@@ -3,7 +3,8 @@
  *
  * The rules that decide whether data survives are kept: a sync access handle is exclusive, a file
  * that it or an open `createWritable` stream holds cannot be moved, replaced or removed, a stream
- * commits only when it is closed, and a missing entry is a `NotFoundError`. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
+ * commits only when it is closed, a missing entry is a `NotFoundError`, and so is a `File` of an entry that
+ * went since. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
  * because it copies the bytes as they are and holds none of the handles.
  */
 import { vi } from 'vitest';
@@ -11,6 +12,8 @@ import { vi } from 'vitest';
 interface FileNode {
   readonly kind: 'file';
   bytes: Uint8Array<ArrayBuffer>;
+  /** What the device has for certain, while a sync access handle wrote something that it did not flush. */
+  flushed: Uint8Array<ArrayBuffer> | null;
   /** A sync access handle has it open, which excludes every other use. */
   locked: boolean;
   /** How many `createWritable` streams are open on it. They exclude everything except each other. */
@@ -35,6 +38,7 @@ let lastWrite = 0;
 const newFile = (bytes: Uint8Array<ArrayBuffer> = new Uint8Array()): FileNode => ({
   kind: 'file',
   bytes,
+  flushed: null,
   locked: false,
   streams: 0,
   modified: (lastWrite += 1),
@@ -44,6 +48,21 @@ const notFound = (name: string) => new DOMException(`No entry "${name}".`, 'NotF
 const isInUse = (file: FileNode) => file.locked || file.streams > 0;
 const locked = (name: string) => new DOMException(`"${name}" is in use.`, 'NoModificationAllowedError');
 const mismatch = (name: string) => new DOMException(`"${name}" is another kind.`, 'TypeMismatchError');
+
+/** Web Locks for one origin: each request waits for the one before it under the same name. */
+export function simulatedLocks() {
+  const last = new Map<string, Promise<unknown>>();
+  return {
+    request<T>(name: string, work: () => Promise<T>): Promise<T> {
+      const result = (last.get(name) ?? Promise.resolve()).then(work);
+      last.set(
+        name,
+        result.catch(() => {}),
+      );
+      return result;
+    },
+  };
+}
 
 export class SimulatedOpfs {
   move: MoveSupport = 'every-form';
@@ -60,6 +79,8 @@ export class SimulatedOpfs {
   readonly unopenable = new Set<string>();
   /** Files whose content cannot be read, by name. */
   readonly unreadable = new Set<string>();
+  /** Directories that cannot be made, by name, as on a full device. */
+  readonly uncreatable = new Set<string>();
   /** Directories whose entries cannot be listed, by name. */
   readonly unlistable = new Set<string>();
   /** How many bytes all the files together may have. A write that needs more fails, and changes nothing. */
@@ -83,9 +104,21 @@ export class SimulatedOpfs {
 
   /** The same bytes, with no handle open: what the next tab finds after this one is killed. */
   clone(): SimulatedOpfs {
+    return this.#copy((node) => node.bytes);
+  }
+
+  /**
+   * As {@link clone}, after the power went: a write that was not flushed is gone. A flush that failed can have
+   * stored everything all the same, so here it did.
+   */
+  afterPowerCut(): SimulatedOpfs {
+    return this.#copy((node) => node.flushed ?? node.bytes);
+  }
+
+  #copy(bytesOf: (node: FileNode) => Uint8Array<ArrayBuffer>): SimulatedOpfs {
     const copy = <T extends FileNode | DirectoryNode>(node: T): T =>
       (node.kind === 'file'
-        ? { ...newFile(node.bytes.slice()), modified: node.modified }
+        ? { ...newFile(bytesOf(node).slice()), modified: node.modified }
         : {
             kind: 'directory',
             entries: new Map([...node.entries].map(([name, child]) => [name, copy(child)])),
@@ -169,12 +202,13 @@ export class SimulatedOpfs {
     this.log.push(operation);
   }
 
-  /** Make this the origin's file system, with the globals that sqlite-wasm looks for. */
+  /** Make this the origin's file system, with the globals that sqlite-wasm looks for, and Web Locks. */
   install(extraNavigator: Record<string, unknown> = {}): this {
     vi.stubGlobal('FileSystemHandle', class {});
     vi.stubGlobal('FileSystemDirectoryHandle', SimulatedDirectoryHandle);
     vi.stubGlobal('FileSystemFileHandle', SimulatedFileHandle);
     vi.stubGlobal('navigator', {
+      locks: simulatedLocks(),
       ...extraNavigator,
       storage: { getDirectory: async () => new SimulatedDirectoryHandle(this, '', this.root) },
     });
@@ -198,6 +232,9 @@ class SimulatedDirectoryHandle {
     let node = this.node.entries.get(name);
     if (!node) {
       if (!options.create) throw notFound(name);
+      if (this.opfs.uncreatable.has(name)) {
+        throw new DOMException('The device is full.', 'QuotaExceededError');
+      }
       node = { kind: 'directory', entries: new Map() };
       this.node.entries.set(name, node);
     }
@@ -296,7 +333,21 @@ class SimulatedFileHandle {
     }
     const node = this.#node();
     if (this.opfs.refusesHeldFiles && node.locked) throw locked(this.name);
-    return new File([node.bytes.slice()], this.name, { lastModified: node.modified });
+    const file = new File([node.bytes.slice()], this.name, { lastModified: node.modified });
+    return this.#whileThere(node, file);
+  }
+
+  /** A `File` is a view of the entry, and not a copy. So it can no longer be read when that went. */
+  #whileThere<T extends Blob>(node: FileNode, blob: T): T {
+    const { slice, arrayBuffer, text } = blob;
+    const check = () => {
+      if (this.parent.entries.get(this.name) !== node) throw notFound(this.name);
+    };
+    return Object.assign(blob, {
+      slice: (...range: Parameters<Blob['slice']>) => this.#whileThere(node, slice.apply(blob, range)),
+      arrayBuffer: async () => (check(), await arrayBuffer.call(blob)),
+      text: async () => (check(), await text.call(blob)),
+    });
   }
 
   async createWritable() {
@@ -322,6 +373,7 @@ class SimulatedFileHandle {
         this.opfs.change(`write ${this.name}`);
         this.opfs.grow(bytes.byteLength - node.bytes.byteLength);
         node.bytes = bytes;
+        node.flushed = null;
         node.modified = lastWrite += 1;
       },
       abort: async () => {
@@ -346,6 +398,7 @@ class SimulatedFileHandle {
     };
     const resize = (size: number) => {
       opfs.grow(size - opened().bytes.byteLength);
+      node.flushed ??= node.bytes.slice();
       const next = new Uint8Array(size);
       next.set(opened().bytes.subarray(0, size));
       node.bytes = next;
@@ -354,7 +407,9 @@ class SimulatedFileHandle {
     return {
       getSize: () => opened().bytes.byteLength,
       flush: () => {
-        if (opfs.failFlush(name, opened().bytes)) {
+        const isRefused = opfs.failFlush(name, opened().bytes);
+        node.flushed = null;
+        if (isRefused) {
           throw new DOMException(`"${name}" was not stored.`, 'UnknownError');
         }
       },
@@ -381,6 +436,7 @@ class SimulatedFileHandle {
           if (at + written + piece.byteLength > node.bytes.byteLength) {
             resize(at + written + piece.byteLength);
           }
+          node.flushed ??= node.bytes.slice();
           node.bytes.set(piece, at + written);
           node.modified = lastWrite += 1;
           written += piece.byteLength;

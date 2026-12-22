@@ -40,13 +40,15 @@ const DIGEST_FLAG = 0x80;
 /**
  * The files a pool stores, by the path SQLite knows them under. `null` when there is no such pool.
  *
- * A slot that is empty, or whose header is not valid, is not listed. A file that cannot be *read* is
- * an error, because it may be the database.
+ * A slot that is empty, or whose header is not valid, is not listed, except for a file that lost its name
+ * and has a mark: see {@link markPoolFile}. A file that cannot be *read* is an error, because it may be the
+ * database.
  */
 export async function readPoolFiles(directoryName: string): Promise<ReadonlyMap<string, Blob> | null> {
   const slots = await listSlots(directoryName);
   if (!slots) return null;
   const files = slotsInUse(slots);
+  for (const [path, slot] of await inFoundPool(() => markedSlots(slots))) files.set(path, slot);
   return new Map([...files].map(([path, slot]) => [path, slot.file.slice(DATA_OFFSET)]));
 }
 
@@ -71,6 +73,34 @@ function slotsInUse(slots: readonly PoolSlot[]): Map<string, PoolSlot> {
     if (isLater || journals.has(`${slot.path}-journal`)) inUse.set(slot.path, slot);
   }
   return inUse;
+}
+
+/** How a mark ends, after the path that it is for: with the size and the SHA-256 of the file. */
+const MARK = /\.mark-(\d+)-([0-9a-f]{64})$/;
+
+const markOf = async (path: string, bytes: Uint8Array) =>
+  `${path}.mark-${bytes.byteLength}-${await sha256(bytes)}`;
+
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The files that lost their name, by the name that a mark keeps for them. A name that is in use needs none. */
+async function markedSlots(slots: readonly PoolSlot[]): Promise<Map<string, PoolSlot>> {
+  const names = new Set(slots.map(({ path }) => path));
+  const found = new Map<string, PoolSlot>();
+  for (const mark of names) {
+    const [end, size, digest] = mark?.match(MARK) ?? [];
+    const path = end && mark!.slice(0, -end.length);
+    if (!path || names.has(path)) continue;
+    for (const slot of slots) {
+      if (slot.path !== null || slot.file.size !== DATA_OFFSET + Number(size)) continue;
+      const bytes = new Uint8Array(await slot.file.slice(DATA_OFFSET).arrayBuffer());
+      if ((await sha256(bytes)) === digest) found.set(path, slot);
+    }
+  }
+  return found;
 }
 
 /**
@@ -206,6 +236,8 @@ export async function addPoolFile(directoryName: string, path: string, bytes: Ui
       // Give the space back. If even that fails, the name can be there, and then it is for all of the file.
       try {
         clearSlot(access);
+        // The name can be on the device although its flush failed, and a power cut would bring it back.
+        access.flush();
       } catch {
         // The first failure is the one to report.
       }
@@ -215,8 +247,36 @@ export async function addPoolFile(directoryName: string, path: string, bytes: Ui
 }
 
 /**
+ * Say on the device which file is to have the name `path`, before anything can take the name of that file
+ * away. A file that has no name, and that is exactly this one, then counts as the file at `path`.
+ *
+ * The mark is an empty file, and its own path has all of it. So it takes no room in a pool that has its slots,
+ * and it is there whole or not at all. It means nothing while a file has the name, or once the file changed.
+ */
+export async function markPoolFile(directoryName: string, path: string, bytes: Uint8Array): Promise<void> {
+  const mark = await markOf(path, bytes);
+  if ((await listSlots(directoryName))?.some((slot) => slot.path === mark)) return;
+  await addPoolFile(directoryName, mark, new Uint8Array());
+}
+
+/** Remove each mark for `path`. */
+export async function clearPoolMarks(directoryName: string, path: string): Promise<void> {
+  for (const slot of (await listSlots(directoryName)) ?? []) {
+    if (slot.path?.replace(MARK, '') === path && slot.path !== path) await changeSlot(slot.handle, clearSlot);
+  }
+}
+
+/** Give `path` to the file that lost it, if a mark says which one that is. Return whether there was one. */
+export async function nameMarkedFile(directoryName: string, path: string): Promise<boolean> {
+  const slot = (await markedSlots((await listSlots(directoryName)) ?? [])).get(path);
+  if (!slot) return false;
+  await changeSlot(slot.handle, (access) => writeName(access, headerOf(path), path));
+  return true;
+}
+
+/**
  * Give a stored file another name, which must not be in use. A failure puts the first name back. A stop can
- * leave it without a name: {@link nameLostDatabase} is for that.
+ * leave it without a name: {@link markPoolFile} is for that.
  */
 export async function renamePoolFile(directoryName: string, from: string, to: string): Promise<void> {
   const slots = (await listSlots(directoryName)) ?? [];
