@@ -9,6 +9,7 @@
  */
 import { isSerializedDbError, type SerializedDbError } from '../errors';
 import type { SqlParams, SqlStatement, SqlRow, SqlExecuteResult } from './driver';
+import type { DatabaseBuild } from '../db-storage';
 import type { SnapshotMergeRequest, SnapshotMergeResult } from '@/features/sync/merge';
 
 /** Snapshot of the live database/VFS state, returned by `init` and `diagnostics`. */
@@ -63,6 +64,8 @@ export type DbRequest =
   | { readonly kind: 'readDatabaseFile' }
   /** Make sure that a database from before the rename can be adopted, before anything else moves. */
   | { readonly kind: 'checkLegacyAdoption' }
+  /** Which build has the database: see `locateDatabase`. */
+  | { readonly kind: 'findDatabaseBuild' }
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }
   | { readonly kind: 'wipeDatabaseFiles' }
   /**
@@ -118,7 +121,8 @@ export interface DbResultMap {
   readonly verifyBinary: VerifyBinaryResult;
   /** The stored database's raw bytes, or `null` where this origin has none (#255). */
   readonly readDatabaseFile: StoredDatabase | null;
-  readonly checkLegacyAdoption: null;
+  readonly checkLegacyAdoption: DatabaseBuild | null;
+  readonly findDatabaseBuild: DatabaseBuild | null;
   readonly writeDatabaseFile: WriteDatabaseFileResult;
   readonly wipeDatabaseFiles: null;
   /** The merged snapshot plus the merge's counters, ready to push (#173). */

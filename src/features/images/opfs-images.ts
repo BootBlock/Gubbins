@@ -24,7 +24,10 @@ import {
   isFormerPhoto,
   isNoPhoto,
   readFormerPhotos,
+  withPhotosInPlace,
 } from './image-directories';
+import { isFormerDatabasePresent } from './adopt-legacy-images';
+import { forgetDeletedPhotos } from './unmoved-photos';
 
 async function imagesDirectory(create: boolean): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
@@ -33,6 +36,7 @@ async function imagesDirectory(create: boolean): Promise<FileSystemDirectoryHand
 
 /** A directory that holds this build's photos, and which of the files in it are photos of this build. */
 interface PhotoDirectory {
+  readonly name: string;
   readonly handle: FileSystemDirectoryHandle;
   readonly owns: (name: string) => boolean;
 }
@@ -56,13 +60,15 @@ async function photoDirectories(): Promise<readonly PhotoDirectory[]> {
   const directories: PhotoDirectory[] = [];
   for (const { name, owns } of candidates) {
     try {
-      directories.push({ handle: await root.getDirectoryHandle(name), owns });
+      directories.push({ name, handle: await root.getDirectoryHandle(name), owns });
     } catch {
       // Never created, or already gone: it holds no photos.
     }
   }
   return directories;
 }
+
+const isFormer = ({ name }: PhotoDirectory): boolean => name === LEGACY_IMAGES_DIRECTORY;
 
 /** The photo files in one directory. `null` where the browser cannot list a directory. */
 async function photosIn({ handle, owns }: PhotoDirectory): Promise<[string, FileSystemFileHandle][] | null> {
@@ -140,7 +146,9 @@ export function reserveImagePath(extension = 'webp'): string {
 export async function readImageBlob(path: string): Promise<Blob | undefined> {
   const filename = imageFilenameOf(path);
   if (!filename) return undefined;
-  for (const { handle, owns } of await photoDirectories().catch(() => [])) {
+  const directories = await photoDirectories().catch(() => []);
+  // This build's own directory twice, because the photo can move into it after the first look.
+  for (const { handle, owns } of [...directories, ...directories.slice(0, 1)]) {
     if (!owns(filename)) continue;
     try {
       const file = await (await handle.getFileHandle(filename)).getFile();
@@ -163,7 +171,11 @@ export interface OpfsImageFile {
  * list when the directory does not exist or iteration is unsupported, so callers degrade
  * gracefully on platforms without the async-iterable OPFS directory handle.
  */
-export async function readAllImages(): Promise<OpfsImageFile[]> {
+export function readAllImages(): Promise<OpfsImageFile[]> {
+  return withPhotosInPlace(readImagesInPlace);
+}
+
+async function readImagesInPlace(): Promise<OpfsImageFile[]> {
   const files = new Map<string, OpfsImageFile>();
   for (const directory of await photoDirectories().catch(() => [])) {
     for (const [name, handle] of (await photosIn(directory).catch(() => null)) ?? []) {
@@ -221,7 +233,10 @@ async function listImageFilenamesFiltered(age?: { minAgeMs: number; now: number 
   }
   const names = new Set<string>();
   const tooYoung = new Set<string>();
+  const unknown = readFormerPhotos() === 'all';
   for (const directory of directories) {
+    // The caller deletes what the database does not name, and here that can be a photo of the old app.
+    if (unknown && isFormer(directory)) continue;
     const files = await photosIn(directory);
     if (!files) return null;
     for (const [name, handle] of files) {
@@ -285,7 +300,10 @@ export interface ImageWriteReport {
  */
 export async function writeImageFiles(files: readonly OpfsImageFile[]): Promise<ImageWriteReport> {
   if (files.length === 0) return { failed: [] };
+  return withPhotosInPlace(() => writeImagesInPlace(files));
+}
 
+async function writeImagesInPlace(files: readonly OpfsImageFile[]): Promise<ImageWriteReport> {
   let dir: FileSystemDirectoryHandle;
   try {
     dir = await imagesDirectory(true);
@@ -391,8 +409,13 @@ export async function removeImagesDirectory(): Promise<void> {
 export async function deleteImageFiles(paths: readonly string[]): Promise<void> {
   if (paths.length === 0) return;
   // Where OPFS is unavailable there is nothing to reclaim.
-  const directories = await photoDirectories().catch(() => []);
+  let directories = await photoDirectories().catch(() => []);
+  // While the old database is there, what is in its directory is a photo of that one too.
+  if (directories.some(isFormer) && (await isFormerDatabasePresent())) {
+    directories = directories.filter((directory) => !isFormer(directory));
+  }
   for (const path of paths) await removePhoto(directories, path);
+  await forgetDeletedPhotos(new Set(paths.flatMap((path) => imageFilenameOf(path) ?? [])));
 }
 
 /** Delete a raw image file from OPFS. Silently ignores an already-missing file. */

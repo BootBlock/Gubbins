@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs, type MoveSupport } from '../../test/simulated-opfs';
-import { adoptLegacyImages, completeImageAdoption, returnLegacyImages } from './adopt-legacy-images';
+import { adoptLegacyImages, returnLegacyImages, settleFormerPhotos } from './adopt-legacy-images';
+import { recordFormerPhotos } from './image-directories';
+import { keepMovingPhotos, useUnmovedPhotosStore } from './unmoved-photos';
 import {
   deleteImageFile,
   deleteImageFiles,
@@ -12,6 +14,10 @@ import {
   removeImagesDirectory,
   writeImageFiles,
 } from './opfs-images';
+
+/** The photos that the database names. */
+const listStoredPhotoPaths = vi.fn<() => Promise<string[]>>();
+vi.mock('@/db/client', () => ({ listStoredPhotoPaths: () => listStoredPhotoPaths() }));
 
 /** `localStorage`, by key. */
 let stored: Map<string, string>;
@@ -25,9 +31,17 @@ function stubOpfs(files: Record<string, string>, move: MoveSupport = 'every-form
   return opfs.install();
 }
 
+/** A start that adopts the database: before it moves, and after. */
+async function adoptEverything() {
+  await adoptLegacyImages();
+  return await settleFormerPhotos();
+}
+
 beforeEach(() => {
   stored = new Map();
   full = false;
+  recordFormerPhotos('all');
+  listStoredPhotoPaths.mockReset().mockResolvedValue([]);
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem(key: string, value: string) {
@@ -62,13 +76,13 @@ describe('adoptLegacyImages', () => {
   it('moves the photos that it can, and tries the others again on the next start', async () => {
     const opfs = stubOpfs({ 'images/a.webp': 'A', 'images/b.webp': 'B', 'images/c.webp': 'C' }, 'none');
     opfs.failBefore = (operation) => operation === 'write b.webp';
-    completeImageAdoption(await adoptLegacyImages());
+    await adoptEverything();
     expect(Object.keys(opfs.texts())).toEqual(
       expect.arrayContaining(['images/b.webp', 'itemgubbins-images/a.webp', 'itemgubbins-images/c.webp']),
     );
 
     opfs.failBefore = () => false;
-    completeImageAdoption(await adoptLegacyImages());
+    await settleFormerPhotos();
     expect(opfs.texts()).toMatchObject({ 'itemgubbins-images/b.webp': 'B' });
     expect(opfs.has('images')).toBe(false);
   });
@@ -89,31 +103,63 @@ describe('adoptLegacyImages', () => {
 
     const files = { 'itemgubbins.sqlite3': 'data', 'images/typed-in-the-old-app.webp': 'T' };
     const opfs = stubOpfs(files);
-    await adoptLegacyImages();
-    expect(opfs.texts()).toEqual(files);
-  });
-
-  it('records the move later when there was no room at first', async () => {
-    stubOpfs({ 'images/a.webp': 'A' });
-    full = true;
-    const left = await adoptLegacyImages();
-    full = false;
-    completeImageAdoption(left);
-
-    const files = { 'images/typed-in-the-old-app.webp': 'T' };
-    const opfs = stubOpfs(files);
-    await adoptLegacyImages();
+    await settleFormerPhotos();
     expect(opfs.texts()).toEqual(files);
   });
 
   it('leaves alone what an old copy of the app stores after the adoption', async () => {
     stubOpfs({ 'images/a.webp': 'A' });
-    completeImageAdoption(await adoptLegacyImages());
+    await adoptEverything();
 
     const opfs = stubOpfs({ 'images/typed-in-the-old-app.webp': 'T' });
-    completeImageAdoption(await adoptLegacyImages());
+    await settleFormerPhotos();
     expect(opfs.texts()).toEqual({ 'images/typed-in-the-old-app.webp': 'T' });
   });
+});
+
+describe('taking the photos that the database names, when no record says which they are', () => {
+  it.each([undefined, '5', '"abc"', '{'])('takes those only (record: %s)', async (record) => {
+    if (record) stored.set('itemgubbins:former-images-adopted', record);
+    const opfs = stubOpfs({ 'images/a.webp': 'A', 'images/not-ours.webp': 'N' });
+    listStoredPhotoPaths.mockResolvedValue(['images/a.webp', 'images/on-another-device.webp']);
+    expect(await settleFormerPhotos()).toEqual(new Set());
+    expect(opfs.texts()).toEqual({ 'images/not-ours.webp': 'N', 'itemgubbins-images/a.webp': 'A' });
+  });
+
+  it('never offers the others to the sweep, which would delete them', async () => {
+    stubOpfs({ 'images/not-ours.webp': 'N', 'itemgubbins-images/a.webp': 'A' });
+    listStoredPhotoPaths.mockRejectedValue(new Error('busy'));
+    expect(await settleFormerPhotos()).toBe('all');
+    expect(await listImageFilenames()).toEqual(['a.webp']);
+  });
+
+  it('does not ask the database when there is nothing to take', async () => {
+    stubOpfs({});
+    expect(await settleFormerPhotos()).toEqual(new Set());
+    expect(listStoredPhotoPaths).not.toHaveBeenCalled();
+  });
+});
+
+it.each([
+  ['the empty file here', { 'images/a.webp': 'A', 'itemgubbins-images/a.webp': '' }, adoptLegacyImages],
+  ['the empty file there', { 'images/a.webp': '', 'itemgubbins-images/a.webp': 'A' }, returnLegacyImages],
+])('a photo replaces %s, which a copy that was cut off left', async (_, files, move) => {
+  const opfs = stubOpfs(files);
+  await move();
+  expect(Object.values(opfs.texts())).toEqual(['A']);
+});
+
+it('a backup has every photo when they move during it', async () => {
+  // Every offset between the two, because each step of either can fall between two of the other.
+  for (let offset = 0; offset < 60; offset += 1) {
+    recordFormerPhotos(new Set(['a.webp', 'b.webp', 'c.webp']));
+    stubOpfs({ 'images/a.webp': 'A', 'images/b.webp': 'B', 'images/c.webp': 'C' });
+    const moving = settleFormerPhotos();
+    for (let step = 0; step < offset; step += 1) await Promise.resolve();
+    const [photos, shown] = await Promise.all([readAllImages(), readImageBlob('images/c.webp'), moving]);
+    expect(photos.map(({ name }) => name).sort(), `offset ${offset}`).toEqual(['a.webp', 'b.webp', 'c.webp']);
+    expect(await shown?.text(), `offset ${offset}`).toBe('C');
+  }
 });
 
 describe('giving the photos back to a build that keeps its database', () => {
@@ -144,7 +190,7 @@ describe('a photo that could not be moved', () => {
   async function leaveOneBehind(): Promise<SimulatedOpfs> {
     const opfs = stubOpfs({ 'images/a.webp': 'A', 'images/b.webp': 'BB' }, 'none');
     opfs.failBefore = (operation) => operation === 'write b.webp';
-    completeImageAdoption(await adoptLegacyImages());
+    await adoptEverything();
     opfs.failBefore = () => false;
     // An old copy of the app is then opened, and the user adds a photo in it.
     opfs.write('images/typed-in-the-old-app.webp', 'T');
@@ -181,9 +227,25 @@ describe('a photo that could not be moved', () => {
       new TextDecoder().decode((await readAllImages()).find(({ name }) => name === 'b.webp')?.bytes);
 
     expect([await shown(), await backedUp()]).toEqual(['restored', 'restored']);
-    completeImageAdoption(await adoptLegacyImages());
+    await settleFormerPhotos();
     expect([await shown(), await backedUp()]).toEqual(['restored', 'restored']);
     expect(Object.keys(opfs.texts())).not.toContain('images/b.webp');
+  });
+
+  it('is no longer waited for once the user deletes it, and the old sweep is free again', async () => {
+    await leaveOneBehind();
+    keepMovingPhotos(new Set(['b.webp']));
+    await deleteImageFile('images/b.webp');
+    expect(useUnmovedPhotosStore.getState().photos).toEqual(new Set());
+    expect(stored.get('itemgubbins:former-images-adopted')).toBe('[]');
+    expect(stored.has('gubbins:last-orphan-sweep')).toBe(false);
+  });
+
+  it('is not deleted from under an old database that is still there', async () => {
+    const opfs = await leaveOneBehind();
+    opfs.write('gubbins.sqlite3', 'data');
+    await deleteImageFile('images/b.webp');
+    expect(opfs.texts()).toHaveProperty(['images/b.webp'], 'BB');
   });
 
   it('leaves no empty file in its new place', async () => {
@@ -199,18 +261,17 @@ describe('a photo that could not be moved', () => {
     expect(Number.isFinite(Number(stored.get(key)))).toBe(true);
 
     opfs.failBefore = () => false;
-    completeImageAdoption(await adoptLegacyImages());
+    await settleFormerPhotos();
     expect(stored.has(key)).toBe(false);
     // The value is the old copy’s own when it was not this build that set it.
     stored.set(key, '1700000000000');
-    completeImageAdoption(await adoptLegacyImages());
+    await settleFormerPhotos();
     expect(stored.get(key)).toBe('1700000000000');
   });
 
   it('holds the sweep back when the old directory cannot even be read', async () => {
     const opfs = stubOpfs({ images: 'not a directory' });
-    const left = await adoptLegacyImages();
-    completeImageAdoption(left);
+    const left = await adoptEverything();
     expect(left).toBe('all');
     expect(Date.now() - Number(stored.get('gubbins:last-orphan-sweep'))).toBeLessThan(0);
     expect(opfs.has('images')).toBe(true);
@@ -218,7 +279,7 @@ describe('a photo that could not be moved', () => {
 
   it('is moved on the next start, and the photos of an old copy of the app are not', async () => {
     const opfs = await leaveOneBehind();
-    completeImageAdoption(await adoptLegacyImages());
+    await settleFormerPhotos();
     expect(opfs.texts()).toEqual({
       'images/typed-in-the-old-app.webp': 'T',
       'itemgubbins-images/a.webp': 'A',

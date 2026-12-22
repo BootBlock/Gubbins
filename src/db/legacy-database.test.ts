@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs, type MoveSupport } from '../test/simulated-opfs';
-import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile } from './legacy-database';
+import * as legacy from './legacy-database';
 import { detectDbStorageLayout, hasUnadoptedDatabase, locateDatabase } from './db-storage';
 
 function stubOpfs(files: Record<string, string>, move: MoveSupport = 'every-form'): SimulatedOpfs {
@@ -13,6 +13,16 @@ function stubOpfs(files: Record<string, string>, move: MoveSupport = 'every-form
 
 /** `directory-and-name` is Safari. There a move to a name alone throws. */
 const MOVES = ['every-form', 'directory-and-name', 'onto-nothing', 'refused', 'none'] as const;
+
+/** Each of them acts on the database that the caller located. */
+const adoptLegacyDatabaseFile = async () => legacy.adoptLegacyDatabaseFile(await locateDatabase());
+const checkLegacyDatabaseFile = async () => legacy.checkLegacyDatabaseFile(await locateDatabase());
+/** What a start does with the files before it opens the database. */
+const start = async () => {
+  const found = await locateDatabase();
+  if (found) await legacy.removeAdoptedOriginal(found);
+  await legacy.adoptLegacyDatabaseFile(found);
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,15 +82,11 @@ describe('adoptLegacyDatabaseFile', () => {
         await adoptLegacyDatabaseFile().catch(() => {});
 
         const resumed = opfs.clone().install();
-        await adoptLegacyDatabaseFile();
+        await start();
 
-        expect(resumed.texts()).toMatchObject({
-          'itemgubbins.sqlite3': 'data',
-          'itemgubbins.sqlite3-journal': 'log',
-        });
-        // Without a move, the old file can outlive its copy. It is then the same, and is not used again.
-        if (move === 'none') expect(['data', undefined]).toContain(resumed.texts()['gubbins.sqlite3']);
-        else expect(resumed.has('gubbins.sqlite3')).toBe(false);
+        // An old file that stayed would be used by an old copy of the app, and hidden from this one.
+        const { 'gubbins.sqlite3-journal': _, ...stored } = resumed.texts();
+        expect(stored).toEqual({ 'itemgubbins.sqlite3': 'data', 'itemgubbins.sqlite3-journal': 'log' });
       }
     },
   );
@@ -112,6 +118,34 @@ describe('adoptLegacyDatabaseFile', () => {
     const expected =
       'gubbins.sqlite3-journal' in journal ? { 'itemgubbins.sqlite3-journal': 'newer log' } : {};
     expect(opfs.texts()).toEqual({ 'itemgubbins.sqlite3': 'newer data', ...expected });
+  });
+});
+
+describe('removeAdoptedOriginal', () => {
+  const copied = { 'gubbins.sqlite3': 'data', 'itemgubbins.sqlite3': 'data' };
+
+  it.each([
+    ['its content differs', { ...copied, 'gubbins.sqlite3': 'date' }],
+    ['its size differs', { ...copied, 'gubbins.sqlite3': 'data and more' }],
+    ['its journal differs', { ...copied, 'gubbins.sqlite3-journal': 'log' }],
+  ])('leaves an old database that is not only the original: %s', async (_, files) => {
+    const opfs = stubOpfs(files);
+    await start();
+    expect(opfs.texts()).toEqual(files);
+  });
+
+  it('stops the start when the original cannot be removed, so that the copy is not used', async () => {
+    const opfs = stubOpfs(copied);
+    opfs.failBefore = (operation) => operation === 'remove gubbins.sqlite3';
+    await expect(start()).rejects.toThrow(/interrupted/);
+  });
+
+  it('does not stop the start when the old database cannot be read', async () => {
+    const opfs = stubOpfs(copied);
+    const found = await locateDatabase();
+    opfs.unreadable.add('gubbins.sqlite3');
+    await legacy.removeAdoptedOriginal(found!);
+    expect(opfs.texts()).toEqual(copied);
   });
 });
 

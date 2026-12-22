@@ -5,7 +5,7 @@
  * user is told about them (`UnmovedPhotosBanner.tsx`).
  */
 import { create } from 'zustand';
-import { adoptLegacyImages, completeImageAdoption } from './adopt-legacy-images';
+import { forgetFormerPhotos, settleFormerPhotos } from './adopt-legacy-images';
 import { isNoPhoto, type FormerPhotos } from './image-directories';
 
 export const useUnmovedPhotosStore = create<{ readonly photos: FormerPhotos }>(() => ({ photos: new Set() }));
@@ -34,11 +34,16 @@ export function keepMovingPhotos(photos: FormerPhotos, wait = FIRST_RETRY_MS): v
 /** Try once more, now. The database must be open. Two attempts never run at the same time. */
 export function movePhotosNow(): Promise<void> {
   attempt ??= (async () => {
-    const photos = await adoptLegacyImages();
-    completeImageAdoption(photos);
-    useUnmovedPhotosStore.setState({ photos });
+    useUnmovedPhotosStore.setState({ photos: await settleFormerPhotos() });
   })().finally(() => {
     attempt = null;
   });
   return attempt;
+}
+
+/** Take photos that the user deleted out of the ones that are still to be moved. */
+export async function forgetDeletedPhotos(names: ReadonlySet<string>): Promise<void> {
+  const { photos } = useUnmovedPhotosStore.getState();
+  if (photos === 'all' || ![...photos].some((name) => names.has(name))) return;
+  useUnmovedPhotosStore.setState({ photos: await forgetFormerPhotos(names) });
 }

@@ -2,14 +2,26 @@
 /** The whole adoption over one simulated file system, with the worker's part replaced by its file moves. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
-import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile } from '@/db/legacy-database';
+import { locateDatabase } from '@/db/db-storage';
+import {
+  adoptLegacyDatabaseFile,
+  checkLegacyDatabaseFile,
+  removeAdoptedOriginal,
+} from '@/db/legacy-database';
+import { recordFormerPhotos } from '@/features/images/image-directories';
+import { readAllImages, readImageBlob } from '@/features/images/opfs-images';
 import { openAdoptedDatabase } from './adopt-former-build';
 
 const checkLegacyAdoption = vi.fn();
 const bootDatabase = vi.fn();
+const findDatabaseBuild = vi.fn();
+/** The photos that the database names. */
+const listStoredPhotoPaths = vi.fn<() => Promise<string[]>>();
 vi.mock('@/db/client', () => ({
   checkLegacyAdoption: () => checkLegacyAdoption(),
   bootDatabase: () => bootDatabase(),
+  findDatabaseBuild: () => findDatabaseBuild(),
+  listStoredPhotoPaths: () => listStoredPhotoPaths(),
 }));
 
 const BOOTED = { driver: {}, migration: { from: 1, to: 1, applied: [] } };
@@ -50,10 +62,18 @@ beforeEach(() => {
     },
     removeItem: (key: string) => void stored.delete(key),
   });
+  // Forget what an earlier test could not record.
+  recordFormerPhotos('all');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  checkLegacyAdoption.mockReset().mockImplementation(() => checkLegacyDatabaseFile());
+  findDatabaseBuild.mockReset().mockImplementation(async () => (await locateDatabase())?.build ?? null);
+  listStoredPhotoPaths.mockReset().mockResolvedValue(['images/a.webp', 'images/b.webp']);
+  checkLegacyAdoption.mockReset().mockImplementation(async () => {
+    const found = await locateDatabase();
+    await checkLegacyDatabaseFile(found);
+    return found?.build ?? null;
+  });
   bootDatabase.mockReset().mockImplementation(async () => {
-    await adoptLegacyDatabaseFile();
+    await adoptDatabase();
     return BOOTED;
   });
 });
@@ -62,6 +82,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+/** What the worker does with the database file before it opens it. */
+async function adoptDatabase(): Promise<void> {
+  const found = await locateDatabase();
+  if (found?.build === 'current') await removeAdoptedOriginal(found);
+  await adoptLegacyDatabaseFile(found);
+}
+
+const HOLD = 'gubbins:last-orphan-sweep';
+const RECORD = 'itemgubbins:former-images-adopted';
+const isHeld = () => Number(stored.get(HOLD)) > Date.now();
+/** Neither a move nor a copy of this photo succeeds. */
+const cannotMove = (name: string) => (operation: string) =>
+  operation === `move ${name} -> ${name}` || operation === `write ${name}`;
 
 function install(files: Record<string, string>): SimulatedOpfs {
   const opfs = new SimulatedOpfs();
@@ -131,38 +165,43 @@ describe('openAdoptedDatabase', () => {
     expect(opfs.texts()).toEqual(files);
   });
 
-  it('never takes a photo that an old copy of the app adds later, wherever the tab was closed', async () => {
-    const dry = install(OLD_APP);
-    const saved = new Map(stored);
-    await openAdoptedDatabase();
-    const steps = dry.log.length;
-    expect(steps).toBeGreaterThan(4);
-
-    for (let at = 0; at <= steps; at += 1) {
-      stored = new Map(saved);
-      const opfs = install(OLD_APP);
-      let killed: { files: SimulatedOpfs; stored: Map<string, string> } | null = null;
-      opfs.failBefore = () => {
-        if (opfs.log.length === at) killed ??= { files: opfs.clone(), stored: new Map(stored) };
-        return false;
-      };
+  it.each(['every-form', 'none'] as const)(
+    'never takes a photo that an old copy of the app adds later, wherever the tab was closed (move: %s)',
+    async (move) => {
+      const dry = install(OLD_APP);
+      dry.move = move;
+      const saved = new Map(stored);
       await openAdoptedDatabase();
-      const end = killed ?? { files: opfs.clone(), stored: new Map(stored) };
-      const files: SimulatedOpfs = end.files.install();
-      stored = end.stored;
+      const steps = dry.log.length;
+      expect(steps).toBeGreaterThan(4);
 
-      // The old app is used next. What it adds is its own only when the database is no longer there.
-      const isItsOwn = !files.has('gubbins.sqlite3');
-      files.write('images/later.webp', 'L');
-      await openAdoptedDatabase();
-      // A tab closed at the end can leave this. SQLite deletes a journal that has no database.
-      files.root.entries.delete('gubbins.sqlite3-journal');
-      expect(files.texts(), `closed before change ${at}`).toEqual({
-        ...ADOPTED,
-        [isItsOwn ? 'images/later.webp' : 'itemgubbins-images/later.webp']: 'L',
-      });
-    }
-  });
+      for (let at = 0; at <= steps; at += 1) {
+        stored = new Map(saved);
+        const opfs = install(OLD_APP);
+        opfs.move = move;
+        let killed: { files: SimulatedOpfs; stored: Map<string, string> } | null = null;
+        opfs.failBefore = () => {
+          if (opfs.log.length === at) killed ??= { files: opfs.clone(), stored: new Map(stored) };
+          return false;
+        };
+        await openAdoptedDatabase();
+        const end = killed ?? { files: opfs.clone(), stored: new Map(stored) };
+        const files: SimulatedOpfs = end.files.install();
+        stored = end.stored;
+
+        // The old app is used next. What it adds is its own only when the database is no longer there.
+        const isItsOwn = files.has('itemgubbins.sqlite3') && files.texts()['itemgubbins.sqlite3'] !== '';
+        files.write('images/later.webp', 'L');
+        await openAdoptedDatabase();
+        // A tab closed at the end can leave this. SQLite deletes a journal that has no database.
+        files.root.entries.delete('gubbins.sqlite3-journal');
+        expect(files.texts(), `closed before change ${at}`).toEqual({
+          ...ADOPTED,
+          [isItsOwn ? 'images/later.webp' : 'itemgubbins-images/later.webp']: 'L',
+        });
+      }
+    },
+  );
 
   it('records that the photos moved even when site data had no room until the old settings went', async () => {
     const opfs = install(OLD_APP);
@@ -175,8 +214,137 @@ describe('openAdoptedDatabase', () => {
 
   it('reports the photos that did not move, and holds back the sweep of an old copy of the app', async () => {
     const opfs = install(OLD_APP);
-    opfs.failBefore = (operation) => operation === 'move a.webp -> a.webp' || operation === 'write a.webp';
+    opfs.failBefore = cannotMove('a.webp');
     expect((await openAdoptedDatabase()).unmovedPhotos).toEqual(new Set(['a.webp']));
-    expect(Number(stored.get('gubbins:last-orphan-sweep'))).toBeGreaterThan(Date.now());
+    expect(isHeld()).toBe(true);
+  });
+
+  it('holds the sweep back before the database moves, and keeps it so when the start then fails', async () => {
+    const opfs = install(OLD_APP);
+    opfs.failBefore = cannotMove('a.webp');
+    let heldBefore = false;
+    bootDatabase.mockImplementation(async () => {
+      heldBefore = isHeld();
+      await adoptDatabase();
+      throw new Error('the migration failed');
+    });
+    await expect(openAdoptedDatabase()).rejects.toThrow('the migration failed');
+    expect(heldBefore).toBe(true);
+    expect(isHeld()).toBe(true);
+    // The database is this build's now, so an old copy of the app must not take its marker for a loss.
+    expect(stored.has('gubbins:db-presence')).toBe(false);
+    expect(await (await readImageBlob('images/a.webp'))?.text()).toBe('A');
+  });
+
+  it('gives the sweep back to the old build with its database, after a killed start too', async () => {
+    const opfs = install(OLD_APP);
+    opfs.failBefore = cannotMove('a.webp');
+    bootDatabase.mockImplementation(() => new Promise(() => {}));
+    void openAdoptedDatabase();
+    await vi.waitFor(() => expect(bootDatabase).toHaveBeenCalled());
+    expect(isHeld()).toBe(true);
+
+    opfs.clone().install();
+    bootDatabase.mockRejectedValue(new Error('the device is full'));
+    await expect(openAdoptedDatabase()).rejects.toThrow('the device is full');
+    expect(stored.has(HOLD)).toBe(false);
+  });
+
+  describe('when an earlier start recorded that every photo had moved, and stopped there', () => {
+    /** The old app was used since, and `b.webp` is new. */
+    const FILES = { 'gubbins.sqlite3': 'data', 'images/b.webp': 'B', 'itemgubbins-images/a.webp': 'A' };
+    beforeEach(() => stored.set(RECORD, '[]'));
+
+    it('still has the new photo after a start that cannot list the old directory', async () => {
+      const opfs = install(FILES);
+      opfs.unlistable.add('images');
+      expect((await openAdoptedDatabase()).unmovedPhotos).toBe('all');
+      expect(isHeld()).toBe(true);
+      expect(await (await readImageBlob('images/b.webp'))?.text()).toBe('B');
+
+      opfs.unlistable.clear();
+      // The old app has a database of its own by now, and a photo in it.
+      opfs.write('images/its-own.webp', 'I');
+      expect((await openAdoptedDatabase()).unmovedPhotos).toEqual(new Set());
+      expect(opfs.texts()).toEqual({
+        'itemgubbins.sqlite3': 'data',
+        'itemgubbins-images/a.webp': 'A',
+        'itemgubbins-images/b.webp': 'B',
+        'images/its-own.webp': 'I',
+      });
+    });
+
+    it('changes nothing when nobody can say whose the database is', async () => {
+      const opfs = install(FILES);
+      checkLegacyAdoption.mockRejectedValue(new Error('storage does not answer'));
+      findDatabaseBuild.mockRejectedValue(new Error('storage does not answer'));
+      await expect(openAdoptedDatabase()).rejects.toThrow('storage does not answer');
+      expect(opfs.texts()).toEqual(FILES);
+      expect(bootDatabase).not.toHaveBeenCalled();
+    });
+
+    it('shows and backs up the new photo when it cannot move and site data is full', async () => {
+      const opfs = install(FILES);
+      opfs.failBefore = cannotMove('b.webp');
+      room = 0;
+      expect((await openAdoptedDatabase()).unmovedPhotos).toEqual(new Set(['b.webp']));
+      expect(await (await readImageBlob('images/b.webp'))?.text()).toBe('B');
+      expect((await readAllImages()).map(({ name }) => name).sort()).toEqual(['a.webp', 'b.webp']);
+    });
+  });
+
+  it('never takes a photo of an old copy of the app when site data stays full', async () => {
+    const opfs = install(OLD_APP);
+    // The old settings were moved, not copied, so nothing gives their room back.
+    stored = new Map([['itemgubbins:db-presence', 'old']]);
+    room = 0;
+    await openAdoptedDatabase();
+    vi.resetModules();
+    const nextTab = await import('./adopt-former-build');
+    opfs.write('images/later.webp', 'L');
+    await nextTab.openAdoptedDatabase();
+    expect(opfs.texts()).toEqual({ ...ADOPTED, 'images/later.webp': 'L' });
+  });
+
+  it('starts when site data is full, but not while a photo stays behind without protection', async () => {
+    const opfs = install(OLD_APP);
+    opfs.failBefore = cannotMove('a.webp');
+    stored = new Map([['itemgubbins:theme', 'dark']]);
+    room = 0;
+    await expect(openAdoptedDatabase()).rejects.toThrow(/photos/);
+    expect(opfs.texts()).toEqual(OLD_APP);
+    expect(bootDatabase).not.toHaveBeenCalled();
+
+    opfs.failBefore = () => false;
+    await openAdoptedDatabase();
+    expect(opfs.texts()).toEqual(ADOPTED);
+  });
+
+  it('only copies the photos that its database names while the old database is still there', async () => {
+    // The adoption failed, and the user restored a backup that knows only one of the photos.
+    const files = { ...OLD_APP, 'itemgubbins.sqlite3': 'restored' };
+    const opfs = install(files);
+    listStoredPhotoPaths.mockResolvedValue(['images/a.webp']);
+    expect((await openAdoptedDatabase()).unmovedPhotos).toEqual(new Set());
+    expect(opfs.texts()).toEqual({ ...files, 'itemgubbins-images/a.webp': 'A' });
+    expect((await readAllImages()).map(({ name }) => name)).toEqual(['a.webp']);
+  });
+
+  it('leaves the photos here when nobody can say whose the database is, and reports the real error', async () => {
+    const opfs = install(OLD_APP);
+    bootDatabase.mockRejectedValue(new Error('the device is full'));
+    findDatabaseBuild.mockRejectedValue(new Error('storage does not answer'));
+    await expect(openAdoptedDatabase()).rejects.toThrow('the device is full');
+    expect(opfs.texts()).toMatchObject({
+      'itemgubbins-images/a.webp': 'A',
+      'itemgubbins-images/b.webp': 'B',
+    });
+  });
+
+  it('moves no photo when the database cannot be adopted', async () => {
+    const opfs = install(OLD_APP);
+    checkLegacyAdoption.mockRejectedValue(new Error('in use'));
+    await expect(openAdoptedDatabase()).rejects.toThrow('in use');
+    expect(opfs.log).toEqual([]);
   });
 });

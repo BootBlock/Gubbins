@@ -10,8 +10,8 @@ vi.mock('@/db/repositories', () => ({ getImageRepository: () => ({ listOwnerName
 
 let next: FormerPhotos = new Set();
 vi.mock('@/features/images/adopt-legacy-images', () => ({
-  adoptLegacyImages: async () => next,
-  completeImageAdoption: () => {},
+  settleFormerPhotos: async () => next,
+  forgetFormerPhotos: async () => next,
 }));
 
 async function show(photos: FormerPhotos) {

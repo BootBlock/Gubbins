@@ -17,6 +17,7 @@ import { executeTransaction, type TransactionConnection } from './transaction';
 import {
   bootstrapDatabase,
   checkLegacyAdoption,
+  locateDatabaseHere,
   openFormerCopy,
   readDiagnostics,
   type BootstrapResult,
@@ -76,8 +77,10 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     return readDatabaseFile();
   }
   if (request.kind === 'checkLegacyAdoption') {
-    await checkLegacyAdoption();
-    return null;
+    return checkLegacyAdoption();
+  }
+  if (request.kind === 'findDatabaseBuild') {
+    return (await locateDatabaseHere())?.build ?? null;
   }
   if (request.kind === 'writeDatabaseFile') {
     closeConnection();

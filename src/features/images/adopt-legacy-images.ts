@@ -8,45 +8,104 @@
  *
  * The path stored for each photo does not change. Only its last part, the file name, is ever used.
  */
-import { hasUnadoptedDatabase } from '@/db/db-storage';
+import { listStoredPhotoPaths } from '@/db/client';
+import { locateFormerDatabase } from '@/db/db-storage';
 import { FORMER_KEY_PREFIX } from '@/lib/former-name';
-import { findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
+import { copyFile, findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
 import { LAST_ORPHAN_SWEEP_KEY } from '@/lib/storage-keys';
 import {
   IMAGES_DIRECTORY,
   LEGACY_IMAGES_DIRECTORY,
-  isFormerPhoto,
+  imageFilenameOf,
   isNoPhoto,
   readFormerPhotos,
   recordFormerPhotos,
+  withPhotosInPlace,
   type FormerPhotos,
 } from './image-directories';
 
 /**
  * Move every photo out of the directory that is shared with the former build, record that, and return
- * the ones that are still there. The app must hold the tab lock.
+ * the ones that are still there. Call this only while the database is the old build's, and just before it
+ * is adopted. The app must hold the tab lock.
  *
  * A photo that cannot be moved stays where it is, to be tried again. It is not a reason to refuse to
  * start, and `opfs-images.ts` finds it in either place.
- *
- * Call this before the database is adopted. The record must be there from the moment that the database
- * is this build's: from then on, whatever an old copy of the app adds to that directory is its own. While
- * the database is still the old build's, the record means nothing, and every photo is to be moved.
  */
 export async function adoptLegacyImages(): Promise<FormerPhotos> {
+  // An earlier start can have stopped before the database moved, and the old build was then used again.
+  // What that start recorded would hide what was added since. So it goes before anything else happens.
+  recordFormerPhotos('all');
   let left: FormerPhotos = 'all';
   try {
-    // A record from an earlier start that stopped before the database moved does not count.
-    const former = (await hasUnadoptedDatabase().catch(() => false)) ? 'all' : readFormerPhotos();
-    if (isNoPhoto(former)) return former;
-    left = await moveImages(LEGACY_IMAGES_DIRECTORY, IMAGES_DIRECTORY, (name) => isFormerPhoto(former, name));
-    recordFormerPhotos(left);
+    left = await moveImages(LEGACY_IMAGES_DIRECTORY, IMAGES_DIRECTORY);
   } catch (error) {
-    // The directory cannot even be listed. Nothing is recorded, so all of it is tried again.
+    // The directory cannot even be listed. Once the database is open, it says which photos to look for.
     console.warn('[itemgubbins] could not read the former image directory', error);
   }
+  recordFormerPhotos(left);
   return left;
 }
+
+/**
+ * Take the photos that are still in the directory of the former build, once the database has opened, and
+ * return the ones that remain. It can be called again at any time.
+ *
+ * Where nothing is recorded, the photos to take are the ones that the database names. Any other belongs
+ * to an old copy of the app, which can be opened after the adoption.
+ */
+export function settleFormerPhotos(): Promise<FormerPhotos> {
+  return withPhotosInPlace(async () => {
+    let left = readFormerPhotos();
+    try {
+      if (!isNoPhoto(left)) {
+        const wanted = left;
+        left = await moveImages(LEGACY_IMAGES_DIRECTORY, IMAGES_DIRECTORY, {
+          names: async () => (wanted === 'all' ? await photosInDatabase() : wanted),
+          // An old database that is still there names photos in that directory too.
+          keepOriginals: await isFormerDatabasePresent(),
+        });
+      }
+    } catch (error) {
+      console.warn('[itemgubbins] could not read the former image directory', error);
+    }
+    keepRecordOf(left);
+    return left;
+  });
+}
+
+/** Forget photos that were deleted, so that nothing waits for them to move. Returns what remains. */
+export function forgetFormerPhotos(names: ReadonlySet<string>): Promise<FormerPhotos> {
+  return withPhotosInPlace(async () => {
+    const recorded = readFormerPhotos();
+    if (recorded === 'all') return recorded;
+    const left = new Set([...recorded].filter((name) => !names.has(name)));
+    if (left.size < recorded.size) keepRecordOf(left);
+    return left;
+  });
+}
+
+/** Record what is left, and hold the sweep of the old build back for as long as there is any. */
+function keepRecordOf(left: FormerPhotos): void {
+  recordFormerPhotos(left);
+  if (isNoPhoto(left)) return releaseFormerSweep();
+  try {
+    holdBackFormerSweep();
+  } catch (error) {
+    // The next attempt to move the photos comes here again.
+    console.warn('[itemgubbins] could not hold back the sweep of the former build', error);
+  }
+}
+
+const photosInDatabase = async (): Promise<ReadonlySet<string>> =>
+  new Set((await listStoredPhotoPaths()).flatMap((path) => imageFilenameOf(path) ?? []));
+
+/** When that cannot be said, it counts as present, because then nothing of it can be lost. */
+export const isFormerDatabasePresent = (): Promise<boolean> =>
+  locateFormerDatabase().then(
+    (found) => found !== null,
+    () => true,
+  );
 
 /** The time of its last sweep, as the build from before the rename keeps it. */
 const FORMER_SWEEP_KEY = LAST_ORPHAN_SWEEP_KEY.replace(/^itemgubbins:/, FORMER_KEY_PREFIX);
@@ -55,22 +114,41 @@ const FORMER_SWEEP_KEY = LAST_ORPHAN_SWEEP_KEY.replace(/^itemgubbins:/, FORMER_K
 const NEVER_SWEEP = String(Number.MAX_SAFE_INTEGER);
 
 /**
- * Finish {@link adoptLegacyImages}, given what it returned. Call this only once the database has opened,
- * and after `completeStorageAdoption`, which makes room in a full `localStorage` and removes the old keys.
+ * Hold back the sweep that an old copy of the app starts by itself, and return a function that undoes it.
  *
- * An old copy of the app deletes each photo in its directory that its own, new database does not name.
- * While one of ours is still there, this holds back the sweep that it starts by itself. What a user
- * deletes by hand in the old app cannot be held back.
+ * Once the database has moved, that sweep deletes each photo in its directory that its own, new database
+ * does not name. So while one of ours is there, this must be done **before** the database moves. It throws
+ * when it cannot be done. What a user deletes by hand in the old app cannot be held back.
  */
-export function completeImageAdoption(left: FormerPhotos): void {
-  if (left !== 'all') recordFormerPhotos(left);
+export function holdBackFormerSweep(): () => void {
   try {
-    if (!isNoPhoto(left)) localStorage.setItem(FORMER_SWEEP_KEY, NEVER_SWEEP);
-    else if (localStorage.getItem(FORMER_SWEEP_KEY) === NEVER_SWEEP) {
-      localStorage.removeItem(FORMER_SWEEP_KEY);
+    const previous = localStorage.getItem(FORMER_SWEEP_KEY);
+    try {
+      localStorage.setItem(FORMER_SWEEP_KEY, NEVER_SWEEP);
+    } catch {
+      // Site data is full. Our own last sweep is as long as this, and without it our next one is only early.
+      localStorage.removeItem(LAST_ORPHAN_SWEEP_KEY);
+      localStorage.setItem(FORMER_SWEEP_KEY, NEVER_SWEEP);
     }
+    return () => {
+      if (previous !== null && previous !== NEVER_SWEEP) localStorage.setItem(FORMER_SWEEP_KEY, previous);
+      else releaseFormerSweep();
+    };
+  } catch (cause) {
+    throw new Error(
+      'Some photos could not be moved, and this browser has no room to protect them. ' +
+        'Free some space for this site, and then reload.',
+      { cause },
+    );
+  }
+}
+
+/** Let the old build sweep again, unless the value is its own. */
+function releaseFormerSweep(): void {
+  try {
+    if (localStorage.getItem(FORMER_SWEEP_KEY) === NEVER_SWEEP) localStorage.removeItem(FORMER_SWEEP_KEY);
   } catch {
-    // Site data is blocked or full. The next attempt to move the photos comes here again.
+    // Site data is blocked, so it was never held back.
   }
 }
 
@@ -80,18 +158,27 @@ export function completeImageAdoption(left: FormerPhotos): void {
  */
 export async function returnLegacyImages(): Promise<void> {
   recordFormerPhotos('all');
+  // Its own database names them all again. A start that was cut off can have left this.
+  releaseFormerSweep();
   try {
-    await moveImages(IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY, () => true);
+    await moveImages(IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY);
   } catch (error) {
     console.warn('[itemgubbins] could not give the photos back to the former build', error);
   }
 }
 
-/** Move the photos that `includes` names, and return the names of those that did not move. */
+interface MoveOptions {
+  /** Which photos to move, asked only when there are any files. Every one when this is absent. */
+  readonly names?: () => Promise<ReadonlySet<string>>;
+  /** Copy them, and leave the originals. */
+  readonly keepOriginals?: boolean;
+}
+
+/** Move photos from one directory to another, and return the names of those that did not move. */
 async function moveImages(
   from: string,
   to: string,
-  includes: (name: string) => boolean,
+  { names: wanted, keepOriginals = false }: MoveOptions = {},
 ): Promise<ReadonlySet<string>> {
   const root = await navigator.storage.getDirectory();
   let source: FileSystemDirectoryHandle;
@@ -103,10 +190,12 @@ async function moveImages(
   }
 
   // Listed first, because moving a file changes the directory that is being listed.
-  const names: string[] = [];
+  const files: string[] = [];
   // Async-iterable in every browser that has OPFS, but not yet in lib.dom.
   const entries = (source as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries();
-  for await (const [name, handle] of entries) if (handle.kind === 'file' && includes(name)) names.push(name);
+  for await (const [name, handle] of entries) if (handle.kind === 'file') files.push(name);
+  const included = files.length > 0 ? await wanted?.() : undefined;
+  const names = included ? files.filter((name) => included.has(name)) : files;
 
   const notMoved = new Set<string>();
   if (names.length > 0) {
@@ -114,7 +203,7 @@ async function moveImages(
     for (const name of names) {
       // One photo that fails must not stop the others.
       try {
-        await moveImage(source, target, name);
+        await moveImage(source, target, name, keepOriginals);
       } catch (error) {
         console.warn(`[itemgubbins] could not move the photo ${name}`, error);
         notMoved.add(name);
@@ -136,8 +225,13 @@ async function moveImage(
   source: FileSystemDirectoryHandle,
   target: FileSystemDirectoryHandle,
   name: string,
+  keepOriginal: boolean,
 ): Promise<void> {
   const present = await (await findFile(target, name))?.getFile();
-  if (present && present.size > 0) return await removeFile(source, name);
-  await moveFile({ directory: source, name }, { directory: target, name });
+  if (present && present.size > 0) {
+    if (!keepOriginal) await removeFile(source, name);
+    return;
+  }
+  const transfer = keepOriginal ? copyFile : moveFile;
+  await transfer({ directory: source, name }, { directory: target, name });
 }

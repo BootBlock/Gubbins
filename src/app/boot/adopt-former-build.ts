@@ -5,15 +5,15 @@
  * This is the one place that gives them their order, and the one place that undoes it, so that the photos
  * and the database can never be left with different builds.
  */
-import { bootDatabase, checkLegacyAdoption, type DbBootResult } from '@/db/client';
+import { bootDatabase, checkLegacyAdoption, findDatabaseBuild, type DbBootResult } from '@/db/client';
 import { releaseFormerDbPresence } from '@/db/db-presence';
-import { hasUnadoptedDatabase } from '@/db/db-storage';
 import {
   adoptLegacyImages,
-  completeImageAdoption,
+  holdBackFormerSweep,
   returnLegacyImages,
+  settleFormerPhotos,
 } from '@/features/images/adopt-legacy-images';
-import type { FormerPhotos } from '@/features/images/image-directories';
+import { isNoPhoto, type FormerPhotos } from '@/features/images/image-directories';
 import { completeStorageAdoption } from '@/lib/former-name';
 
 export interface AdoptedDatabase {
@@ -25,29 +25,36 @@ export interface AdoptedDatabase {
 /** Open the database and migrate it. The app must hold the tab lock. */
 export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   let restoreFormerPresence = () => {};
+  let restoreFormerSweep = () => {};
   let result: DbBootResult;
-  let unmovedPhotos: FormerPhotos;
   try {
-    await checkLegacyAdoption();
-    // The photos come first: once the database is this build's, an old copy of the app would see every
-    // photo that it could still reach as an orphan.
-    unmovedPhotos = await adoptLegacyImages();
-    // Only for a database that is about to move: a marker found later describes one of the old app's own.
-    if (await isStillFormer()) restoreFormerPresence = releaseFormerDbPresence();
+    // Only a database that is about to move takes these with it. Whatever is found under the old name
+    // later belongs to an old copy of the app.
+    if ((await checkLegacyAdoption()) === 'former') {
+      // The photos come first: once the database is this build's, an old copy of the app would see every
+      // photo that it could still reach as an orphan.
+      const unmoved = await adoptLegacyImages();
+      if (!isNoPhoto(unmoved)) restoreFormerSweep = holdBackFormerSweep();
+      restoreFormerPresence = releaseFormerDbPresence();
+    }
     result = await bootDatabase();
   } catch (error) {
     // The database stays with the old build, so all the rest goes back to it. That includes what an
     // earlier start moved, if that one was cut off and this one failed before it moved anything.
     if (await isStillFormer()) {
       restoreFormerPresence();
+      restoreFormerSweep();
       await returnLegacyImages();
     }
     throw error;
   }
   completeStorageAdoption();
-  completeImageAdoption(unmovedPhotos);
-  return { result, unmovedPhotos };
+  return { result, unmovedPhotos: await settleFormerPhotos() };
 }
 
 /** When it cannot be said whose the database is, everything stays where this build can use it. */
-const isStillFormer = () => hasUnadoptedDatabase().catch(() => false);
+const isStillFormer = () =>
+  findDatabaseBuild().then(
+    (build) => build === 'former',
+    () => false,
+  );

@@ -47,6 +47,8 @@ export const SAHPOOL_DIRECTORY = '.itemgubbins-sahpool';
  */
 export const LEGACY_DB_BASENAME = 'gubbins.sqlite3';
 export const LEGACY_SAHPOOL_DIRECTORY = '.gubbins-sahpool';
+/** The path of the old database inside that pool. */
+export const FORMER_POOL_FILENAME = `/${LEGACY_DB_BASENAME}`;
 
 /** {@link DB_FILENAME} without its leading slash — the OPFS entry name. */
 export const DB_BASENAME = DB_FILENAME.replace(/^\//, '');
@@ -86,10 +88,12 @@ export interface DatabaseFiles {
   readonly journal: Blob | null;
 }
 
+/** `former` while the database is still under the name it had before the rename, and so to be adopted. */
+export type DatabaseBuild = 'current' | 'former';
+
 /** The one database that holds the user's data: see {@link locateDatabase}. */
 export interface DatabaseLocation {
-  /** `former` while it is still under the name it had before the rename, and so to be adopted. */
-  readonly build: 'current' | 'former';
+  readonly build: DatabaseBuild;
   readonly store: 'opfs' | 'sahpool';
   /** Read it as it is stored. Rejects when it is there and cannot be read. */
   readonly read: () => Promise<DatabaseFiles>;
@@ -122,19 +126,6 @@ export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
 export async function locateDatabase(
   currentPool: PoolReader = () => readPoolFiles(SAHPOOL_DIRECTORY),
 ): Promise<DatabaseLocation | null> {
-  const plain = async (build: DatabaseLocation['build'], name: string) => {
-    const file = await readRootFile(name);
-    if (!file || file.size === 0) return null;
-    const read = async () => ({ file, journal: orNull(await readRootFile(`${name}-journal`)) });
-    return { build, store: 'opfs', read } as const;
-  };
-  const pooled = (build: DatabaseLocation['build'], name: string, files: Awaited<ReturnType<PoolReader>>) => {
-    const file = files?.get(name);
-    if (!file || file.size === 0) return null;
-    const read = async () => ({ file, journal: orNull(files?.get(`${name}-journal`)) });
-    return { build, store: 'sahpool', read } as const;
-  };
-
   const restored = await readRootFile(RESTORED_BASENAME);
   const current =
     (restored && (await isDatabaseFile(restored)) && (await plain('current', RESTORED_BASENAME))) ||
@@ -150,10 +141,36 @@ export async function locateDatabase(
   } catch (error) {
     return { build: 'current', store: 'sahpool', read: () => Promise.reject(error) };
   }
+  return locateFormerDatabase();
+}
+
+/**
+ * The database under the name from before the rename, whether or not it is the one in use. Beside a current
+ * one it is usually what an old copy of the app made for itself later. {@link locateDatabase} decides.
+ */
+export async function locateFormerDatabase(): Promise<DatabaseLocation | null> {
   return (
     (await plain('former', LEGACY_DB_BASENAME)) ??
-    pooled('former', `/${LEGACY_DB_BASENAME}`, await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY))
+    pooled('former', FORMER_POOL_FILENAME, await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY))
   );
+}
+
+async function plain(build: DatabaseBuild, name: string): Promise<DatabaseLocation | null> {
+  const file = await readRootFile(name);
+  if (!file || file.size === 0) return null;
+  const read = async () => ({ file, journal: orNull(await readRootFile(`${name}-journal`)) });
+  return { build, store: 'opfs', read };
+}
+
+function pooled(
+  build: DatabaseBuild,
+  name: string,
+  files: Awaited<ReturnType<PoolReader>>,
+): DatabaseLocation | null {
+  const file = files?.get(name);
+  if (!file || file.size === 0) return null;
+  const read = async () => ({ file, journal: orNull(files?.get(`${name}-journal`)) });
+  return { build, store: 'sahpool', read };
 }
 
 /**

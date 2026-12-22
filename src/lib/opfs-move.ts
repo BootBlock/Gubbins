@@ -41,6 +41,33 @@ export async function removeFile(directory: FileSystemDirectoryHandle, name: str
   }
 }
 
+/** A file, by its directory and name. It need not exist. */
+export interface FilePlace {
+  readonly directory: FileSystemDirectoryHandle;
+  readonly name: string;
+}
+
+/**
+ * Copy one file, replacing any file at the destination. A failure leaves nothing there.
+ *
+ * `createWritable` stages its bytes until it closes, so a tab that is closed during the copy leaves at
+ * most an empty file under the new name.
+ */
+export async function copyFile(source: FilePlace, target: FilePlace): Promise<void> {
+  const content = await (await source.directory.getFileHandle(source.name)).getFile();
+  let writable: FileSystemWritableFileStream | undefined;
+  try {
+    const handle = await target.directory.getFileHandle(target.name, { create: true });
+    writable = await handle.createWritable();
+    await writable.write(content);
+    await writable.close();
+  } catch (error) {
+    await writable?.abort?.().catch(() => {});
+    await removeFile(target.directory, target.name).catch(() => {});
+    throw error;
+  }
+}
+
 /**
  * Move one file, **replacing** any file at the destination.
  *
@@ -48,10 +75,7 @@ export async function removeFile(directory: FileSystemDirectoryHandle, name: str
  * the source still in place and nothing at the destination, so the move can be tried again. The one
  * exception is a source that can neither be removed nor be read: then the copy stays as well.
  */
-export async function moveFile(
-  source: { readonly directory: FileSystemDirectoryHandle; readonly name: string },
-  target: { readonly directory: FileSystemDirectoryHandle; readonly name: string },
-): Promise<void> {
+export async function moveFile(source: FilePlace, target: FilePlace): Promise<void> {
   const file: MovableFileHandle = await source.directory.getFileHandle(source.name);
   // Not every browser moves a file onto one that exists.
   await removeFile(target.directory, target.name);
@@ -69,32 +93,22 @@ export async function moveFile(
     }
   }
 
-  // `createWritable` stages its bytes until it closes, so a tab that is closed during the copy leaves at
-  // most an empty file under the new name.
-  const content = await file.getFile();
-  const handle = await target.directory.getFileHandle(target.name, { create: true });
-  let writable: FileSystemWritableFileStream | undefined;
-  try {
-    writable = await handle.createWritable();
-    await writable.write(content);
-    await writable.close();
-  } catch (error) {
-    await writable?.abort?.().catch(() => {});
-    await removeFile(target.directory, target.name).catch(() => {});
-    throw error;
-  }
-
+  const copied = (await file.getFile()).size;
+  await copyFile(source, target);
   try {
     await removeFile(source.directory, source.name);
   } catch (error) {
     // Something has the source open and will go on using it, so the copy must not stay beside it. But
-    // the copy goes only when the source is proved to be there and whole.
+    // the copy goes only when the source is there, can be read to its end, and is no shorter. What
+    // has it open can have added to it since the copy.
     const left = await findFile(source.directory, source.name)
-      .then((found) => found?.getFile() ?? null)
+      .then(async (found) => found && (await (await found.getFile()).arrayBuffer()).byteLength)
       .catch(() => undefined);
     // It is gone after all, so the move is done.
     if (left === null) return;
-    if (left?.size === content.size) await removeFile(target.directory, target.name).catch(() => {});
+    if (left !== undefined && left >= copied) {
+      await removeFile(target.directory, target.name).catch(() => {});
+    }
     throw error;
   }
 }

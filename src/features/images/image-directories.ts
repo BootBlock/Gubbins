@@ -23,33 +23,41 @@ export function imageFilenameOf(path: string): string | undefined {
 }
 
 /**
- * Which files in {@link LEGACY_IMAGES_DIRECTORY} are this build's photos: `'all'` until its photos are
- * adopted, then only the ones that could not be moved yet, and in the end none. While the database is
- * still the old build's, they are all of them, whatever is recorded (see `adopt-legacy-images.ts`).
+ * Which files in {@link LEGACY_IMAGES_DIRECTORY} are this build's photos: only the ones that could not be
+ * moved yet, and in the end none. `'all'` means that this is not known, so none can be ruled out. It is so
+ * while the database is still the old build's, and until the database has said which photos it names
+ * (see `adopt-legacy-images.ts`).
  *
  * An old copy of the app can be opened after the adoption, and then keeps photos of its own there.
  * Those must not be counted, backed up or deleted as if they belonged to this database.
  */
 export type FormerPhotos = 'all' | ReadonlySet<string>;
 
+/** What could not be recorded, so that at least this tab knows. The next one asks the database again. */
+let unrecorded: FormerPhotos | null = null;
+
 export function readFormerPhotos(): FormerPhotos {
+  if (unrecorded) return unrecorded;
   try {
-    const recorded = localStorage.getItem(FORMER_IMAGES_ADOPTED_KEY);
-    return recorded === null ? 'all' : new Set(JSON.parse(recorded) as string[]);
+    const recorded: unknown = JSON.parse(localStorage.getItem(FORMER_IMAGES_ADOPTED_KEY) ?? 'null');
+    return Array.isArray(recorded) ? new Set(recorded as string[]) : 'all';
   } catch {
-    // Site data is blocked, or this is no page. Nothing was recorded, so nothing is ruled out.
+    // Site data is blocked, this is no page, or the record is damaged. Nothing is ruled out.
     return 'all';
   }
 }
 
-/** Record which photos are still to be moved. Returns false when site data is blocked or full. */
-export function recordFormerPhotos(photos: FormerPhotos): boolean {
+/**
+ * Record which photos are still to be moved. `'all'` needs no room, so an older record that says less can
+ * always be withdrawn, even when site data is full.
+ */
+export function recordFormerPhotos(photos: FormerPhotos): void {
+  unrecorded = null;
   try {
-    if (photos === 'all') localStorage.removeItem(FORMER_IMAGES_ADOPTED_KEY);
-    else localStorage.setItem(FORMER_IMAGES_ADOPTED_KEY, JSON.stringify([...photos]));
-    return true;
+    localStorage.removeItem(FORMER_IMAGES_ADOPTED_KEY);
+    if (photos !== 'all') localStorage.setItem(FORMER_IMAGES_ADOPTED_KEY, JSON.stringify([...photos]));
   } catch {
-    return false;
+    unrecorded = photos;
   }
 }
 
@@ -58,3 +66,15 @@ export const isNoPhoto = (photos: FormerPhotos): boolean => photos !== 'all' && 
 
 export const isFormerPhoto = (photos: FormerPhotos, name: string): boolean =>
   photos === 'all' || photos.has(name);
+
+let lastPhotoWork: Promise<unknown> = Promise.resolve();
+
+/**
+ * Run work that a photo must not change its directory during, or that changes it, one piece at a time. A
+ * backup that lists both directories while a photo moves from one to the other can miss it in both.
+ */
+export function withPhotosInPlace<T>(work: () => Promise<T>): Promise<T> {
+  const result = lastPhotoWork.then(work);
+  lastPhotoWork = result.catch(() => {});
+  return result;
+}

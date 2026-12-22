@@ -9,6 +9,7 @@
  */
 import { WorkerDatabaseDriver } from './rpc/worker-driver';
 import { BASELINE_REVISION, assertBaselineCurrent, migrations, runMigrations } from './migrations';
+import { locateDatabase, type DatabaseBuild } from './db-storage';
 import type { DbDiagnostics } from './rpc/protocol';
 import type { MigrationReport } from './migrations';
 
@@ -26,11 +27,36 @@ export interface DbBootResult {
 }
 
 /**
- * Reject if a database from before the rename is here and cannot be adopted. Changes nothing, so it can
- * run before anything that must not move without the database.
+ * Reject if a database from before the rename is here and cannot be adopted, and otherwise say which build
+ * has the database now. Changes nothing, so it can run before anything that must not move without it.
  */
-export async function checkLegacyAdoption(): Promise<void> {
-  await getDatabaseDriver().checkLegacyAdoption();
+export async function checkLegacyAdoption(): Promise<DatabaseBuild | null> {
+  return await getDatabaseDriver().checkLegacyAdoption();
+}
+
+/**
+ * Which build has the database now, or `null` when there is none.
+ *
+ * The worker answers, because a browser can refuse to let the page read a file that the worker holds open.
+ * The page looks for itself only when no worker can be used.
+ */
+export async function findDatabaseBuild(): Promise<DatabaseBuild | null> {
+  const db = await getRescueDatabaseDriver();
+  try {
+    return await db.findDatabaseBuild();
+  } catch (error) {
+    if (!db.isUnavailable) throw error;
+    return (await locateDatabase())?.build ?? null;
+  }
+}
+
+/** The stored path of every photo that the database names. It runs at the start, as {@link countStoredItems}. */
+export async function listStoredPhotoPaths(): Promise<string[]> {
+  const rows = await getDatabaseDriver().query<{ path: string }>(
+    `SELECT full_res_opfs_path AS path FROM item_images
+     UNION SELECT full_res_opfs_path FROM location_photos;`,
+  );
+  return rows.map(({ path }) => path);
 }
 
 /**

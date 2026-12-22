@@ -14,13 +14,20 @@
  * tab of the old build out of the database while this happens, and afterwards.
  */
 import { findFile, moveFile, removeFile } from '@/lib/opfs-move';
-import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, locateDatabase } from './db-storage';
+import {
+  DB_BASENAME,
+  DB_SIDECAR_SUFFIXES,
+  LEGACY_DB_BASENAME,
+  locateDatabase,
+  locateFormerDatabase,
+  type DatabaseLocation,
+} from './db-storage';
 
 /**
  * Rename the old database file, and its journal, to the names this build opens.
  *
- * Does nothing when there is no old database, or when this build already has one: the database
- * in use is never replaced.
+ * Does nothing unless `found`, the database in use, is an old one in this store. So the caller must have
+ * located it, and the database of this build is never replaced.
  *
  * The database file under the old name is what marks the work as still to do, so it moves last. Until
  * then its journal is **copied**, not moved. An interruption therefore leaves the old build with both,
@@ -30,8 +37,8 @@ import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, locateDatabase } 
  * The app must hold the tab lock, and this must run before the database is opened. It needs a worker,
  * because sync access handles exist only there.
  */
-export async function adoptLegacyDatabaseFile(): Promise<void> {
-  if (!(await hasDatabaseFileToAdopt())) return;
+export async function adoptLegacyDatabaseFile(found: DatabaseLocation | null): Promise<void> {
+  if (!isFileToAdopt(found)) return;
 
   const root = await navigator.storage.getDirectory();
   for (const suffix of DB_SIDECAR_SUFFIXES) {
@@ -41,7 +48,7 @@ export async function adoptLegacyDatabaseFile(): Promise<void> {
     await moveFile({ directory: root, name: LEGACY_DB_BASENAME }, { directory: root, name: DB_BASENAME });
   } catch (error) {
     // The database stayed with the old build, so its journals here belong to nothing.
-    if (await hasDatabaseFileToAdopt().catch(() => false)) {
+    if (await locateDatabase().then(isFileToAdopt, () => false)) {
       for (const suffix of DB_SIDECAR_SUFFIXES) {
         await removeFile(root, `${DB_BASENAME}${suffix}`).catch(() => {});
       }
@@ -55,18 +62,58 @@ export async function adoptLegacyDatabaseFile(): Promise<void> {
   }
 }
 
-/** True when there is an old database file, and none in use under the current name. */
-async function hasDatabaseFileToAdopt(): Promise<boolean> {
-  const found = await locateDatabase();
-  return found?.build === 'former' && found.store === 'opfs';
+/** True when the database in use is an old file. */
+const isFileToAdopt = (found: DatabaseLocation | null): boolean =>
+  found?.build === 'former' && found.store === 'opfs';
+
+/**
+ * Remove the old file when it is only the original of `current`. An adoption by copy leaves it when the tab
+ * is closed before the last step. An old copy of the app would open it, and what is typed there would never
+ * come here. So this runs before the copy is used, and throws when the original cannot be removed.
+ *
+ * Any other old file is a database of its own, and stays.
+ */
+export async function removeAdoptedOriginal(current: DatabaseLocation): Promise<void> {
+  if (current.build !== 'current' || current.store !== 'opfs') return;
+  try {
+    const former = await locateFormerDatabase();
+    if (former?.store !== 'opfs') return;
+    const [ours, theirs] = await Promise.all([current.read(), former.read()]);
+    if (!(await isSameContent(ours.file, theirs.file))) return;
+    if (!(await isSameContent(ours.journal, theirs.journal))) return;
+  } catch (error) {
+    console.warn('[itemgubbins] could not compare the former database with this one', error);
+    return;
+  }
+  const root = await navigator.storage.getDirectory();
+  // The database first. Its journal beside it would still be needed, and alone it does no harm.
+  await removeFile(root, LEGACY_DB_BASENAME);
+  for (const suffix of DB_SIDECAR_SUFFIXES) {
+    await removeFile(root, `${LEGACY_DB_BASENAME}${suffix}`).catch(() => {});
+  }
+}
+
+/** How much of two files is compared at a time. */
+const COMPARED_BYTES = 4 * 1024 * 1024;
+
+async function isSameContent(a: Blob | null, b: Blob | null): Promise<boolean> {
+  if (!a || !b) return a === b;
+  if (a.size !== b.size) return false;
+  for (let at = 0; at < a.size; at += COMPARED_BYTES) {
+    const part = async (file: Blob) =>
+      new Uint8Array(await file.slice(at, at + COMPARED_BYTES).arrayBuffer());
+    const [left, right] = await Promise.all([part(a), part(b)]);
+    if (!left.every((byte, index) => byte === right[index])) return false;
+  }
+  return true;
 }
 
 /**
  * Throw if {@link adoptLegacyDatabaseFile} has a file to move and something else has it open, which is
  * what makes a move fail. Changes nothing, and needs a worker for the same reason.
  */
-export async function checkLegacyDatabaseFile(): Promise<void> {
-  if (!(await hasDatabaseFileToAdopt())) return;
+export async function checkLegacyDatabaseFile(found: DatabaseLocation | null): Promise<void> {
+  if (!isFileToAdopt(found)) return;
   const root = await navigator.storage.getDirectory();
   for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
     const file = await findFile(root, `${LEGACY_DB_BASENAME}${suffix}`);

@@ -44,6 +44,8 @@ export class SimulatedOpfs {
   readonly unopenable = new Set<string>();
   /** Files whose content cannot be read, by name. */
   readonly unreadable = new Set<string>();
+  /** Directories whose entries cannot be listed, by name. */
+  readonly unlistable = new Set<string>();
   /** How many bytes all the files together may have. A write that needs more fails, and changes nothing. */
   quota = Infinity;
   /** Set to open sync access handles a moment later, so that one can fail before the others open. */
@@ -181,6 +183,9 @@ class SimulatedDirectoryHandle {
   }
 
   async *entries() {
+    if (this.opfs.unlistable.has(this.name)) {
+      throw new DOMException(`"${this.name}" cannot be listed.`, 'NotReadableError');
+    }
     for (const [name, node] of [...this.node.entries]) {
       yield [
         name,

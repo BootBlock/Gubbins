@@ -169,6 +169,17 @@ export async function removePoolFile(directoryName: string, path: string): Promi
   }
 }
 
+/**
+ * Delete a stored file, and its slot with it, from a pool that no build is to use again. It goes in one step,
+ * and needs no worker. It throws while something has the file open, and then all of the file is there.
+ */
+export async function deletePoolFile(directoryName: string, path: string): Promise<void> {
+  const directory = await slotDirectory(directoryName);
+  for (const slot of (await listSlots(directoryName)) ?? []) {
+    if (slot.path === path) await directory?.removeEntry(slot.handle.name);
+  }
+}
+
 /** The header of a slot that holds a database under this path. {@link pathOf} is its inverse. */
 function headerOf(path: string): Uint8Array {
   const header = new Uint8Array(HEADER_BYTES);
