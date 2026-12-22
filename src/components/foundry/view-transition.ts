@@ -164,9 +164,10 @@ export function resolveRouteViewTransitionTypes({ pathChanged }: RouteChangeInfo
  * To resolve here after a report would stop the repeats, but a caller that waits for a load
  * (`router.load()`, `router.invalidate()`) would then see a failed one succeed.
  *
- * A caller of `router.navigate()` sees neither outcome. The router settles that promise only at the
- * end of an update that completes, so after a failed update it stays pending, whatever this function
- * returns. `src/app/router.test.ts` pins each of these counts, and the pending navigation.
+ * A caller of `router.navigate()` never sees the failure. The router settles that promise only at the
+ * end of an update that completes, whatever this function returns. So after a failed update it stays
+ * pending until a later navigation completes, and then it resolves with that one.
+ * `src/app/router.test.ts` pins each of these counts, and what becomes of the promise.
  */
 export function startRouteViewTransition(
   update: () => Promise<void>,

@@ -2,6 +2,8 @@
  * Test support for the View Transitions API, which happy-dom does not have.
  */
 
+import { ASYNC_UTIL_TIMEOUT_MS } from '../../vitest.timeouts';
+
 /** The promises of a transition that {@link stubBrowserViewTransitions} started. */
 export type StubbedViewTransition = Pick<ViewTransition, 'updateCallbackDone' | 'finished' | 'ready'>;
 
@@ -60,11 +62,12 @@ export const SKIPPED_ANIMATIONS = [
  *
  * They are put back on every path. An `action` that throws, rejects or never settles would otherwise
  * leave this collector in their place, and it would swallow every later rejection in the worker. So
- * an `action` that has not settled after `timeout` milliseconds fails the collection.
+ * an `action` that has not settled after `timeout` milliseconds fails the collection. The default is the
+ * budget of every other wait in the suite, because an `action` may load a screen on a busy machine.
  */
 export async function collectUnhandledRejections(
   action: () => unknown,
-  { timeout = 2000 }: { timeout?: number } = {},
+  { timeout = ASYNC_UTIL_TIMEOUT_MS }: { timeout?: number } = {},
 ): Promise<unknown[]> {
   const reported: unknown[] = [];
   const listener = (reason: unknown) => reported.push(reason);

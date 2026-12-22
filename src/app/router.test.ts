@@ -78,16 +78,16 @@ describe('route view transitions', () => {
 
   it.each(SKIPPED_ANIMATIONS)('reports nothing when the browser skips the animation (%s)', async (skip) => {
     const calls = stubBrowserViewTransitions({ skip });
-    // The first load of the router starts transitions of its own, so only the growth counts.
-    let beforeNavigation = -1;
+    // Loaded before the collection, whose deadline is for the navigation alone. The first load starts
+    // transitions of its own, so they are not counted.
+    const router = await loadRouter();
+    calls.length = 0;
     const reported = await collectUnhandledRejections(async () => {
-      const router = await loadRouter();
-      beforeNavigation = calls.length;
       await router.navigate({ to: '/contacts' });
       expect(router.state.resolvedLocation?.pathname).toBe('/contacts');
     });
 
-    expect(calls).toHaveLength(beforeNavigation + 1);
+    expect(calls).toHaveLength(1);
     expect(reported).toEqual([]);
   });
 
@@ -197,22 +197,32 @@ describe('route view transitions', () => {
     expect(reported).toEqual([failure, failure]);
   });
 
-  it('leaves a navigation pending when its update fails', async () => {
+  it('leaves a navigation whose update fails pending until a later one completes, then resolves it', async () => {
     stubBrowserViewTransitions();
     const router = await loadRouter();
+    const startTransition = router.startTransition;
     const failure = new Error('the update failed');
     const attempted = failUpdates(router, failure);
 
     // The router settles the promise of `navigate()` at the end of an update that completes, and
     // nowhere else. So a caller that waits for it learns nothing of the failure.
-    let settled = false;
+    let outcome = 'pending';
     const reported = await collectUnhandledRejections(() => {
-      const settle = () => (settled = true);
-      void router.navigate({ to: '/contacts' }).then(settle, settle);
+      void router.navigate({ to: '/contacts' }).then(
+        () => (outcome = 'resolved'),
+        () => (outcome = 'rejected'),
+      );
       return attempted;
     });
 
     expect(reported).toEqual([failure]);
-    expect(settled).toBe(false);
+    expect(outcome).toBe('pending');
+
+    // The end of the next update that completes settles every navigation still waiting.
+    router.startTransition = startTransition;
+    await router.navigate({ to: '/bookings' });
+    expect(router.state.resolvedLocation?.pathname).toBe('/bookings');
+    // The newest settles first and the ones behind it follow, so wait for this one's turn.
+    await vi.waitFor(() => expect(outcome).toBe('resolved'));
   });
 });
