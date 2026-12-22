@@ -72,8 +72,8 @@ thresholds, and vice versa.
 
 There are two ways to restore:
 
-- **Merge** — bring the backup's data *into* your current inventory without destroying what's
-  there. Non-destructive.
+- **Merge** — bring the backup's data *into* your current inventory. It keeps the records that only
+  you have. A record that is in both gets the version from the backup, **even if yours is newer**.
 - **Replace** — wipe the current data and restore the backup *exactly*. Destructive.
 
 > **ℹ️ Note**
@@ -158,6 +158,30 @@ up some space, and restore it again with **Merge**.
 An older backup can contain an empty file in place of a photo. itemGubbins never puts such a file over a
 photo that this device has. If this device does not have the photo, itemGubbins counts it as one that it
 could not save.
+
+### If a Replace restore is interrupted
+
+You can lose power, or close the tab, while a **Replace** writes the database. itemGubbins keeps your current
+database until all of the restored one is on the device.
+
+- If the restored database was not complete, itemGubbins opens the database that you had before. Start the
+  restore again.
+- If it was complete, the next start of itemGubbins finishes the restore. You do not need to do anything.
+
+The photos and the settings are written after the database. If the restore stopped before they were
+written, restore the same file again with **Merge**.
+
+### How much free space a Replace restore needs
+
+For a short time, the device has your current database and the restored one. So a **Replace** needs free
+space for these files:
+
+- one more copy of the database that is in the backup
+- the photos that are in the backup
+- the restore point, if you save it on the same device.
+
+If there is not enough space for the restored database, itemGubbins changes nothing. If only the photos do not
+fit, see [If some of the images can't be saved](#if-some-of-the-images-cant-be-saved).
 
 ### If the last step does not finish
 

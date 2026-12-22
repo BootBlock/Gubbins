@@ -257,6 +257,16 @@ async function chooseBackupFile(parsed: unknown) {
   });
 }
 
+describe('BackupDialog — what a merge does to records that are in both', () => {
+  it('says that the version from the backup wins, before and at the confirmation', async () => {
+    renderDialog('restore');
+    await chooseBackupFile(PARSED_BACKUP);
+    expect(screen.getByText(/gets the version from the backup, even if yours is newer/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('restore-backup'));
+    expect(screen.getByText(/replaces each record that is in both/)).toBeTruthy();
+  });
+});
+
 describe('BackupDialog — choosing which settings travel (issue #175)', () => {
   it('offers every group under the settings toggle, and hides them when it is off', () => {
     renderDialog('create');
