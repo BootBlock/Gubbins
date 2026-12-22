@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { repoPath } from '../test/repo-path';
+import { STORAGE_ADOPTED_KEY, completeStorageAdoption } from './former-name';
 
 /**
  * `public/adopt-gubbins-storage.js` is a plain static asset, so nothing else would run it. It is
@@ -17,23 +18,41 @@ afterEach(() => {
 });
 
 describe('adopting the settings saved under the former name', () => {
-  it('renames every old key and leaves other keys alone', () => {
+  it('carries every old key across and leaves other keys alone', () => {
     localStorage.setItem('gubbins:layout', 'a');
     localStorage.setItem('gubbins:preferences', 'b');
     localStorage.setItem('another-app', 'c');
     run();
+    completeStorageAdoption();
     expect(stored()).toEqual({
       'itemgubbins:layout': 'a',
       'itemgubbins:preferences': 'b',
       'another-app': 'c',
+      [STORAGE_ADOPTED_KEY]: '1',
     });
   });
 
-  it('never replaces a setting this build has already saved', () => {
-    localStorage.setItem('gubbins:layout', 'old');
-    localStorage.setItem('itemgubbins:layout', 'current');
+  it('takes what an old tab saved last, until the adoption is complete', () => {
+    localStorage.setItem('gubbins:layout', 'first');
     run();
-    expect(stored()).toEqual({ 'itemgubbins:layout': 'current' });
+    localStorage.setItem('gubbins:layout', 'later');
+    run();
+    expect(localStorage.getItem('itemgubbins:layout')).toBe('later');
+  });
+
+  it('never replaces a setting once the adoption is complete', () => {
+    run();
+    completeStorageAdoption();
+    localStorage.setItem('itemgubbins:layout', 'current');
+    localStorage.setItem('gubbins:layout', 'from an old copy of the app');
+    run();
+    expect(localStorage.getItem('itemgubbins:layout')).toBe('current');
+  });
+
+  it('keeps an old setting that was never copied', () => {
+    localStorage.setItem('gubbins:layout', 'the only copy');
+    completeStorageAdoption();
+    expect(localStorage.getItem('gubbins:layout')).toBe('the only copy');
   });
 
   it('runs before the module bundle, where the stores read storage', () => {

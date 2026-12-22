@@ -25,7 +25,8 @@ import {
 } from '@/lib/env/support-diagnosis';
 import { isolationWaived } from '@/lib/env/isolation-waiver';
 import { detectDbStorageLayout } from '@/db/db-storage';
-import { adoptLegacyDatabaseFile, findLegacyTab } from '@/db/legacy-database';
+import { findLegacyTab } from '@/db/legacy-database';
+import { completeStorageAdoption } from '@/lib/former-name';
 import { acquireDatabaseTabLock, type TabLockDenial } from '@/db/tab-lock';
 import { bootDatabase, countStoredItems, type DbBootResult } from '@/db/client';
 import { DbError } from '@/db/errors';
@@ -222,8 +223,8 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
 
   // 3. Boot the database and migrate to the target schema.
   try {
-    await adoptLegacyDatabaseFile();
     const result = await bootDatabase();
+    completeStorageAdoption();
 
     // 3a. Was there a database here before this one? Read the marker *before* re-stamping it, and
     // stamp it either way: a device that has booted once is a device whose next disappearance is

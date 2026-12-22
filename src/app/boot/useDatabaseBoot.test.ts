@@ -40,10 +40,8 @@ vi.mock('@/db/db-storage', () => ({
 }));
 
 const findLegacyTab = vi.fn(() => Promise.resolve(null as { whenReleased: Promise<void> } | null));
-const adoptLegacyDatabaseFile = vi.fn(() => Promise.resolve());
 vi.mock('@/db/legacy-database', () => ({
   findLegacyTab: () => findLegacyTab(),
-  adoptLegacyDatabaseFile: () => adoptLegacyDatabaseFile(),
 }));
 
 vi.mock('@/db/client', () => ({
@@ -78,7 +76,6 @@ afterEach(() => {
     .mockResolvedValue({ cause: 'browser-unsupported', missing: [], signals: {} });
   acquireDatabaseTabLock.mockClear();
   findLegacyTab.mockReset().mockResolvedValue(null);
-  adoptLegacyDatabaseFile.mockReset().mockResolvedValue(undefined);
   bootDatabase.mockClear().mockResolvedValue({ driver: {}, migration: { from: 0, to: 1, applied: [] } });
   countStoredItems.mockClear().mockResolvedValue(0);
   detectDbStorageLayout.mockClear().mockResolvedValue('none');
@@ -431,18 +428,17 @@ describe('useDatabaseBoot — `schema-too-new` lab flag', () => {
 });
 
 describe('useDatabaseBoot — a database from before the rename', () => {
-  it('adopts it before the database is opened', async () => {
-    const order: string[] = [];
-    adoptLegacyDatabaseFile.mockImplementation(async () => void order.push('adopt'));
-    bootDatabase.mockImplementation(async () => {
-      order.push('boot');
-      return { driver: {}, migration: { from: 0, to: 1, applied: [] } };
-    });
+  it('retires the old settings only once the database has opened', async () => {
+    localStorage.setItem('gubbins:layout', 'old');
+    localStorage.setItem('itemgubbins:layout', 'old');
+    bootDatabase.mockRejectedValueOnce(new Error('locked'));
+    const failed = renderHook(() => useDatabaseBoot());
+    await waitFor(() => expect(failed.result.current.status).toBe('error'));
+    expect(localStorage.getItem('gubbins:layout')).toBe('old');
 
-    const { result } = renderHook(() => useDatabaseBoot());
-    await waitFor(() => expect(result.current.status).toBe('ready'));
-
-    expect(order).toEqual(['adopt', 'boot']);
+    const opened = renderHook(() => useDatabaseBoot());
+    await waitFor(() => expect(opened.result.current.status).toBe('ready'));
+    expect(localStorage.getItem('gubbins:layout')).toBeNull();
   });
 
   it('leaves it alone while a tab running the old build has it open', async () => {
@@ -451,7 +447,6 @@ describe('useDatabaseBoot — a database from before the rename', () => {
     const { result } = renderHook(() => useDatabaseBoot());
     await waitFor(() => expect(result.current).toMatchObject({ status: 'multi-tab', reason: 'held' }));
 
-    expect(adoptLegacyDatabaseFile).not.toHaveBeenCalled();
     expect(bootDatabase).not.toHaveBeenCalled();
   });
 });

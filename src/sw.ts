@@ -254,9 +254,16 @@ sw.addEventListener('activate', (event) => {
       // manifest (issue #499), so it is simply another superseded cache, and this is the first
       // moment deleting it is safe — the clients it was serving are about to be claimed onto
       // this build.
+      //
+      // Only this app's own caches are considered. Cache Storage belongs to the origin, which on
+      // GitHub Pages is shared with every other app published there.
       const keys = await caches.keys();
       const keep = new Set([CACHE, SHARE_INBOX_CACHE, OCR_ASSET_CACHE, BRIDGE_ORIGIN_CACHE, SW_STATE_CACHE]);
-      await Promise.all(keys.filter((key) => !keep.has(key)).map((key) => caches.delete(key)));
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith('itemgubbins-') && !keep.has(key))
+          .map((key) => caches.delete(key)),
+      );
       await recordInServicePrecache();
       // Reclaim any share that was stashed but never consumed (its landing tab was dismissed),
       // while keeping a just-stashed, still-in-flight share.

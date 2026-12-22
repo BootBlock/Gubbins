@@ -559,7 +559,14 @@ describe('src/sw.ts — the registered bridge origin reaches both delivered CSP 
     const deleted: string[] = [];
     vi.stubGlobal('caches', {
       open: cachesOpen,
-      keys: vi.fn().mockResolvedValue(['itemgubbins-precache-v1', BRIDGE_ORIGIN_CACHE, 'stale']),
+      keys: vi
+        .fn()
+        .mockResolvedValue([
+          'itemgubbins-precache-v1',
+          BRIDGE_ORIGIN_CACHE,
+          'itemgubbins-stale',
+          'another-app',
+        ]),
       delete: vi.fn((key: string) => {
         deleted.push(key);
         return Promise.resolve(true);
@@ -578,6 +585,8 @@ describe('src/sw.ts — the registered bridge origin reaches both delivered CSP 
     // Sweeping it would silently re-block the bridge on every deploy — and the app would report
     // it as an outage rather than as something a reload fixes.
     expect(deleted).not.toContain(BRIDGE_ORIGIN_CACHE);
-    expect(deleted).toContain('stale');
+    expect(deleted).toContain('itemgubbins-stale');
+    // The origin is shared, so another app's cache is not this worker's to delete.
+    expect(deleted).not.toContain('another-app');
   });
 });

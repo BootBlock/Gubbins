@@ -145,6 +145,9 @@ describe('scan-payload', () => {
       id: UUID,
     });
     expect(parseScannedCode(`itemgubbins:item:${UUID}`)).toEqual({ kind: 'item', id: UUID });
+    // Written before the app was renamed, and possibly printed.
+    expect(parseScannedCode(`gubbins:item:${UUID}`)).toEqual({ kind: 'item', id: UUID });
+    expect(parseScannedCode(`GUBBINS:LOCATION:${UUID}`)).toEqual({ kind: 'location', id: UUID });
     expect(parseScannedCode('hello world')).toBeNull();
   });
 

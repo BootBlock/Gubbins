@@ -6,6 +6,7 @@
  * Browser for SQLite), a JSON dump, or hard-reset local storage as a last resort.
  * Every action is defensive — the database may be in a poor state.
  */
+import { FORMER_KEY_PREFIX } from '@/lib/former-name';
 import { downloadBlob, fileTimestamp } from '@/lib/download';
 import { saveBeforeDestroying, type SafeSave, type SaveFileKind } from '@/lib/save-file';
 import { resetAppShell } from '@/lib/app-shell-reset';
@@ -434,7 +435,7 @@ export async function clearLocalAppState(): Promise<void> {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('itemgubbins:')) keys.push(key);
+      if (key && (key.startsWith('itemgubbins:') || key.startsWith(FORMER_KEY_PREFIX))) keys.push(key);
     }
     for (const key of keys) localStorage.removeItem(key);
   } catch {

@@ -5,13 +5,13 @@
  * the same origin, so an existing user's inventory is still in this browser under the old name.
  * Without this step they would open the renamed app and find it empty.
  *
- * A plain OPFS file is adopted here, on the main thread. A database in the `opfs-sahpool`
- * fallback can only be reached through its VFS, so the worker adopts that one (see
- * `worker/sqlite-bootstrap.ts`), using the names below.
+ * `worker/sqlite-bootstrap.ts` adopts the database as part of opening it, so nothing can open an
+ * empty database beside one that has not moved yet. A plain OPFS file is renamed here. One in the
+ * `opfs-sahpool` fallback can only be reached through its VFS, so the bootstrap copies it.
  *
- * The settings in `localStorage` are adopted earlier still, by `public/adopt-gubbins-storage.js`.
+ * The settings in `localStorage` are adopted earlier, by `public/adopt-gubbins-storage.js`.
  */
-import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, readPlainDatabaseFile } from './db-storage';
+import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, readRootFile } from './db-storage';
 
 /** The Web Lock a tab still running the old build holds while it has the database open. */
 const LEGACY_DB_TAB_LOCK = 'gubbins:db-tab';
@@ -43,12 +43,12 @@ export async function findLegacyTab(): Promise<{ readonly whenReleased: Promise<
  * what marks the work as still to do. An interruption between the two therefore resumes on the
  * next boot, instead of leaving a database without the journal that repairs it.
  *
- * The caller must hold the tab lock, and must call this before the database is opened.
+ * The app must hold the tab lock, and this must run before the database is opened.
  */
 export async function adoptLegacyDatabaseFile(): Promise<void> {
-  const legacy = await readPlainDatabaseFile(LEGACY_DB_BASENAME);
+  const legacy = await readRootFile(LEGACY_DB_BASENAME);
   if (!legacy || legacy.size === 0) return;
-  const current = await readPlainDatabaseFile();
+  const current = await readRootFile(DB_BASENAME);
   if (current && current.size > 0) return;
 
   const root = await navigator.storage.getDirectory();

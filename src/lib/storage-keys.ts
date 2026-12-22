@@ -28,6 +28,8 @@
  * quietly falling out of both curated lists.
  */
 
+import { STORAGE_ADOPTED_KEY } from './former-name';
+
 /**
  * The erase targets that own local keys. A subset of `EraseTargetId`: `erase-targets.ts` reads
  * these through a helper whose parameter intersects this union with its own target ids, so a
@@ -321,6 +323,14 @@ export const STORAGE_KEYS = [
     eraseGroup: null,
     backupIncluded: false,
     note: 'Proof that this device has held a database (issue #505). Kept out of every selective erase deliberately: clearing it would make the next genuine storage wipe indistinguishable from a first run, which is the silence this marker exists to break. It is device-specific, so it never travels in a backup, and the Safe-Mode reset clears it before deleting the database it describes.',
+  },
+  {
+    key: STORAGE_ADOPTED_KEY,
+    store: 'lib/former-name',
+    storage: 'local',
+    eraseGroup: null,
+    backupIncluded: false,
+    note: 'Proof that the settings saved under the former name were adopted. Clearing it on its own would let an old copy of the app replace newer settings, and it says nothing about any other device.',
   },
   {
     key: 'itemgubbins:lab',

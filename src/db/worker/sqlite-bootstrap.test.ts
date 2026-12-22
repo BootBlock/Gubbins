@@ -175,6 +175,15 @@ describe('a fallback database from before the rename', () => {
     expect(poolFiles[LEGACY_SAHPOOL_DIRECTORY].get(OLD)).toEqual(DATA);
   });
 
+  it('does not block the start when it is the empty file of an unfinished first run', async () => {
+    poolFiles[LEGACY_SAHPOOL_DIRECTORY] = new Map([[OLD, new Uint8Array()]]);
+
+    const { bootstrapDatabase } = await freshBootstrap();
+
+    expect((await bootstrapDatabase()).vfs).toBe('opfs-sahpool');
+    expect(poolFiles[LEGACY_SAHPOOL_DIRECTORY]).toBeUndefined();
+  });
+
   it('stays where it is, and can still be exported, when its journal cannot be applied', async () => {
     sahPoolDb.exec.mockImplementationOnce(() => {
       throw new Error('disk I/O error');
@@ -186,6 +195,33 @@ describe('a fallback database from before the rename', () => {
     expect(poolFiles[SAHPOOL_DIRECTORY].has(CURRENT)).toBe(false);
     expect(await readLegacyPoolDatabase()).toEqual(DATA);
   });
+});
+
+it('adopts a plain database from before the rename before it opens one', async () => {
+  // Opened first, the old database would sit unseen beside a new and empty one.
+  stubSqlite({ primaryVfs: true });
+  const files = new Map([['gubbins.sqlite3', 'data']]);
+  vi.stubGlobal('navigator', {
+    storage: {
+      getDirectory: async () => ({
+        getFileHandle: async (name: string) => {
+          if (!files.has(name)) throw new DOMException('No such file.', 'NotFoundError');
+          return {
+            getFile: async () => new File([files.get(name)!], name),
+            move: async (to: string) => {
+              files.set(to, files.get(name)!);
+              files.delete(name);
+            },
+          };
+        },
+      }),
+    },
+  });
+
+  const { bootstrapDatabase } = await freshBootstrap();
+  expect((await bootstrapDatabase()).vfs).toBe('opfs');
+
+  expect([...files]).toEqual([['itemgubbins.sqlite3', 'data']]);
 });
 
 describe('resolveVfsTarget — where a restore must write', () => {

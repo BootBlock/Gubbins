@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { adoptLegacyDatabaseFile, findLegacyTab } from './legacy-database';
-import { detectDbStorageLayout } from './db-storage';
+import { detectDbStorageLayout, readPlainDatabaseFile } from './db-storage';
 
 /**
  * An OPFS root backed by a map. `movable` says whether handles can be renamed in place, which not
@@ -114,6 +114,8 @@ it('counts a database under the old name as this origin’s database', async () 
   // Otherwise a browser without isolation would open an empty fallback database beside it.
   stubOpfs({ 'gubbins.sqlite3': 'data' });
   expect(await detectDbStorageLayout()).toBe('opfs');
+  // And Safe Mode, which copies this file before a restore, would find nothing to lose.
+  expect(await (await readPlainDatabaseFile())?.text()).toBe('data');
 });
 
 describe('findLegacyTab', () => {

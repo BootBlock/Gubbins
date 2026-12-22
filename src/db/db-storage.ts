@@ -71,10 +71,8 @@ export type DbStorageLayout = 'opfs' | 'sahpool' | 'none';
  * managed to use.
  */
 export async function detectDbStorageLayout(): Promise<DbStorageLayout> {
-  for (const name of [DB_BASENAME, LEGACY_DB_BASENAME]) {
-    const file = await readPlainDatabaseFile(name);
-    if (file && file.size > 0) return 'opfs';
-  }
+  const file = await readPlainDatabaseFile();
+  if (file && file.size > 0) return 'opfs';
   return (await hasSahPoolStore()) ? 'sahpool' : 'none';
 }
 
@@ -99,11 +97,24 @@ export async function hasDirectory(name: string): Promise<boolean> {
 /**
  * The plain-OPFS database file, or `null` when this origin has none (or has no OPFS at all).
  *
+ * A database still under the app's former name counts, until it is adopted. Otherwise Safe Mode
+ * would find "nothing to lose" on a device whose adoption had failed, and restore over it.
+ */
+export async function readPlainDatabaseFile(): Promise<File | null> {
+  const current = await readRootFile(DB_BASENAME);
+  if (current && current.size > 0) return current;
+  const legacy = await readRootFile(LEGACY_DB_BASENAME);
+  return legacy && legacy.size > 0 ? legacy : current;
+}
+
+/**
+ * One file in the OPFS root, or `null` when it is not there.
+ *
  * Only *absence* is benign. Anything else — a locked file, an I/O error — means a database is
  * there and could not be read, so the failure reaches the caller: a restore that swallowed it
  * would overwrite data no copy exists of (issue #198).
  */
-export async function readPlainDatabaseFile(name: string = DB_BASENAME): Promise<File | null> {
+export async function readRootFile(name: string): Promise<File | null> {
   const root = await opfsRoot();
   if (!root) return null;
   try {

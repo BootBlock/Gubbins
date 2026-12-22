@@ -25,6 +25,7 @@ import sqlite3InitModule, {
 } from '@sqlite.org/sqlite-wasm';
 import { DbError } from '../errors';
 import { DB_FILENAME } from '../db-file';
+import { adoptLegacyDatabaseFile } from '../legacy-database';
 import {
   LEGACY_DB_BASENAME,
   LEGACY_SAHPOOL_DIRECTORY,
@@ -138,7 +139,10 @@ async function adoptLegacyPool(pool: SAHPoolUtil): Promise<void> {
   } finally {
     db.close();
   }
-  await pool.importDb(DB_FILENAME, await legacy.exportFile(LEGACY_POOL_FILENAME));
+  // An empty file is what a first run leaves if it stops before its first commit. `importDb` refuses
+  // one, and there is nothing in it to keep.
+  const bytes = await legacy.exportFile(LEGACY_POOL_FILENAME);
+  if (bytes.byteLength > 0) await pool.importDb(DB_FILENAME, bytes);
   await legacy.removeVfs();
 }
 
@@ -207,6 +211,7 @@ async function openConnection(sqlite3: Sqlite3Static): Promise<{ db: OpfsDatabas
   }
 
   try {
+    await adoptLegacyDatabaseFile();
     // Flags 'c': open read-write, creating the database file if it does not exist.
     return { db: new sqlite3.oo1.OpfsDb(DB_FILENAME, 'c'), vfs: OPFS_VFS };
   } catch (err) {

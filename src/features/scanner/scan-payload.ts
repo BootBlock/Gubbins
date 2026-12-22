@@ -17,6 +17,7 @@
  * dead-ending on "not an itemGubbins code". GTIN validation lives in the pure {@link parseGtin}.
  */
 import { ITEM_QR_PARAM, LOCATION_QR_PARAM } from '@/db/repositories/constants';
+import { fromFormerName } from '@/lib/former-name';
 import { parseGtin } from './gtin';
 
 /** A canonical UUID (any version), case-insensitive. */
@@ -201,7 +202,8 @@ function parseOverrideBase(value: string): string | null {
  * are disjoint, so an item code never resolves as a location or vice-versa.
  */
 export function parseScannedCode(raw: string): ScannedCode | null {
-  const text = raw.trim();
+  // A printed code cannot be renamed, so a token from before the rename still counts.
+  const text = fromFormerName(raw.trim());
   if (text.length === 0) return null;
 
   // 1) bare UUID → item (the pre-Phase-73 contract; item codes are bare UUIDs).
