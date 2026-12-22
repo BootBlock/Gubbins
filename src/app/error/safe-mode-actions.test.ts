@@ -42,7 +42,6 @@ import {
   isSqliteFile,
   overwriteDatabaseFile,
   restoreRawSqlite,
-  StaleJournalError,
 } from './safe-mode-actions';
 import { setStorageOutcomeObserver } from '@/features/storage/exhaustion';
 import { SAHPOOL_DIRECTORY } from '@/db/db-storage';
@@ -364,6 +363,27 @@ describe('restoreRawSqlite (issue #198)', () => {
   });
 });
 
+describe('restoreRawSqlite — the reload', () => {
+  const reload = vi.fn();
+  beforeEach(() => {
+    reload.mockClear();
+    vi.stubGlobal('location', { reload });
+  });
+
+  it('reloads by itself after a clean restore', async () => {
+    mockOpfs(4096);
+    expect(await restoreRawSqlite(sqliteFile(), { save: anchorSave() })).toMatchObject({ unfinished: false });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the reload to the user when the last step did not finish', async () => {
+    // The user must close the other tabs first, because one of them can have the old file open.
+    mockOpfs(4096, { failAt: 'remove' });
+    expect(await restoreRawSqlite(sqliteFile(), { save: anchorSave() })).toMatchObject({ unfinished: true });
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
 describe('restoreRawSqlite — schema baseline (issue #501)', () => {
   it('refuses an intact database built by another version and touches nothing', async () => {
     // The bug this closes: the file passes every structural check, so the old code overwrote a
@@ -439,21 +459,23 @@ describe('overwriteDatabaseFile (issue #203)', () => {
     }
   });
 
-  it('raises a sidecar removal that fails for a reason other than absence', async () => {
+  it('reports a sidecar removal that fails for a reason other than absence', async () => {
     // The new database is on disk but an old journal survives beside it — replaying that over
     // the fresh file is exactly the corruption the caller must not reload into.
     mockOpfs(4096, { failAt: 'remove' });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: true });
+    // The user reads only what to do, so the log is where the file and the cause are.
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('itemgubbins.sqlite3-journal'),
+      expect.objectContaining({ name: 'NoModificationAllowedError' }),
+    );
   });
 
-  it('names the sidecar it could not remove, and keeps the cause', async () => {
-    mockOpfs(4096, { failAt: 'remove' });
-
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toMatchObject({
-      sidecar: 'itemgubbins.sqlite3-journal',
-      cause: expect.objectContaining({ name: 'NoModificationAllowedError' }),
-    });
+  it('says that nothing is left to do after a clean write', async () => {
+    mockOpfs(4096);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: false });
   });
 
   /**
@@ -484,7 +506,7 @@ describe('overwriteDatabaseFile (issue #203)', () => {
       unacknowledgedLoss: { detectedAt: 2, lastSeenAt: 1, lastKnownItems: 42 },
     });
 
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: true });
 
     expect(readDbPresence()?.unacknowledgedLoss).toBeNull();
   });
@@ -549,11 +571,11 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
     expect(order).toEqual(['write', 'dispose']);
   });
 
-  it('still raises a sidecar the worker could not clear', async () => {
+  it('still reports a sidecar the worker could not clear', async () => {
     mockOpfs('absent', { sahPool: true });
     writeDatabaseFile.mockResolvedValue({ staleSidecar: 'itemgubbins.sqlite3-journal' });
 
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: true });
   });
 
   it.each([
@@ -568,9 +590,9 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
       opfs.install();
       throw new Error('The database worker did not answer.');
     });
-    const restored = expect(overwriteDatabaseFile(sqliteBytes())).rejects;
-    if (isStored) await restored.toBeInstanceOf(StaleJournalError);
-    else await restored.toThrow('did not answer');
+    const restored = overwriteDatabaseFile(sqliteBytes());
+    if (isStored) expect(await restored).toEqual({ unfinished: true });
+    else await expect(restored).rejects.toThrow('did not answer');
   });
 
   it('does not call a database restored when a journal beside it cannot be applied', async () => {

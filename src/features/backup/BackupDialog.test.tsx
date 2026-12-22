@@ -8,6 +8,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { BackupDialog } from './BackupDialog';
+import { NOTHING_MISSED } from '@/app/error/restore-shortfall';
+import { rememberRestoreNotice } from './restore-backup';
 import { useSessionStore } from '@/state/stores/useSessionStore';
 import { UNRESTRICTED_AUTHORITY } from '@/features/users/permissions';
 import { ADMIN_USER_ID } from '@/db/repositories/constants';
@@ -287,7 +289,7 @@ describe('BackupDialog — choosing which settings travel (issue #175)', () => {
     // The restore point is the undo for a destructive Replace — the user never chose its shape,
     // so it must not inherit the create tab's "device settings off" default and lose them.
     mockCreateBackup.mockResolvedValue(BACKUP_RESULT);
-    mockRestoreBackup.mockResolvedValue({ reloadRequired: false, imagesMissed: 0, message: 'done' });
+    mockRestoreBackup.mockResolvedValue({ ...NOTHING_MISSED, reloadRequired: false, message: 'done' });
     renderDialog('restore');
     await chooseBackupFile(PARSED_BACKUP);
 
@@ -307,7 +309,7 @@ describe('BackupDialog — choosing which settings travel (issue #175)', () => {
     // the zip *built*. A browser that dropped the download looked exactly like one that saved it,
     // and the wipe went ahead on the strength of that.
     mockCreateBackup.mockResolvedValue({ ...BACKUP_RESULT, secured: false });
-    mockRestoreBackup.mockResolvedValue({ reloadRequired: false, imagesMissed: 0, message: 'done' });
+    mockRestoreBackup.mockResolvedValue({ ...NOTHING_MISSED, reloadRequired: false, message: 'done' });
     renderDialog('restore');
     await chooseBackupFile(PARSED_BACKUP);
 
@@ -357,7 +359,7 @@ describe('BackupDialog — choosing which settings travel (issue #175)', () => {
   });
 
   it('applies only the groups left ticked when restoring', async () => {
-    mockRestoreBackup.mockResolvedValue({ reloadRequired: false, imagesMissed: 0, message: 'done' });
+    mockRestoreBackup.mockResolvedValue({ ...NOTHING_MISSED, reloadRequired: false, message: 'done' });
     renderDialog('restore');
     await chooseBackupFile(PARSED_WITH_SETTINGS);
 
@@ -383,9 +385,11 @@ describe('BackupDialog — a restore that could not save every image (issue #639
   it('hands a partial restore on as a warning-toned success, not an error', async () => {
     const onRestored = vi.fn();
     mockRestoreBackup.mockResolvedValue({
+      ...NOTHING_MISSED,
       reloadRequired: false,
+      images: 12,
       imagesMissed: 3,
-      message: 'Merged in backup — 10 items, 12 images. 3 images could not be saved to this device.',
+      message: 'Merged in backup — 10 items, 12 images.',
     });
     render(<BackupDialog open onClose={() => {}} onRestored={onRestored} />);
     fireEvent.click(screen.getByRole('tab', { name: /restore/i }));
@@ -397,7 +401,9 @@ describe('BackupDialog — a restore that could not save every image (issue #639
     });
 
     expect(onRestored).toHaveBeenCalledWith({
-      message: 'Merged in backup — 10 items, 12 images. 3 images could not be saved to this device.',
+      message:
+        'Merged in backup — 10 items, 12 images. 3 of 12 images could not be saved to this device. ' +
+        'The storage may be full. Keep your backup file, so that you can restore them later.',
       tone: 'warning',
     });
     expect(screen.getByTestId('restore-error-live-region').textContent).toBe('');
@@ -406,8 +412,8 @@ describe('BackupDialog — a restore that could not save every image (issue #639
   it('keeps the ordinary voice when nothing was missed', async () => {
     const onRestored = vi.fn();
     mockRestoreBackup.mockResolvedValue({
+      ...NOTHING_MISSED,
       reloadRequired: false,
-      imagesMissed: 0,
       message: 'Merged in backup — 10 items.',
     });
     render(<BackupDialog open onClose={() => {}} onRestored={onRestored} />);
@@ -420,6 +426,77 @@ describe('BackupDialog — a restore that could not save every image (issue #639
     });
 
     expect(onRestored).toHaveBeenCalledWith({ message: 'Merged in backup — 10 items.', tone: 'info' });
+  });
+});
+
+describe('BackupDialog — a restore that needs a reload', () => {
+  const reload = vi.fn();
+  const onClose = vi.fn();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('location', { reload });
+  });
+  afterEach(() => {
+    act(() => useSessionStore.setState({ authority: UNRESTRICTED_AUTHORITY }));
+    vi.unstubAllGlobals();
+  });
+
+  async function restoreWith(outcome: object) {
+    mockRestoreBackup.mockResolvedValue({
+      ...NOTHING_MISSED,
+      reloadRequired: true,
+      message: 'Replaced from backup — 10 items.',
+      ...outcome,
+    });
+    render(<BackupDialog open onClose={onClose} />);
+    fireEvent.click(screen.getByRole('tab', { name: /restore/i }));
+    await chooseBackupFile(PARSED_BACKUP);
+    fireEvent.click(screen.getByTestId('restore-backup'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('confirm-restore-backup'));
+    });
+  }
+
+  it('reloads by itself when nothing is left to finish, and says after it which settings are missing', async () => {
+    await restoreWith({ settingsMissed: true });
+
+    expect(reload).toHaveBeenCalledOnce();
+    expect(rememberRestoreNotice).toHaveBeenCalledWith({
+      message:
+        'Replaced from backup — 10 items. Some or all of your settings could not be restored. ' +
+        'Keep your backup file, so that you can restore them later.',
+      tone: 'warning',
+    });
+  });
+
+  it('shows only what is missing, what to do, and the reload when the restore is unfinished', async () => {
+    await restoreWith({ unfinished: true, images: 5, imagesMissed: 2, settingsMissed: true });
+
+    expect(reload).not.toHaveBeenCalled();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Your data was restored');
+    expect(alert).toHaveTextContent('2 of 5 images could not be saved');
+    expect(alert).toHaveTextContent('settings could not be restored');
+    expect(alert).toHaveTextContent('Close all other itemGubbins tabs. Then reload this page');
+    // Nothing else can be used: a preference that is changed now would save the old ones over the restored.
+    expect(screen.queryByRole('tab')).toBeNull();
+    const usable = screen.getAllByRole('button').filter((button) => !(button as HTMLButtonElement).disabled);
+    expect(usable).toEqual([screen.getByTestId('reload-after-partial-restore')]);
+    expect(usable[0]).toHaveFocus();
+
+    fireEvent.click(usable[0]!);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('cannot be closed, and stays when the role narrows', async () => {
+    await restoreWith({ unfinished: true });
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => useSessionStore.setState({ authority: { mode: 'granted', grants: new Set(['sync:read']) } }));
+    expect(screen.getByTestId('reload-after-partial-restore')).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

@@ -1559,7 +1559,11 @@ describe('a restore', () => {
       opfs.failBefore = () => true;
       return true;
     };
-    expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: false });
+    // The code is what gives the user a sentence of their own: keep the file, and restore it again.
+    expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({
+      ok: false,
+      error: { code: 'RESTORE_LOST' },
+    });
   });
 
   it('leaves the pool without a database that was cut off, when there is no whole one', async () => {

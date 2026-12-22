@@ -19,9 +19,9 @@ import {
   isSqliteFile,
   overwriteDatabaseFile,
   prepareDestructiveRestore,
-  StaleJournalError,
   type RestoreOptions,
 } from '@/app/error/safe-mode-actions';
+import { mustBeRead, NOTHING_MISSED, type RestoreShortfall } from '@/app/error/restore-shortfall';
 import { BASELINE_REVISION } from '@/db/migrations';
 import { writeImageFiles, type OpfsImageFile } from '@/features/images/opfs-images';
 import {
@@ -138,14 +138,6 @@ export function readArchive(zip: Uint8Array): ArchiveContents {
   return parseArchive(entries);
 }
 
-/** What a completed archive restore left behind for the caller to say (issue #639). */
-export interface ArchiveRestoreOutcome {
-  /** How many full-resolution images the archive carried. */
-  readonly images: number;
-  /** How many of them could not be written back to this device — 0 on a clean restore. */
-  readonly imagesMissed: number;
-}
-
 /**
  * Restore a full archive (`.zip`) onto this device (§2.7 / §3). **Destructive** — the
  * caller must confirm first. Unzips the archive, checks the archived database is sound and
@@ -155,13 +147,11 @@ export interface ArchiveRestoreOutcome {
  * `DamagedDatabaseError` / `IncompatibleDatabaseError` / `RestorePointError` /
  * `RestorePointNotSavedError` from the pre-flight — all before any OPFS write.
  *
- * **Reloads itself only on a clean restore** (issue #639). Where an image could not be written
- * the database is already replaced and the worker already released, so this returns instead —
- * the shortfall is the caller's to report, and the reload is the caller's to offer once it has
- * been read. Returning is never a failure: by this point the archive's data *is* this device's
- * data, whatever the image count says.
+ * **Reloads itself only on a clean restore** (issue #639). When an image could not be written, or the
+ * database still has a step to finish, this returns instead, and the caller tells the user to reload.
+ * That is never a failure: the archive's data is this device's data by then.
  */
-export async function restoreArchive(file: File, options: RestoreOptions): Promise<ArchiveRestoreOutcome> {
+export async function restoreArchive(file: File, options: RestoreOptions): Promise<RestoreShortfall> {
   const zip = new Uint8Array(await file.arrayBuffer());
   const { sqlite, images, manifest } = readArchive(zip); // validates before we touch OPFS
 
@@ -175,17 +165,8 @@ export async function restoreArchive(file: File, options: RestoreOptions): Promi
 
   await prepareDestructiveRestore(sqlite, options);
 
-  // The database bytes commit before the old session's sidecars are cleared, so a
-  // `StaleJournalError` means the restore *did* land and only the cleanup failed. Finish
-  // re-hydrating the images so both halves match the archive, then surface it instead of
-  // reloading — opening the restored file beside a hot journal would roll it back (#203).
-  let staleJournal: StaleJournalError | undefined;
-  try {
-    await overwriteDatabaseFile(sqlite);
-  } catch (error) {
-    if (!(error instanceof StaleJournalError)) throw error;
-    staleJournal = error;
-  }
+  // A database that still has a step to finish is stored all the same, so its images belong beside it (#203).
+  const { unfinished } = await overwriteDatabaseFile(sqlite);
   const report = await writeImageFiles(images);
   if (report.failed.length > 0) {
     // The count is all the sentence the user gets; keep the reason for the console.
@@ -194,8 +175,8 @@ export async function restoreArchive(file: File, options: RestoreOptions): Promi
       report.failure,
     );
   }
-  if (staleJournal) throw staleJournal;
-
-  if (report.failed.length === 0) location.reload();
-  return { images: images.length, imagesMissed: report.failed.length };
+  const imagesMissed = report.failed.length;
+  const outcome = { ...NOTHING_MISSED, unfinished, images: images.length, imagesMissed };
+  if (!mustBeRead(outcome)) location.reload();
+  return outcome;
 }

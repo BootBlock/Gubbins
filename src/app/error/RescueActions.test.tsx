@@ -9,6 +9,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RescueActions } from './RescueActions';
+import { NOTHING_MISSED } from './restore-shortfall';
 
 vi.mock('./safe-mode-actions', () => ({
   downloadRawSqlite: vi.fn(),
@@ -92,6 +93,8 @@ function backupResult(overrides: { items?: number; images?: number; skipped?: re
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(actions.restoreRawSqlite).mockResolvedValue(NOTHING_MISSED);
+  vi.mocked(restoreArchive).mockResolvedValue(NOTHING_MISSED);
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -438,7 +441,7 @@ describe('RescueActions', () => {
     });
 
     it('calls it a partial success, and offers the reload the restore now depends on', async () => {
-      vi.mocked(restoreArchive).mockResolvedValue({ images: 12, imagesMissed: 3 });
+      vi.mocked(restoreArchive).mockResolvedValue({ ...NOTHING_MISSED, images: 12, imagesMissed: 3 });
       const user = userEvent.setup();
       render(<RescueActions />);
 
@@ -447,6 +450,8 @@ describe('RescueActions', () => {
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(/your data was restored/i);
       expect(alert).toHaveTextContent('3 of 12');
+      expect(alert).toHaveTextContent('Reload this page to use the restored data.');
+      expect(alert).not.toHaveTextContent(/settings|other itemGubbins tabs/i);
       // The exact misreport this fixes: the data landed, so nothing here may say otherwise.
       expect(alert).not.toHaveTextContent(/failed/i);
 
@@ -455,7 +460,7 @@ describe('RescueActions', () => {
     });
 
     it('says nothing when every image lands — that restore reloads on its own', async () => {
-      vi.mocked(restoreArchive).mockResolvedValue({ images: 12, imagesMissed: 0 });
+      vi.mocked(restoreArchive).mockResolvedValue({ ...NOTHING_MISSED, images: 12 });
       const user = userEvent.setup();
       render(<RescueActions />);
 
@@ -464,6 +469,24 @@ describe('RescueActions', () => {
       await waitFor(() => expect(restoreArchive).toHaveBeenCalledOnce());
       expect(screen.queryByTestId('reload-after-partial-restore')).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows a database file whose restore is unfinished as restored, and tells its screen', async () => {
+      const outcome = { ...NOTHING_MISSED, unfinished: true };
+      vi.mocked(actions.restoreRawSqlite).mockResolvedValue(outcome);
+      const onReloadRequired = vi.fn();
+      const user = userEvent.setup();
+      render(<RescueActions onReloadRequired={onReloadRequired} />);
+
+      await user.upload(screen.getByTestId('restore-sqlite-input'), new File(['x'], 'copy.sqlite'));
+      await user.click(screen.getByTestId('confirm-archive-restore'));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Your data was restored');
+      expect(alert).toHaveTextContent('Then reload this page to finish the restore.');
+      expect(alert).not.toHaveTextContent(/could not|backup file/i);
+      expect(screen.getAllByRole('button')).toEqual([screen.getByTestId('reload-after-partial-restore')]);
+      expect(onReloadRequired).toHaveBeenCalledExactlyOnceWith(outcome);
     });
   });
 
