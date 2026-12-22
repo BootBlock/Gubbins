@@ -29,7 +29,7 @@ import type {
 export class StorageRepository extends BaseRepository {
   /**
    * Row counts for the OPFS-dominant tables (§7.6.2). Photos are counted across *both*
-   * owning tables: item images and location photos share the OPFS `images/` directory and
+   * owning tables: item images and location photos share one OPFS directory and
    * the same row shape, so counting only one would under-report consumption (issue #81).
    *
    * Gated on `storage:read` (issue #429), like every read on this repository: the triage
@@ -171,7 +171,7 @@ export class StorageRepository extends BaseRepository {
    * full-resolution image data (`SyncSnapshot` has no member for it), so only a copy the user
    * saved beforehand still holds them. Three paths write those bytes out, and they do not cover
    * the same set: the backup (`features/backup/build-backup.ts`) and the full archive
-   * (`features/archive/auto-archive.ts`) both zip the whole OPFS `images/` directory through
+   * (`features/archive/auto-archive.ts`) both zip every full-resolution photo in OPFS through
    * `readAllImages`, so either holds every photo this deletes; the vault export
    * (`features/export/run-export.ts`) copies item-image bytes only, and never a `location_photos`
    * one. The backup is therefore the one the triage dialog names — complete, and askable for on

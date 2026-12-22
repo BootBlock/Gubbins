@@ -12,7 +12,16 @@ import type { Database, SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
 import { initBrowserSqlite } from '../../test/browser-sqlite';
 
-vi.mock('@sqlite.org/sqlite-wasm', () => ({ default: () => initBrowserSqlite() }));
+/** Set to give the code under test a browser that offers the primary OPFS VFS as well. */
+let openPrimary: (() => never) | null = null;
+
+vi.mock('@sqlite.org/sqlite-wasm', () => ({
+  default: async () => {
+    const sqlite3 = await initBrowserSqlite();
+    if (openPrimary) Object.assign(sqlite3.oo1, { OpfsDb: openPrimary });
+    return sqlite3;
+  },
+}));
 
 const OLD = { directory: '.gubbins-sahpool', database: '/gubbins.sqlite3' };
 const CURRENT = { directory: '.itemgubbins-sahpool', database: '/itemgubbins.sqlite3' };
@@ -21,6 +30,7 @@ const ROWS = 400;
 let opfs: SimulatedOpfs;
 
 beforeEach(() => {
+  openPrimary = null;
   opfs = new SimulatedOpfs().install();
   vi.stubGlobal('location', new URL('http://localhost/'));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -154,6 +164,22 @@ describe('a fallback database from before the rename', () => {
     const boot = await (await freshBootstrap()).bootstrapDatabase();
     expect(await hasUnadoptedDatabase()).toBe(false);
 
+    expect(boot.vfs).toBe('opfs-sahpool');
+    expectSaved(boot.db);
+    expect(opfs.has(OLD.directory)).toBe(false);
+  });
+
+  it('is adopted into the pool although the browser offers the primary VFS', async () => {
+    // Otherwise an empty database would open in the primary VFS, beside the one that holds the data.
+    openPrimary = vi.fn(() => {
+      throw new Error('opened a database in the primary VFS');
+    }) as unknown as () => never;
+    await storePool(OLD);
+    const { bootstrapDatabase, checkLegacyAdoption } = await freshBootstrap();
+    await checkLegacyAdoption();
+    const boot = await bootstrapDatabase();
+
+    expect(boot.sqlite3.oo1.OpfsDb).toBe(openPrimary);
     expect(boot.vfs).toBe('opfs-sahpool');
     expectSaved(boot.db);
     expect(opfs.has(OLD.directory)).toBe(false);
@@ -293,6 +319,7 @@ describe('a fallback database from before the rename', () => {
 
     const boot = await (await freshBootstrap()).bootstrapDatabase();
     expect(boot.db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
+    expect(opfs.has(OLD.directory)).toBe(false);
   });
 });
 

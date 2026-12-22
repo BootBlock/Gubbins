@@ -11,23 +11,22 @@ function stubOpfs(files: Record<string, string>, move: MoveSupport = 'every-form
   return opfs.install();
 }
 
+/** `directory-and-name` is Safari. There a move to a name alone throws. */
+const MOVES = ['every-form', 'directory-and-name', 'onto-nothing', 'refused', 'none'] as const;
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('adoptLegacyDatabaseFile', () => {
-  // `directory-and-name` is Safari. There a move to a name alone throws.
-  it.each(['every-form', 'directory-and-name', 'refused', 'none'] as const)(
-    'renames the database and its journal (move: %s)',
-    async (move) => {
-      const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', 'gubbins.sqlite3-journal': 'log' }, move);
+  it.each(MOVES)('renames the database and its journal (move: %s)', async (move) => {
+    const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', 'gubbins.sqlite3-journal': 'log' }, move);
 
-      await adoptLegacyDatabaseFile();
+    await adoptLegacyDatabaseFile();
 
-      expect(opfs.texts()).toEqual({
-        'itemgubbins.sqlite3': 'data',
-        'itemgubbins.sqlite3-journal': 'log',
-      });
-    },
-  );
+    expect(opfs.texts()).toEqual({
+      'itemgubbins.sqlite3': 'data',
+      'itemgubbins.sqlite3-journal': 'log',
+    });
+  });
 
   it('never replaces a database this build already has', async () => {
     const files = { 'gubbins.sqlite3': 'old', 'itemgubbins.sqlite3': 'current' };
@@ -38,8 +37,8 @@ describe('adoptLegacyDatabaseFile', () => {
     expect(opfs.texts()).toEqual(files);
   });
 
-  it('replaces the empty file a failed create leaves behind', async () => {
-    const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', 'itemgubbins.sqlite3': '' });
+  it.each(MOVES)('replaces the empty file a failed create leaves behind (move: %s)', async (move) => {
+    const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', 'itemgubbins.sqlite3': '' }, move);
 
     await adoptLegacyDatabaseFile();
 

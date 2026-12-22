@@ -19,16 +19,11 @@ import { reportStorageFailure } from '@/features/storage/exhaustion';
 import {
   IMAGES_DIRECTORY,
   LEGACY_IMAGES_DIRECTORY,
+  imageFilenameOf,
+  imagePathOf,
   isFormerPhoto,
   readFormerPhotos,
 } from './image-directories';
-
-/**
- * How every stored path begins. It names no directory: the files are in {@link IMAGES_DIRECTORY},
- * and only the last part of a path is used to find one. It stays as it is because the paths are in
- * the user's database, in their backups and on their other devices.
- */
-const PATH_PREFIX = 'images';
 
 async function imagesDirectory(create: boolean): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
@@ -84,7 +79,7 @@ async function photosIn({ handle, owns }: PhotoDirectory): Promise<[string, File
 
 /** Delete one photo from every directory that has it. A missing one is not an error. */
 async function removePhoto(directories: readonly PhotoDirectory[], path: string): Promise<void> {
-  const filename = filenameOf(path);
+  const filename = imageFilenameOf(path);
   if (!filename) return;
   for (const { handle, owns } of directories) {
     if (!owns(filename)) continue;
@@ -94,12 +89,6 @@ async function removePhoto(directories: readonly PhotoDirectory[], path: string)
       // Already gone — nothing to reclaim.
     }
   }
-}
-
-/** Extract the bare filename from a stored `images/<uuid>.webp` path. */
-function filenameOf(path: string): string | undefined {
-  const name = path.split('/').pop();
-  return name && name.length > 0 ? name : undefined;
 }
 
 /**
@@ -114,7 +103,7 @@ function filenameOf(path: string): string | undefined {
 export async function saveImageFile(blob: Blob, extension = 'webp'): Promise<string> {
   const path = reserveImagePath(extension);
   const dir = await imagesDirectory(true);
-  const filename = filenameOf(path)!;
+  const filename = imageFilenameOf(path)!;
   const handle = await dir.getFileHandle(filename, { create: true });
   const writable = await handle.createWritable();
   try {
@@ -139,7 +128,7 @@ export async function saveImageFile(blob: Blob, extension = 'webp'): Promise<str
  * claims a full-resolution image it never had.
  */
 export function reserveImagePath(extension = 'webp'): string {
-  return `${PATH_PREFIX}/${crypto.randomUUID()}.${extension}`;
+  return imagePathOf(`${crypto.randomUUID()}.${extension}`);
 }
 
 /**
@@ -147,7 +136,7 @@ export function reserveImagePath(extension = 'webp'): string {
  * Returns `undefined` when the file is missing (e.g. synced from another device).
  */
 export async function readImageBlob(path: string): Promise<Blob | undefined> {
-  const filename = filenameOf(path);
+  const filename = imageFilenameOf(path);
   if (!filename) return undefined;
   let empty: Blob | undefined;
   for (const { handle, owns } of await photoDirectories().catch(() => [])) {
@@ -199,7 +188,7 @@ export async function readAllImages(): Promise<OpfsImageFile[]> {
  * behind if a DB write failed after the OPFS file landed — see the media pipeline).
  * Returns `null` when OPFS or the async-iterable directory handle is unavailable
  * (e.g. happy-dom), so the caller can report "unsupported" rather than delete
- * against an empty list. An absent `images/` directory is an empty list (`[]`).
+ * against an empty list. Where no photo directory exists, that is an empty list (`[]`).
  */
 export function listImageFilenames(): Promise<string[] | null> {
   return listImageFilenamesFiltered();
@@ -380,12 +369,12 @@ export async function removeImagesDirectory(): Promise<void> {
 }
 
 /**
- * Delete many raw image files in one pass, resolving the `images/` directory **once** rather
+ * Delete many raw image files in one pass, resolving the photo directories **once** rather
  * than per file.
  *
  * This is what the Danger Zone erase uses (issue #820). It deletes the files belonging to the
  * photo rows it removed, and clearing thousands of them one {@link deleteImageFile} call at a
- * time would re-open the directory thousands of times. Missing files are ignored, exactly as
+ * time would re-open the directories thousands of times. Missing files are ignored, exactly as
  * they are for a single delete: an erase must finish whatever else it finds.
  */
 export async function deleteImageFiles(paths: readonly string[]): Promise<void> {

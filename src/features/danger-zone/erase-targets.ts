@@ -152,7 +152,7 @@ export interface EraseTarget {
    * The photo table this target's {@link EraseTarget.buildStatements} empties, so the executor
    * can delete those rows' full-resolution OPFS files — and no others (issue #820).
    *
-   * Item photos and location photos share one flat OPFS `images/` directory, so a target that
+   * Item photos and location photos share one flat OPFS directory, so a target that
    * removed the *directory* took the other kind's originals with it: the surviving rows kept
    * their thumbnails and still rendered, while the original was gone for good, because a
    * full-resolution file is not carried in the sync artefact and so cannot come back from a

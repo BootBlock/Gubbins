@@ -259,7 +259,7 @@ export async function deleteSahPoolStore(): Promise<void> {
   await deleteLegacySahPoolStore();
 }
 
-/** Delete the pool the app used under its former name, best-effort. No code holds it open. */
+/** Delete the pool the app used under its former name, best-effort. This build never opens it. */
 export async function deleteLegacySahPoolStore(): Promise<void> {
   try {
     await (await opfsRoot())?.removeEntry(LEGACY_SAHPOOL_DIRECTORY, { recursive: true });

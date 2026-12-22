@@ -1,4 +1,4 @@
-/** The OPFS directories that hold full-resolution photos. */
+/** Where full-resolution photos are kept in OPFS, and the paths that name them in the database. */
 import { FORMER_IMAGES_ADOPTED_KEY } from '@/lib/former-name';
 
 /** Where this build keeps them. */
@@ -6,6 +6,21 @@ export const IMAGES_DIRECTORY = 'itemgubbins-images';
 
 /** Where the build from before the rename kept them. See `adopt-legacy-images.ts`. */
 export const LEGACY_IMAGES_DIRECTORY = 'images';
+
+/**
+ * How every stored path begins. It names no directory: the files are in {@link IMAGES_DIRECTORY},
+ * and only the last part of a path is used to find one. It stays as it is because the paths are in
+ * the user's database, in their backups and on their other devices.
+ */
+const PATH_PREFIX = 'images';
+
+/** The path that the database stores for a photo file. */
+export const imagePathOf = (filename: string): string => `${PATH_PREFIX}/${filename}`;
+
+/** The bare filename in a stored `images/<uuid>.webp` path. */
+export function imageFilenameOf(path: string): string | undefined {
+  return path.split('/').pop() || undefined;
+}
 
 /**
  * Which files in {@link LEGACY_IMAGES_DIRECTORY} are this build's photos: `'all'` until its photos and

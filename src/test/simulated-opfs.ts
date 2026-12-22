@@ -2,8 +2,8 @@
  * An in-memory Origin Private File System, complete enough for the real `opfs-sahpool` VFS.
  *
  * The rules that decide whether data survives are kept: a sync access handle is exclusive, a file
- * it holds cannot be moved or removed, a `createWritable` commits only when it is closed, and a
- * missing entry is a `NotFoundError`. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
+ * that it or an open `createWritable` stream holds cannot be moved, replaced or removed, a stream
+ * commits only when it is closed, and a missing entry is a `NotFoundError`. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
  * because it copies the bytes as they are and holds none of the handles.
  */
 import { vi } from 'vitest';
@@ -11,7 +11,10 @@ import { vi } from 'vitest';
 interface FileNode {
   readonly kind: 'file';
   bytes: Uint8Array<ArrayBuffer>;
+  /** A sync access handle has it open, which excludes every other use. */
   locked: boolean;
+  /** How many `createWritable` streams are open on it. They exclude everything except each other. */
+  streams: number;
 }
 interface DirectoryNode {
   readonly kind: 'directory';
@@ -20,12 +23,14 @@ interface DirectoryNode {
 
 /**
  * Which `move` a file handle has. Chromium and Firefox take a name alone, a directory alone, or
- * both. WebKit takes only the directory and the name together. `none` is a browser without it, and
+ * both. WebKit takes only the directory and the name together. `onto-nothing` takes every form, and
+ * refuses a name that is in use, which the standard permits. `none` is a browser without it, and
  * `refused` is one that has it and rejects every call.
  */
-export type MoveSupport = 'every-form' | 'directory-and-name' | 'refused' | 'none';
+export type MoveSupport = 'every-form' | 'directory-and-name' | 'onto-nothing' | 'refused' | 'none';
 
 const notFound = (name: string) => new DOMException(`No entry "${name}".`, 'NotFoundError');
+const isInUse = (file: FileNode) => file.locked || file.streams > 0;
 const locked = (name: string) => new DOMException(`"${name}" is in use.`, 'NoModificationAllowedError');
 const mismatch = (name: string) => new DOMException(`"${name}" is another kind.`, 'TypeMismatchError');
 
@@ -50,7 +55,7 @@ export class SimulatedOpfs {
   clone(): SimulatedOpfs {
     const copy = <T extends FileNode | DirectoryNode>(node: T): T =>
       (node.kind === 'file'
-        ? { kind: 'file', bytes: node.bytes.slice(), locked: false }
+        ? { kind: 'file', bytes: node.bytes.slice(), locked: false, streams: 0 }
         : {
             kind: 'directory',
             entries: new Map([...node.entries].map(([name, child]) => [name, copy(child)])),
@@ -72,7 +77,7 @@ export class SimulatedOpfs {
       directory = next;
     }
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
-    directory.entries.set(name, { kind: 'file', bytes: new Uint8Array(bytes), locked: false });
+    directory.entries.set(name, { kind: 'file', bytes: new Uint8Array(bytes), locked: false, streams: 0 });
   }
 
   /** Every file as text, by path. */
@@ -144,7 +149,7 @@ class SimulatedDirectoryHandle {
     let node = this.node.entries.get(name);
     if (!node) {
       if (!options.create) throw notFound(name);
-      node = { kind: 'file', bytes: new Uint8Array(), locked: false };
+      node = { kind: 'file', bytes: new Uint8Array(), locked: false, streams: 0 };
       this.node.entries.set(name, node);
     }
     if (node.kind !== 'file') throw mismatch(name);
@@ -158,7 +163,7 @@ class SimulatedDirectoryHandle {
       throw new DOMException(`"${name}" is not empty.`, 'InvalidModificationError');
     }
     const inUse = (entry: FileNode | DirectoryNode): boolean =>
-      entry.kind === 'file' ? entry.locked : [...entry.entries.values()].some(inUse);
+      entry.kind === 'file' ? isInUse(entry) : [...entry.entries.values()].some(inUse);
     if (inUse(node)) throw locked(name);
     this.opfs.change(`remove ${name}`);
     this.node.entries.delete(name);
@@ -206,9 +211,17 @@ class SimulatedFileHandle {
       throw new TypeError('Not enough arguments');
     }
     const node = this.#node();
-    if (node.locked) throw locked(this.name);
+    if (isInUse(node)) throw locked(this.name);
     const directory = typeof args[0] === 'string' ? this.parent : (args[0] as SimulatedDirectoryHandle).node;
     const name = args.find((argument) => typeof argument === 'string') ?? this.name;
+    const replaced = directory.entries.get(name);
+    if (replaced && replaced !== node) {
+      if (replaced.kind !== 'file') throw mismatch(name);
+      if (isInUse(replaced)) throw locked(name);
+      if (this.opfs.move === 'onto-nothing') {
+        throw new DOMException(`"${name}" exists.`, 'InvalidModificationError');
+      }
+    }
     this.opfs.change(`move ${this.name} -> ${name}`);
     this.parent.entries.delete(this.name);
     directory.entries.set(name, node);
@@ -220,15 +233,30 @@ class SimulatedFileHandle {
 
   async createWritable() {
     const node = this.#node();
+    if (node.locked) throw locked(this.name);
+    node.streams += 1;
     const staged: Blob[] = [];
+    let open = true;
+    /** Give the file back once, however the stream ends. A stream that has ended takes no more. */
+    const end = () => {
+      if (!open) throw new TypeError(`The stream for "${this.name}" is closed.`);
+      open = false;
+      node.streams -= 1;
+    };
     return {
-      write: async (data: BlobPart) => void staged.push(new Blob([data])),
+      write: async (data: BlobPart) => {
+        if (!open) throw new TypeError(`The stream for "${this.name}" is closed.`);
+        staged.push(new Blob([data]));
+      },
       close: async () => {
+        end();
         const bytes = new Uint8Array(await new Blob(staged).arrayBuffer());
         this.opfs.change(`write ${this.name}`);
         node.bytes = bytes;
       },
-      abort: async () => {},
+      abort: async () => {
+        if (open) end();
+      },
     };
   }
 
@@ -237,7 +265,7 @@ class SimulatedFileHandle {
       await new Promise((resolve) => setTimeout(resolve));
     }
     const node = this.#node();
-    if (node.locked || this.opfs.unopenable.has(this.name)) throw locked(this.name);
+    if (isInUse(node) || this.opfs.unopenable.has(this.name)) throw locked(this.name);
     node.locked = true;
     const { opfs, name } = this;
     let open = true;

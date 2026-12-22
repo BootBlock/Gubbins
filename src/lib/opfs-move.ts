@@ -8,9 +8,15 @@ interface MovableFileHandle extends FileSystemFileHandle {
   move?(directory: FileSystemDirectoryHandle, name: string): Promise<void>;
 }
 
-/** True for the error that means an entry is not there, as opposed to one that cannot be read. */
+/**
+ * True for the error that means an entry is not there, as opposed to one that cannot be read. Matched
+ * on `name` rather than `instanceof DOMException`, because test doubles and non-DOM hosts throw the
+ * same shape. The File System Access API reports a missing entry in the same way.
+ */
 export function isNotFound(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'NotFoundError';
+  return (
+    typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'NotFoundError'
+  );
 }
 
 /** The handle of a file, or `null` when there is none. Every other failure reaches the caller. */

@@ -9,6 +9,7 @@
  * must be called from a click handler.
  */
 import { hasFileSystemAccess } from '@/lib/env/feature-detection';
+import { isNotFound } from '@/lib/opfs-move';
 import type { CloudProvider } from '../provider';
 import { parseBackupJson, snapshotToBackupJson } from '../backup';
 import { REMOTE_CORRUPT_MESSAGE, REMOTE_UNREADABLE_MESSAGE, SyncRemoteUnreadableError } from '../sync-errors';
@@ -37,15 +38,6 @@ interface FsFileHandle {
 interface FsDirectoryHandle extends PersistableDirectoryHandle {
   name: string;
   getFileHandle(name: string, options?: { create?: boolean }): Promise<FsFileHandle>;
-}
-
-/**
- * True when `err` is the File System Access API's "this entry does not exist" — the one
- * failure that really does mean an empty remote. Matched on `name` rather than `instanceof
- * DOMException` because the same shape is thrown by test doubles and by non-DOM hosts.
- */
-function isNotFound(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'NotFoundError';
 }
 
 export class FileSystemCloudProvider implements CloudProvider {
@@ -83,6 +75,7 @@ export class FileSystemCloudProvider implements CloudProvider {
       const handle = await this.dir.getFileHandle(this.fileName);
       text = await (await handle.getFile()).text();
     } catch (err) {
+      // The one failure that really does mean an empty remote.
       if (isNotFound(err)) return null;
       throw new SyncRemoteUnreadableError(REMOTE_UNREADABLE_MESSAGE, { cause: err });
     }
