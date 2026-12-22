@@ -12,7 +12,7 @@ describe('checksumBytes', () => {
 
   it('always returns eight hex digits, including for a leading-zero digest', () => {
     // A digest formatted as a bare number would compare unequal to the same value zero-padded.
-    for (const text of ['a', 'ab', 'abc', 'gubbins', 'x'.repeat(1000)]) {
+    for (const text of ['a', 'ab', 'abc', 'itemgubbins', 'x'.repeat(1000)]) {
       expect(checksumBytes(strToU8(text))).toMatch(/^[0-9a-f]{8}$/);
     }
   });

@@ -34,24 +34,24 @@ describe('OCR asset cache — generation tracks the installed Tesseract', () => 
 });
 
 describe('isOcrAssetUrl', () => {
-  const scope = 'https://example.test/Gubbins/sw.js';
+  const scope = 'https://example.test/itemGubbins/sw.js';
 
   it.each([
-    'https://example.test/Gubbins/ocr/worker.min.js',
-    'https://example.test/Gubbins/ocr/tesseract-core-simd-lstm.wasm',
-    'https://example.test/Gubbins/ocr/tessdata-best/eng.traineddata',
+    'https://example.test/itemGubbins/ocr/worker.min.js',
+    'https://example.test/itemGubbins/ocr/tesseract-core-simd-lstm.wasm',
+    'https://example.test/itemGubbins/ocr/tessdata-best/eng.traineddata',
   ])('matches the staged asset %s', (url) => {
     expect(isOcrAssetUrl(new URL(url), scope)).toBe(true);
   });
 
   it.each([
     // App-shell assets must keep going through the precache, not the OCR cache.
-    'https://example.test/Gubbins/assets/index-abc123.js',
-    'https://example.test/Gubbins/index.html',
+    'https://example.test/itemGubbins/assets/index-abc123.js',
+    'https://example.test/itemGubbins/index.html',
     // A same-named directory outside the app's base path is somebody else's.
     'https://example.test/ocr/worker.min.js',
     // Cross-origin never lands in our runtime cache, however it is spelled.
-    'https://elsewhere.test/Gubbins/ocr/worker.min.js',
+    'https://elsewhere.test/itemGubbins/ocr/worker.min.js',
   ])('does not match %s', (url) => {
     expect(isOcrAssetUrl(new URL(url), scope)).toBe(false);
   });
@@ -63,7 +63,7 @@ describe('isOcrAssetUrl', () => {
    * exists to fix. So assert the agreement directly, on the URLs the engine really hands Tesseract.
    */
   it.each(['fast', 'best'] as const)('recognises every URL the engine requests for the %s model', (model) => {
-    const base = '/Gubbins/';
+    const base = '/itemGubbins/';
     const scope = new URL(base, 'https://example.test').href;
     const paths = ocrAssetPaths(base, model);
 

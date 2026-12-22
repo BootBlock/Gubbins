@@ -131,7 +131,7 @@ function ScannerOverlayInner({
 
   const [manual, setManual] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
-  // The "What can I scan?" explainer — the scanner accepts several kinds of code (Gubbins
+  // The "What can I scan?" explainer — the scanner accepts several kinds of code (itemGubbins
   // item/location QR labels, printed short codes, and any barcode an item records) and this is
   // where that is spelled out, so the button is never a mystery. Closed by default; opened from
   // the header.
@@ -195,7 +195,7 @@ function ScannerOverlayInner({
         return;
       }
 
-      // A resolved item (from a Gubbins code, or a retail barcode an item already carries)
+      // A resolved item (from an itemGubbins code, or a retail barcode an item already carries)
       // is confirmed and either queued (Continuous) or shown for a Discrete action.
       const presentItem = (item: Item) => {
         // The read resolved, so later frames of the same label get the acknowledgement above
@@ -280,7 +280,7 @@ function ScannerOverlayInner({
         return;
       }
 
-      // Anything that isn't a Gubbins code is a *barcode* as far as the app is concerned, and
+      // Anything that isn't an itemGubbins code is a *barcode* as far as the app is concerned, and
       // one lookup covers every symbology it stores (issue #506). The Add/Edit-item "Scan"
       // button captures a valid retail GTIN in its canonical form, and every other decoded
       // symbology — a Code 128 part label, a Code 39 asset tag, an ITF carton code — verbatim
@@ -330,7 +330,7 @@ function ScannerOverlayInner({
         return;
       }
 
-      // A marketing QR resolves to a website link, not a Gubbins code or a barcode — name
+      // A marketing QR resolves to a website link, not an itemGubbins code or a barcode — name
       // that plainly rather than a generic "unrecognised" (issue #59). Anything else read this
       // far is a perfectly good code that simply names nothing here — a Code 128 part label is
       // a barcode whether or not an item records it — so the notice says *that*, and points at
@@ -611,7 +611,7 @@ function ScannerOverlayInner({
             fuller explainer. */}
         <ScannerViewfinder
           status={state.status}
-          hint="Point at a Gubbins QR label or a product barcode"
+          hint="Point at an itemGubbins QR label or a product barcode"
           hintTestId="scanner-idle-hint"
           error={state.error}
           onRetry={() => dispatch({ type: 'OPEN' })}
@@ -914,7 +914,7 @@ function ScannerOverlayInner({
       </div>
 
       {/* "What can I scan?" — the answer to the recurring question (issue #5): the scanner
-          reads Gubbins' own printed QR labels and ordinary retail barcodes, and it does the
+          reads itemGubbins' own printed QR labels and ordinary retail barcodes, and it does the
           matching on-device rather than looking products up online. A Foundry Modal so the
           panel is focus-trapped, Escape-dismissable and announced. */}
       <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="What can I scan?">
@@ -923,7 +923,7 @@ function ScannerOverlayInner({
             <li className="flex gap-3">
               <QrCodeIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span>
-                <span className="font-medium">Gubbins labels</span> — the QR codes you print for your items
+                <span className="font-medium">itemGubbins labels</span> — the QR codes you print for your items
                 and locations. Scanning an item opens it to adjust, check out or move; scanning a location
                 jumps straight to it.
               </span>
@@ -938,7 +938,7 @@ function ScannerOverlayInner({
             <li className="flex gap-3">
               <SerialisedIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span>
-                <span className="font-medium">Product barcodes</span> — a shop's EAN or UPC barcode. Gubbins
+                <span className="font-medium">Product barcodes</span> — a shop's EAN or UPC barcode. itemGubbins
                 finds the item that already carries it, or offers to add a new item with the barcode saved to
                 it — and can look the product up to fill in its name and brand.
               </span>

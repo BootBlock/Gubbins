@@ -15,7 +15,7 @@ import type { FeedItem } from './feed-model.ts';
 
 /** Channel-level metadata shared by all three formats. */
 export interface FeedChannel {
-  /** The feed's display title, e.g. "Gubbins activity". */
+  /** The feed's display title, e.g. "itemGubbins activity". */
   readonly title: string;
   /** A one-line channel description. */
   readonly description: string;
@@ -32,7 +32,7 @@ export interface FeedChannel {
  * A host-free URN keeps the id stable regardless of the bridge's address and commits no real
  * host (CLAUDE.md). The ledger row id is appended verbatim.
  */
-const ENTRY_URN_PREFIX = 'urn:gubbins:activity:';
+const ENTRY_URN_PREFIX = 'urn:itemgubbins:activity:';
 
 /** The stable, host-free id for a feed entry, derived from its immutable ledger row id. */
 function entryUrn(item: FeedItem): string {
@@ -45,18 +45,18 @@ function entryUrn(item: FeedItem): string {
  * so it would differ per `?limit=` and per bridge address, and a reader would treat each variant
  * as a different feed. This URN is one feed, forever, wherever the bridge is reachable.
  *
- * It identifies *the* Gubbins activity feed rather than one installation's, so two bridges would
+ * It identifies *the* itemGubbins activity feed rather than one installation's, so two bridges would
  * publish the same id — the deliberate trade for stability, since the only per-installation
  * discriminator available here is the request address, which is exactly what must not appear.
  */
-const FEED_URN = 'urn:gubbins:feed:activity';
+const FEED_URN = 'urn:itemgubbins:feed:activity';
 
 /**
  * The feed-level author name (Atom `<author>`, RFC 4287 §4.1.1 — required unless every entry
  * carries its own). The bridge is the publisher; entries are ledger rows with no per-person
  * attribution, and committing a real name here would leak personal data (CLAUDE.md).
  */
-const FEED_AUTHOR_NAME = 'Gubbins';
+const FEED_AUTHOR_NAME = 'itemGubbins';
 
 /**
  * Escape a string for XML text or a double-quoted attribute (RSS + Atom). Ampersand first (so an
@@ -130,7 +130,7 @@ export function emitRss(channel: FeedChannel, items: readonly FeedItem[]): strin
     `    <atom:link rel="self" type="application/rss+xml" href="${escapeXml(channel.selfUrl)}"/>`,
     `    <description>${escapeXml(channel.description)}</description>`,
     `    <lastBuildDate>${rfc822(channel.updated)}</lastBuildDate>`,
-    `    <generator>Gubbins Bridge</generator>`,
+    `    <generator>itemGubbins Bridge</generator>`,
   ];
   for (const item of items) {
     lines.push(
@@ -168,7 +168,7 @@ export function emitAtom(channel: FeedChannel, items: readonly FeedItem[]): stri
     '  </author>',
     `  <link rel="self" href="${escapeXml(channel.selfUrl)}"/>`,
     `  <link rel="alternate" href="${escapeXml(channel.homeUrl)}"/>`,
-    `  <generator>Gubbins Bridge</generator>`,
+    `  <generator>itemGubbins Bridge</generator>`,
   ];
   for (const item of items) {
     lines.push(
@@ -190,7 +190,7 @@ export function emitAtom(channel: FeedChannel, items: readonly FeedItem[]): stri
 /**
  * Emit a JSON Feed 1.1 document. Structure (not string concatenation) is built and handed to
  * `JSON.stringify`, so escaping is the serialiser's job — no injection surface. A small
- * `_gubbins` extension carries the item id/name and the stable dotted `type` for machine
+ * `_itemgubbins` extension carries the item id/name and the stable dotted `type` for machine
  * consumers (the JSON Feed spec reserves `_`-prefixed keys for exactly this).
  */
 export function emitJsonFeed(channel: FeedChannel, items: readonly FeedItem[]): string {
@@ -206,7 +206,7 @@ export function emitJsonFeed(channel: FeedChannel, items: readonly FeedItem[]): 
       content_text: item.summary,
       date_published: isoDate(item.occurredAt),
       tags: [item.kind],
-      _gubbins: {
+      _itemgubbins: {
         type: item.type,
         itemId: item.itemId,
         itemName: item.itemName,

@@ -72,7 +72,7 @@ jobs:
         run: |
           npm run dev -- --port 5173 --strictPort > dev-server.log 2>&1 &
           for _ in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://localhost:5173/Gubbins/; then
+            if curl -fsS -o /dev/null http://localhost:5173/itemGubbins/; then
               echo "dev server is up"
               exit 0
             fi
@@ -84,7 +84,7 @@ jobs:
 
       - name: Run the browser smoke suite
         env:
-          SMOKE_BASE: http://localhost:5173/Gubbins/
+          SMOKE_BASE: http://localhost:5173/itemGubbins/
           # Playwright's bundled Chromium rather than a channel — a hosted runner has no Edge.
           SMOKE_BROWSER_CHANNEL: chromium
           # A hosted runner is markedly slower than a developer machine at the sqlite-wasm boot,

@@ -1,7 +1,7 @@
 # Natural-language search
 
 Don't want to learn any syntax? **Ask in plain English.** Type a request like *"low stock
-screws in the garage"* and Gubbins turns it into a real query and fills the
+screws in the garage"* and itemGubbins turns it into a real query and fills the
 [[visual builder|Visual-Query-Builder]] for you — which you can then tweak.
 
 **Where to find it:** the first box in the **Visual search** panel (Inventory → **More** →
@@ -11,7 +11,7 @@ screws in the garage"* and Gubbins turns it into a real query and fills the
 
 ## How it works
 
-Type a phrase and press **Enter**. Gubbins recognises common ways of describing what you're
+Type a phrase and press **Enter**. itemGubbins recognises common ways of describing what you're
 looking for and combines them:
 
 - **Stock level** — *"out of stock"*, *"none left"*, *"low stock"*, *"running low"*,
@@ -40,7 +40,7 @@ their details), with a low quantity, located in the *Garage*.
 > device. It simply recognises words and builds the same query the [[builder|Visual-Query-Builder]]
 > would.
 
-After you press Enter, Gubbins shows **what it understood**, and the graphical builder fills in
+After you press Enter, itemGubbins shows **what it understood**, and the graphical builder fills in
 with the matching conditions — so you can see exactly how your phrase was interpreted and adjust
 any part of it.
 
@@ -52,7 +52,7 @@ your configured windows. Reach those through the **status chips** on the Invento
 instead (see [[Alerts|Alerts]] and [[Upcoming agenda|Upcoming-Agenda]]).
 
 > **ℹ️ Note**
-> If a phrase can't be interpreted, Gubbins says so gently rather than guessing — try rephrasing,
+> If a phrase can't be interpreted, itemGubbins says so gently rather than guessing — try rephrasing,
 > or use the [[text syntax|Text-Query-Syntax]] for full control.
 
 ## Related pages

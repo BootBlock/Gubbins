@@ -160,8 +160,8 @@ describe('HEAD on the read surfaces (issue #360)', () => {
     const res = await request('/search?q=ESP32', 'HEAD', { origin: 'http://localhost:5173' });
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
-    expect(res.headers.get('x-gubbins-snapshot-stale')).toBe('false');
-    expect(res.headers.get('access-control-expose-headers')).toContain('X-Gubbins-Snapshot-Stale');
+    expect(res.headers.get('x-itemgubbins-snapshot-stale')).toBe('false');
+    expect(res.headers.get('access-control-expose-headers')).toContain('X-ItemGubbins-Snapshot-Stale');
   });
 
   it('still refuses a method that is neither, advertising HEAD in Allow', async () => {

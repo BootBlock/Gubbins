@@ -66,11 +66,11 @@ export async function exportAllRows<T>(
 
 /**
  * A file-safe, date-stamped download name shared by the list exports, e.g.
- * `gubbins-activity-2026-07-25.csv`. One helper so every list export names its file the same
+ * `itemgubbins-activity-2026-07-25.csv`. One helper so every list export names its file the same
  * way — they land in one downloads folder together, and sort by list then date.
  */
 export function listExportFilename(list: string, extension: string, date = new Date()): string {
-  return `gubbins-${list}-${date.toISOString().slice(0, 10)}.${extension}`;
+  return `itemgubbins-${list}-${date.toISOString().slice(0, 10)}.${extension}`;
 }
 
 /**

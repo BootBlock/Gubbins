@@ -103,7 +103,7 @@ describe('GET /health', () => {
   // presence is itself the signal that the bridge reports staleness at all.
   it('omits the staleness header when no reload-health accessor is wired', async () => {
     const res = await get('/health');
-    expect(res.headers.get('x-gubbins-snapshot-stale')).toBeNull();
+    expect(res.headers.get('x-itemgubbins-snapshot-stale')).toBeNull();
   });
 
   // Issue #312: a failed re-hydrate keeps the last good snapshot serving, so /health has to stop
@@ -134,9 +134,9 @@ describe('GET /health', () => {
       // Issue #394: the staleness verdict also rides every read as a response header, so a
       // consumer of /search or any /api/v1 read learns about it without polling /health.
       const fresh = await probe('/search?q=ESP32');
-      expect(fresh.headers.get('x-gubbins-snapshot-stale')).toBe('false');
+      expect(fresh.headers.get('x-itemgubbins-snapshot-stale')).toBe('false');
       // …and it is exposed for CORS, so a cross-origin browser (the PWA) can actually read it.
-      expect(fresh.headers.get('access-control-expose-headers')).toContain('X-Gubbins-Snapshot-Stale');
+      expect(fresh.headers.get('access-control-expose-headers')).toContain('X-ItemGubbins-Snapshot-Stale');
 
       // Two custom headers are stamped at different points in the request (OData's version before
       // the auth gate, this one after), so both must survive into the exposed list — a plain
@@ -144,16 +144,16 @@ describe('GET /health', () => {
       const odata = await probe('/api/v1/odata/items');
       const exposed = odata.headers.get('access-control-expose-headers') ?? '';
       expect(exposed).toContain('OData-Version');
-      expect(exposed).toContain('X-Gubbins-Snapshot-Stale');
+      expect(exposed).toContain('X-ItemGubbins-Snapshot-Stale');
 
       // Set only after the auth gate: an unauthenticated caller never learns the verdict.
       const unauth = await fetch(`http://127.0.0.1:${port}/search?q=ESP32`);
       expect(unauth.status).toBe(401);
-      expect(unauth.headers.get('x-gubbins-snapshot-stale')).toBeNull();
+      expect(unauth.headers.get('x-itemgubbins-snapshot-stale')).toBeNull();
 
       report = summarizeSnapshotHealth({
         consecutiveFailures: 3,
-        lastError: "ENOENT: no such file or directory, open '/srv/gubbins-sync.json'",
+        lastError: "ENOENT: no such file or directory, open '/srv/itemgubbins-sync.json'",
         lastErrorAt: '2026-07-19T10:05:00.000Z',
         lastSuccessAt: '2026-07-19T10:00:00.000Z',
       });
@@ -170,8 +170,8 @@ describe('GET /health', () => {
       expect(await health('/health')).toMatchObject(expected);
       expect(await health('/api/v1/health')).toMatchObject(expected);
       // The header flips with the verdict, and covers a plain data read as well as /health.
-      expect((await probe('/health')).headers.get('x-gubbins-snapshot-stale')).toBe('true');
-      expect((await probe('/search?q=ESP32')).headers.get('x-gubbins-snapshot-stale')).toBe('true');
+      expect((await probe('/health')).headers.get('x-itemgubbins-snapshot-stale')).toBe('true');
+      expect((await probe('/search?q=ESP32')).headers.get('x-itemgubbins-snapshot-stale')).toBe('true');
     } finally {
       await new Promise<void>((resolve) => stale.close(() => resolve()));
     }
@@ -388,7 +388,7 @@ describe('503 before a snapshot is loaded', () => {
 describe('requestBase', () => {
   it('resolves the base from the Host header so absolute URLs carry the real address', () => {
     expect(requestBase('192.168.1.20:8787')).toBe('http://192.168.1.20:8787');
-    expect(requestBase('gubbins.example.com')).toBe('http://gubbins.example.com');
+    expect(requestBase('itemgubbins.example.com')).toBe('http://itemgubbins.example.com');
   });
 
   it('falls back to localhost when the header is missing, empty or not a bare authority', () => {

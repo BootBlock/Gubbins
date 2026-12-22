@@ -1,13 +1,13 @@
 /**
  * Recover a tab whose code chunks have gone missing under it (issue #279).
  *
- * Gubbins is code-split (`autoCodeSplitting`, vite.config.ts), so a screen's JavaScript is
+ * itemGubbins is code-split (`autoCodeSplitting`, vite.config.ts), so a screen's JavaScript is
  * fetched lazily the moment you first navigate to it. That fetch can fail for reasons that
  * have nothing to do with the code itself:
  *
  *  - **A second tab left behind by an update.** Updates are `prompt`-mode: a new worker waits
  *    until someone clicks "Reload now". The tab that clicks reloads onto the new build — but a
- *    *second* Gubbins tab keeps running the old JavaScript while the newly-activated worker has
+ *    *second* itemGubbins tab keeps running the old JavaScript while the newly-activated worker has
  *    already deleted the whole precache that build's chunks lived in (each build owns one, named
  *    after its manifest — `sw.ts`, `lib/precache-name.ts`). The old hashed file is gone from the
  *    host too, so the next lazy import in that tab 404s.

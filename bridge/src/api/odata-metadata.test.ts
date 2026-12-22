@@ -36,8 +36,8 @@ describe('odataMetadataXml', () => {
   });
 
   it('declares the collection navigation as EDM collections', () => {
-    expect(xml).toContain('Type="Collection(Gubbins.Placement)"');
-    expect(xml).toContain('Type="Collection(Gubbins.Capability)"');
+    expect(xml).toContain('Type="Collection(itemGubbins.Placement)"');
+    expect(xml).toContain('Type="Collection(itemGubbins.Capability)"');
   });
 
   it('references the Core vocabulary its annotations use', () => {

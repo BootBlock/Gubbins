@@ -73,7 +73,7 @@ describe('coi-bootstrap.js — the isolation reload budget', () => {
     // drift, every visitor is told their scripts are blocked. (The constant is asserted against
     // the file's text in `support-diagnosis.test.ts`; here it is the *running* script that sets
     // it, before any of its own early returns.)
-    expect(run({ crossOriginIsolated: true }).window.__gubbinsCoiBootstrapRan).toBe(true);
+    expect(run({ crossOriginIsolated: true }).window.__itemGubbinsCoiBootstrapRan).toBe(true);
   });
 
   it('reloads once a worker takes control of an un-isolated page', () => {
@@ -101,7 +101,7 @@ describe('coi-bootstrap.js — the isolation reload budget', () => {
     // reload for ever in a browser.
     const store = new Map<string, string>();
     for (let i = 0; i < 5; i += 1) run({ store }).controllerChange();
-    expect(store.get('gubbins-coi-reload-attempts')).toBe('2');
+    expect(store.get('itemgubbins-coi-reload-attempts')).toBe('2');
   });
 
   it('spends no more than the budget within one document either', () => {

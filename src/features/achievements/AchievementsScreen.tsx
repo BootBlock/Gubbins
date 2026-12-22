@@ -7,9 +7,9 @@ import { useAchievementsStore } from '@/state/stores/useAchievementsStore';
 import { ACHIEVEMENTS, type Achievement } from './registry';
 
 /**
- * Achievements screen (issue #412) — every achievement Gubbins can award, earned or not.
+ * Achievements screen (issue #412) — every achievement itemGubbins can award, earned or not.
  *
- * Gubbins already celebrated a couple of moments with a firework, but kept no record of them, so
+ * itemGubbins already celebrated a couple of moments with a firework, but kept no record of them, so
  * there was nothing to look back at. This is that record. Locked achievements are shown too rather
  * than hidden: the description doubles as what earns it, so the screen also says what there is
  * left to do.

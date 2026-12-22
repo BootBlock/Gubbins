@@ -64,15 +64,15 @@ describe('BarcodeScanDialog', () => {
     expect(screen.getByTestId('barcode-scan-notice')).toContainElement(message);
   });
 
-  it('rejects a Gubbins label instead of dropping its deep-link into the field', () => {
+  it('rejects an itemGubbins label instead of dropping its deep-link into the field', () => {
     const onCapture = vi.fn();
     render(<BarcodeScanDialog open onClose={vi.fn()} onCapture={onCapture} />);
 
-    // A bare UUID is a Gubbins *item* code, not a product barcode.
+    // A bare UUID is an itemGubbins *item* code, not a product barcode.
     enter('00000000-0000-4000-8000-0000000000ab');
 
     expect(onCapture).not.toHaveBeenCalled();
-    expect(screen.getByTestId('barcode-scan-notice')).toHaveTextContent(/Gubbins label/i);
+    expect(screen.getByTestId('barcode-scan-notice')).toHaveTextContent(/itemGubbins label/i);
   });
 
   it('offers to open a scanned website link instead of capturing its URL (issue #59)', () => {

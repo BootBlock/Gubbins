@@ -9,7 +9,7 @@
  * than saying nothing.
  *
  * A browser may refuse the registration outright — Chrome, for instance, declines it for a site
- * it considers too little used — leaving reminders working while Gubbins is open but with no
+ * it considers too little used — leaving reminders working while itemGubbins is open but with no
  * background check behind them. `'unavailable'` is what lets Settings say so instead of showing
  * an unqualified "on".
  */

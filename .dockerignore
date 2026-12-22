@@ -84,8 +84,8 @@ public/ocr/
 **/*.sqlite3
 **/*.db
 **/*.sql
-**/gubbins-sync.json
-**/gubbins-backup*.zip
+**/itemgubbins-sync.json
+**/itemgubbins-backup*.zip
 
 # Keys, certificates, and keystores.
 **/*.pem

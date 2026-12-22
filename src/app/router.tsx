@@ -11,7 +11,7 @@ import { RouteErrorScreen } from '@/features/not-found/RouteErrorScreen';
  * The type-safe client-side router (spec §2.4.2). `routeTree` is generated from
  * src/routes by the TanStack Router Vite plugin.
  *
- * The router must share Vite's base path (spec §1.2: `/Gubbins/`) so routes match
+ * The router must share Vite's base path (spec §1.2: `/itemGubbins/`) so routes match
  * when the app is served under that sub-path — both on the dev server and on
  * GitHub Pages. We derive it from BASE_URL (trailing slash trimmed) and fall back
  * to root when deployed at '/'.

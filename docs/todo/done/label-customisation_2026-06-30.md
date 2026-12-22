@@ -3,7 +3,7 @@
 > **Status:** ✅ COMPLETE — Phase 73 shipped.
 
 The second feature-gap audit (`feature-gap-audit-2026-06-30b`, candidate #7) flagged **label
-customisation** as a prosumer gap: Gubbins printed only fixed QR-plus-name label sheets
+customisation** as a prosumer gap: itemGubbins printed only fixed QR-plus-name label sheets
 (Phase 49 `qr-label-sheet.ts`). Three sub-gaps: **multi-symbology** (add a 1-D Code 128
 barcode), **custom label templates** (configurable fields/layout), and **location labels**
 (printable, scannable labels for bins/shelves). Advanced analytics (audit #6) remains the only
@@ -29,7 +29,7 @@ New pure core under `src/features/inventory/labels/`:
 - **`code128.ts`** — hand-rolled, dependency-free **Code 128 encoder** (§2.4.3 native/no-bloat,
   mirrors `qr-code.ts`): full 107-symbol table, Code-B + Code-C auto-switching, mod-103
   checksum, quiet zones → `code128Svg`. The app already *decodes* Code 128 (zxing), so printed
-  barcodes round-trip through Gubbins' own scanner. (16 unit tests; "CODE128" checksum = 26.)
+  barcodes round-trip through itemGubbins' own scanner. (16 unit tests; "CODE128" checksum = 26.)
 - **`label-template.ts`** — `LabelTemplate` model (`symbology` qr/barcode/both/none, field
   flags, `columns` 1–4, `showText`), `DEFAULT_LABEL_TEMPLATE`, defensive `normaliseLabelTemplate`,
   and `labelBarcodeValue` (MPN→shortId, ASCII-sanitised).

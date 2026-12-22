@@ -6,8 +6,8 @@
  * iCal feed and the MQTT state projection. The low/out-of-stock counts come from the shared
  * {@link countStockLevels} (reusing the app's own low/out-of-stock predicates), the *same* helper
  * the EI-5 MQTT state projection uses, judged against the *same* blanket thresholds
- * ({@link readLowStockThresholds}) — so a scraped `gubbins_low_stock_items` can never drift from
- * the `item.low_stock` events or the MQTT `gubbins/summary` counts. Per-location fullness reuses
+ * ({@link readLowStockThresholds}) — so a scraped `itemgubbins_low_stock_items` can never drift from
+ * the `item.low_stock` events or the MQTT `itemgubbins/summary` counts. Per-location fullness reuses
  * the app's own `locationFullness` seam (the maths behind the Edit-location gauge).
  *
  * Prometheus rescrapes this on a fixed interval — 15 seconds by default, and without the

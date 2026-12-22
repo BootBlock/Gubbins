@@ -180,9 +180,9 @@ describe('location custom-field values', () => {
 });
 
 describe('MCP tools see the same shape', () => {
-  it('gubbins_get_item and gubbins_list_locations honour include=fields', async () => {
+  it('itemgubbins_get_item and itemgubbins_list_locations honour include=fields', async () => {
     const driver = hydrated.driver;
-    const item = (await findTool('gubbins_get_item')!.run(driver, {
+    const item = (await findTool('itemgubbins_get_item')!.run(driver, {
       id: ITEM_ID,
       include: 'fields',
     })) as { item: Record<string, unknown> };
@@ -190,7 +190,7 @@ describe('MCP tools see the same shape', () => {
       expect.objectContaining({ name: 'Indicator Entity', source: 'inherited' }),
     );
 
-    const locations = findTool('gubbins_list_locations')!;
+    const locations = findTool('itemgubbins_list_locations')!;
     const withFields = (await locations.run(driver, { include: 'fields' })) as {
       data: { id: string; fieldValues?: unknown }[];
     };

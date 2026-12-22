@@ -1,6 +1,6 @@
 name: Publish wiki
 
-# Publishes the staged wiki (`docs/wiki/`) to the separate `BootBlock/Gubbins.wiki` repo.
+# Publishes the staged wiki (`docs/wiki/`) to the separate `BootBlock/itemGubbins.wiki` repo.
 #
 # `docs/wiki/` is the single source of truth; the wiki repo is a mirror of it and nothing else
 # writes there. This ran as a manual copy-by-hand for a long time, which is exactly why the

@@ -41,7 +41,7 @@ function NavShortcutHint({ binding }: { readonly binding: string | undefined }) 
  * link rather than a {@link NAV_DESTINATIONS} route (which are all in-app screens), and
  * is injected into the System group between Settings and About.
  */
-const WIKI_URL = 'https://github.com/BootBlock/Gubbins/wiki';
+const WIKI_URL = 'https://github.com/BootBlock/itemGubbins/wiki';
 
 /**
  * AppNav — the global navigation menu, rendered by {@link PageHeader} on every screen
@@ -164,7 +164,7 @@ export function AppNav() {
 /**
  * The way out, for when somebody is signed in (issue #79, plan §3).
  *
- * Renders nothing at all while the users module is off, which is the state Gubbins ships in —
+ * Renders nothing at all while the users module is off, which is the state itemGubbins ships in —
  * there is nobody to sign out as, and offering it would introduce the concept to people who
  * have never met it.
  *

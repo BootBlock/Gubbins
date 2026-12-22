@@ -31,7 +31,7 @@ check-out. Enter `1` (or leave it) for a single one-off asset.
 
 > **⚠️ Heads-up**
 > A batch of more than **20** asks you to confirm the number first, and **500** at a time is the
-> most Gubbins will create. There's no one-step undo: tidying up a batch you didn't mean means
+> most itemGubbins will create. There's no one-step undo: tidying up a batch you didn't mean means
 > selecting the records and removing them with [[bulk edit|Bulk-Edit-and-Clone]]. A stray digit is
 > easy to type, so it's worth a second look at the number before you go ahead.
 
@@ -39,7 +39,7 @@ check-out. Enter `1` (or leave it) for a single one-off asset.
 
 For things measured by how **full** they are rather than a whole count — filament spools,
 solder reels, liquids, gas bottles. You set a **full capacity** and a **tare** (empty weight),
-and Gubbins shows a gauge.
+and itemGubbins shows a gauge.
 
 ![A consumable item's card, showing its fill gauge](images/item-card-gauge.png)
 
@@ -66,7 +66,7 @@ a reel with a different empty weight.
 
 > **⚠️ Heads-up**
 > Lowering the capacity below the amount currently in the gauge discards the difference — there's
-> nowhere for it to go. Gubbins tells you how much before you save, and records it in the item's
+> nowhere for it to go. itemGubbins tells you how much before you save, and records it in the item's
 > [[activity log|Activity-Log]].
 
 Changing the **tare** doesn't change how much is in the gauge, only what future weigh-ins expect

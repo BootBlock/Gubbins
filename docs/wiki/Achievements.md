@@ -1,6 +1,6 @@
 # Achievements
 
-**Achievements** are small milestones Gubbins marks as your inventory grows — your first item, your
+**Achievements** are small milestones itemGubbins marks as your inventory grows — your first item, your
 hundredth, your first completed stock-take. The **Achievements** screen shows all of them, so you
 can see what you've reached and what's still ahead.
 
@@ -13,7 +13,7 @@ screen, or type "Achievements" into the [[command palette|Command-Palette-and-Sh
 
 A card for every achievement, whether you've earned it or not:
 
-- **Unlocked** cards show the date you earned it. An achievement Gubbins recognised only after the
+- **Unlocked** cards show the date you earned it. An achievement itemGubbins recognised only after the
   fact — because you were already past it when the screen arrived — says just **Unlocked**, with no
   date, rather than claiming a day it can't know.
 - **Locked** cards are dimmed and carry a padlock. The description says what earns it, so the

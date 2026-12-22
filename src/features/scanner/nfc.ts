@@ -3,7 +3,7 @@
  * type shims the browser-only hooks build on (issue #71).
  *
  * The Web NFC API (`NDEFReader`) lets a supported device (Chromium on Android) read and
- * write **NDEF** messages by tapping a passive tag. Gubbins uses it as a second way to
+ * write **NDEF** messages by tapping a passive tag. itemGubbins uses it as a second way to
  * scan — a tapped tag carrying an item deep-link resolves through the very same
  * {@link parseScannedCode} contract the camera feeds — and to *write* an item's deep-link
  * URL to a blank tag from the label dialog, mirroring the printed QR code.
@@ -11,7 +11,7 @@
  * A read yields an {@link NdefMessage} of one or more {@link NdefRecord}s, each a typed blob
  * (`recordType` + a `DataView` of bytes). This module's job is the pure, unit-testable part:
  * turn a message into the candidate text strings a tag might carry, in the order most likely
- * to be a Gubbins code — URL records first (what we and a QR-equivalent tag write), then
+ * to be an itemGubbins code — URL records first (what we and a QR-equivalent tag write), then
  * plain text, then text-ish MIME. The browser side ({@link useNfcScan}) feeds the best
  * candidate into the scanner's existing decode path; nothing here touches the DOM or the API.
  *
@@ -39,7 +39,7 @@ export interface NdefMessage {
 }
 
 /**
- * Priority buckets — a URL record is the likeliest Gubbins code, so it is tried first, then
+ * Priority buckets — a URL record is the likeliest itemGubbins code, so it is tried first, then
  * plain text, then text-ish MIME. Lower sorts earlier. A plain const map (not a TS enum) to
  * match the scanner's union/const-object style.
  */
@@ -104,8 +104,8 @@ function collectFromRecord(
 }
 
 /**
- * Decode an NDEF message into the candidate scan strings it carries, most-likely-a-Gubbins-code
- * first: URL records (what Gubbins and a QR-equivalent tag write), then plain-text records, then
+ * Decode an NDEF message into the candidate scan strings it carries, most-likely-a-itemGubbins-code
+ * first: URL records (what itemGubbins and a QR-equivalent tag write), then plain-text records, then
  * text-ish MIME records. Records that carry no decodable text (empty/binary/unknown) are dropped.
  * The sort is **stable**, so records of equal priority keep their on-tag order. Pure — the caller
  * decides what to do with the result.

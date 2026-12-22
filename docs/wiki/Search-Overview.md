@@ -1,6 +1,6 @@
 # Search overview
 
-Gubbins is built to find things fast. However big your inventory gets, there are four ways to
+itemGubbins is built to find things fast. However big your inventory gets, there are four ways to
 narrow it down — from a quick type-ahead to a precise, saveable query.
 
 **Where to find it:** the **Search items** box at the top of the **Inventory** screen (and the
@@ -10,7 +10,7 @@ narrow it down — from a quick type-ahead to a precise, saveable query.
 
 ## Quick search
 
-Just start typing in the **Search items** box. Gubbins matches across your items' names and
+Just start typing in the **Search items** box. itemGubbins matches across your items' names and
 details as you type, powered by a fast full-text index:
 
 - **Prefix matching** — typing `screw` finds *screws* and *screwdriver*.
@@ -99,7 +99,7 @@ That has three everyday consequences, and one thing worth knowing:
   turning a page — can be stepped back through with your browser's Back button, or the system Back
   gesture on an installed app. Typing in the search box counts as one step, not one per letter. So
   after a detour to another screen, Back walks you all the way to the list you were reading.
-- **A reload doesn't lose your work.** Refreshing the page, or Gubbins updating itself, brings the
+- **A reload doesn't lose your work.** Refreshing the page, or itemGubbins updating itself, brings the
   same filtered list back rather than starting again from everything.
 - **A filtered list can be bookmarked or shared.** "Everything expiring in the Chemicals cupboard"
   is just an address: bookmark it, pin it in a tab, or send it to whoever needs to act on it.
@@ -108,7 +108,7 @@ That has three everyday consequences, and one thing worth knowing:
 
 > **ℹ️ Note**
 > A shared link describes the *view*, not the items — whoever opens it sees it applied to their own
-> inventory. Gubbins never sends your data anywhere just because you copied the address.
+> inventory. itemGubbins never sends your data anywhere just because you copied the address.
 
 > **💡 Tip**
 > The **Visual search** panel's query is not part of the address. To keep one of those, use a
@@ -116,7 +116,7 @@ That has three everyday consequences, and one thing worth knowing:
 
 ## How many matched
 
-Directly above the list, Gubbins tells you how many items your current search and filters match
+Directly above the list, itemGubbins tells you how many items your current search and filters match
 — for example **“128 items match”**. That figure is the *total* across everything that matched,
 not just the rows currently on screen, so it stays put as you scroll and only changes when you
 actually change a filter. It reads the same when the list is [[grouped by location|Inventory-Views]]

@@ -237,7 +237,7 @@ describe('CreateItemDialog', () => {
           name: 'USB-C Cable',
           mpn: 'B0F3XF5ZKF',
           barcode: '4006381333931',
-          notes: 'Added via Share to Gubbins.\nSource: https://example.test/c',
+          notes: 'Added via Share to itemGubbins.\nSource: https://example.test/c',
         }}
       />,
       { wrapper: ToastProvider },
@@ -247,7 +247,7 @@ describe('CreateItemDialog', () => {
     // A scanned barcode (recommendation point 1) pre-fills its field.
     expect((screen.getByLabelText('Barcode (optional)') as HTMLInputElement).value).toBe('4006381333931');
     expect((screen.getByLabelText('Notes (optional)') as HTMLTextAreaElement).value).toContain(
-      'Added via Share to Gubbins.',
+      'Added via Share to itemGubbins.',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Create item' }));

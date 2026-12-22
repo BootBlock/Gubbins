@@ -44,7 +44,7 @@ export function PageHeader({ icon, title, actions, hideSearch, homeTo = '/', cla
     <header className={cn('flex flex-wrap items-center gap-3', className)}>
       <Link to={homeTo} className="flex items-center gap-2 text-foreground [&_svg]:size-6">
         <BrandMark className="size-9 rounded-xl" />
-        <span className="text-lg font-semibold tracking-tight">Gubbins</span>
+        <span className="text-lg font-semibold tracking-tight">itemGubbins</span>
         <BrandTagline className="text-lg tracking-tight" />
       </Link>
       <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight [&_svg]:size-5">

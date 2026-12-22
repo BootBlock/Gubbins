@@ -2,7 +2,7 @@
  * Unsaved-changes reporting — how an editor tells the dialog frame around it that it is holding
  * work nobody has written yet (issue #576).
  *
- * A Gubbins facet editor keeps its draft in local state and commits it on an explicit **Save**
+ * An itemGubbins facet editor keeps its draft in local state and commits it on an explicit **Save**
  * press. That draft is invisible from the outside, so the frame had no way to tell a dismissal
  * that costs nothing from one that throws away a re-typed description — and Escape, a backdrop
  * tap and the Close button all discarded it without a word.

@@ -1,7 +1,7 @@
 /**
  * seed-data — generate a batch of obviously-synthetic inventory items.
  *
- * The known ceiling on Gubbins' attention/scanning work only shows up at volume, and a realistic
+ * The known ceiling on itemGubbins' attention/scanning work only shows up at volume, and a realistic
  * list is otherwise something you have to build by hand. This produces one on demand.
  *
  * Two rules shape everything here:

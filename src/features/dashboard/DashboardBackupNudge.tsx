@@ -1,7 +1,7 @@
 /**
  * DashboardBackupNudge — a gentle, one-time prompt to protect your data.
  *
- * Gubbins is local-first: everything lives in this browser profile until the user sets up
+ * itemGubbins is local-first: everything lives in this browser profile until the user sets up
  * Cloud Sync or takes a backup. Granting persistent storage (the app-wide storage banner)
  * stops the browser *evicting* data, but it does nothing for a cleared profile, a lost
  * device, or a browser switch — only sync/backup does. This nudge closes that gap: it appears

@@ -51,10 +51,10 @@ describe('GET /api/v1/calendar.ics', () => {
     const body = await res.text();
     expect(body.startsWith('BEGIN:VCALENDAR')).toBe(true);
     // One representative UID from each source proves the feed assembled end to end.
-    expect(body).toContain('UID:loan-checkout-open-due@gubbins.invalid');
-    expect(body).toContain('UID:booking-booking-active@gubbins.invalid');
-    expect(body).toContain('UID:maintenance-sched-time-drill@gubbins.invalid');
-    expect(body).toContain('UID:warranty-item-drill@gubbins.invalid');
+    expect(body).toContain('UID:loan-checkout-open-due@itemgubbins.invalid');
+    expect(body).toContain('UID:booking-booking-active@itemgubbins.invalid');
+    expect(body).toContain('UID:maintenance-sched-time-drill@itemgubbins.invalid');
+    expect(body).toContain('UID:warranty-item-drill@itemgubbins.invalid');
     // DTSTAMP is the snapshot's generation instant (stable across refetches).
     expect(body).toContain('DTSTAMP:20250627T045320Z');
   });
@@ -77,7 +77,7 @@ describe('GET /api/v1/calendar.ics', () => {
 
   it('narrows to a single source with ?type=', async () => {
     const body = await (await withHeader('/api/v1/calendar.ics?type=warranty')).text();
-    expect(body).toContain('UID:warranty-item-drill@gubbins.invalid');
+    expect(body).toContain('UID:warranty-item-drill@itemgubbins.invalid');
     expect(body).not.toContain('UID:loan-');
     expect(body).not.toContain('UID:booking-');
   });
@@ -156,7 +156,7 @@ describe('GET /api/v1/calendar.ics — conditional requests', () => {
     // Same snapshot, different representation — the whole calendar must still be rendered.
     const all = await conditional('/api/v1/calendar.ics', { 'if-none-match': etag });
     expect(all.status).toBe(200);
-    expect(await all.text()).toContain('UID:booking-booking-active@gubbins.invalid');
+    expect(await all.text()).toContain('UID:booking-booking-active@itemgubbins.invalid');
 
     // ...and the same selection still revalidates.
     expect((await conditional('/api/v1/calendar.ics?type=loans', { 'if-none-match': etag })).status).toBe(

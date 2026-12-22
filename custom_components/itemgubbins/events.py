@@ -100,7 +100,7 @@ def collect_location_ids(matches: list[dict[str, Any]]) -> list[str]:
 
 
 def build_located_event(query: str, payload: Any) -> dict[str, Any] | None:
-    """Build the ``gubbins_item_located`` event data, or ``None`` when nothing matched.
+    """Build the ``itemgubbins_item_located`` event data, or ``None`` when nothing matched.
 
     Returning ``None`` for a zero-match lookup is deliberate: an automation triggered on
     this event should only ever fire when there is somewhere to point at, so the event is

@@ -1,8 +1,8 @@
 # Counting by weight
 
-Counting 150 tiny M3 screws or 80 LEDs by hand is tedious and error-prone. If Gubbins knows what
+Counting 150 tiny M3 screws or 80 LEDs by hand is tedious and error-prone. If itemGubbins knows what
 **one** of them weighs, it can count a handful for you: put them on a scale, type in the reading,
-and Gubbins works out how many are there.
+and itemGubbins works out how many are there.
 
 **Where to find it:** **Count by weight…** in an item's **More** menu.
 
@@ -18,7 +18,7 @@ scale that only resolves to the nearest gram.
 
 > **💡 Tip**
 > Weights are entered and shown in whatever [[weight unit|Units-of-Measure]] you've chosen —
-> grams, ounces and pounds through to stones, troy ounces, grains and carats. Gubbins stores them
+> grams, ounces and pounds through to stones, troy ounces, grains and carats. itemGubbins stores them
 > in one canonical unit behind the scenes, so changing the setting never alters your data.
 
 ## Counting a handful
@@ -31,14 +31,14 @@ Open **Count by weight…** on the item and fill in:
   on it. **Pick a container…** fills it from the
   [[container weights|Container-Weights]] library, so a tray you use often needn't be re-weighed.
 
-Gubbins subtracts the container, divides by the unit weight, and shows the count along with how
+itemGubbins subtracts the container, divides by the unit weight, and shows the count along with how
 it compares to the quantity already recorded. **Apply count** adjusts the item's stock and notes
 in the [[activity log|Activity-Log]] how the new figure was arrived at — so a jump in quantity is
 never unexplained.
 
 ## Reading the scale automatically
 
-If your scale is connected to **Home Assistant**, Gubbins can read it directly instead of you
+If your scale is connected to **Home Assistant**, itemGubbins can read it directly instead of you
 reading the display and typing the figure in. The dialog then shows a **scale picker** and a
 **Read the scale** button; the current reading drops straight into **Weight on scale**, and
 everything after that works exactly as it does for a typed figure.
@@ -52,11 +52,11 @@ prerequisite for counting by weight.
 
 ### Watching the scale as you go
 
-**Watch the scale** turns the one-off reading into a live one. Press it and Gubbins keeps the
+**Watch the scale** turns the one-off reading into a live one. Press it and itemGubbins keeps the
 **Weight on scale** field up to date as you tip parts in, so the count builds up in front of you
 instead of you weighing, pressing, weighing again. Press it a second time to stop.
 
-While the reading is still moving, Gubbins shows **Settling…** in place of the count and won't let
+While the reading is still moving, itemGubbins shows **Settling…** in place of the count and won't let
 you apply it. Once the scale has held the same weight for a moment, the count appears and **Apply
 count** becomes available.
 
@@ -81,7 +81,7 @@ container** first, then start watching.
 
 See **[[Home Assistant integration|Home-Assistant-Integration]]** for setting that up. Once it is
 running, any Home Assistant entity that reports a weight appears in the picker; choose yours once
-and Gubbins remembers it on that device.
+and itemGubbins remembers it on that device.
 
 > **💡 Tip**
 > The choice of scale is remembered **per device**, so a tablet in the workshop and a phone in the
@@ -92,18 +92,18 @@ dialog for item after item doesn't re-ask Home Assistant each time. If you have 
 scale in Home Assistant and it isn't in the picker yet, use the **refresh** button beside the
 picker to fetch the list again — no page reload needed.
 
-Gubbins converts the reading into your chosen weight unit for you, so a sensor reporting
+itemGubbins converts the reading into your chosen weight unit for you, so a sensor reporting
 kilograms works fine even if you read everything in grams.
 
 > **⚠️ Heads-up**
-> If the sensor reports a unit Gubbins can't convert, it says so rather than guessing — a
+> If the sensor reports a unit itemGubbins can't convert, it says so rather than guessing — a
 > misread unit could be out by a factor of a thousand and would quietly wreck your stock figure.
 > The same applies if the scale is switched off or unreachable: you get a plain explanation
 > instead of a reading. You can always type the weight in by hand instead.
 
 ## How much to trust the number
 
-A scale reading is never perfectly exact, so Gubbins tells you how well the reading lines up with
+A scale reading is never perfectly exact, so itemGubbins tells you how well the reading lines up with
 a whole number of units rather than quietly rounding:
 
 - **Nothing said** — the reading landed on a whole number of units. Good count.
@@ -113,7 +113,7 @@ a whole number of units rather than quietly rounding:
 > **⚠️ Heads-up**
 > A reading that doesn't line up usually means one of three things: the container weight is wrong,
 > the recorded unit weight is wrong, or something that isn't one of these parts is on the scale.
-> Gubbins still lets you apply the count — you may know your scale is imprecise — but it's worth
+> itemGubbins still lets you apply the count — you may know your scale is imprecise — but it's worth
 > checking first.
 
 Accuracy depends on the ratio between your scale's resolution and the unit weight. A scale that
@@ -138,5 +138,5 @@ are tracked individually rather than counted, and
 - **[[Cycle counts & audit day|Cycle-Counts-and-Audit-Day]]** — reconciling stock across a whole
   location.
 - **[[Activity log|Activity-Log]]** — where an applied count is recorded.
-- **[[Home Assistant integration|Home-Assistant-Integration]]** — connecting a scale so Gubbins can
+- **[[Home Assistant integration|Home-Assistant-Integration]]** — connecting a scale so itemGubbins can
   read it.

@@ -24,8 +24,8 @@ let watcher: SnapshotWatcher | null = null;
 
 beforeEach(async () => {
   fixtureText = await readFile(fileURLToPath(FIXTURE_URL), 'utf8');
-  dir = await mkdtemp(path.join(tmpdir(), 'gubbins-bridge-'));
-  snapshotPath = path.join(dir, 'gubbins-sync.json');
+  dir = await mkdtemp(path.join(tmpdir(), 'itemgubbins-bridge-'));
+  snapshotPath = path.join(dir, 'itemgubbins-sync.json');
 });
 
 afterEach(async () => {

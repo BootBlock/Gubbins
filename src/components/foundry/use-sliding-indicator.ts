@@ -9,7 +9,7 @@
  *
  * The hook owns only the measurement. It hands back the pixel `left`/`width` of the selected
  * option relative to the container, and the caller renders the pill however its own variant
- * wants. The transition itself is CSS (`.gubbins-sliding-indicator` in `styles/index.css`), so
+ * wants. The transition itself is CSS (`.itemgubbins-sliding-indicator` in `styles/index.css`), so
  * the global `prefers-reduced-motion` catch-all neutralises it for free.
  *
  * `settled` is `false` for the first measured frame, and again for the frame after any

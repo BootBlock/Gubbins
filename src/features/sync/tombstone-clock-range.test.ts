@@ -47,7 +47,7 @@ describe('issue #876 — the deletion clock takes the same range check as the ot
     ['a value beyond the representable Date range', 1e308],
     ['the same magnitude in the past', -ABSURD],
   ])('refuses a snapshot carrying %s', (_label, deletedAt) => {
-    expect(() => parseBackupJson(snapshotWith(deletedAt))).toThrow(/not part of Gubbins/i);
+    expect(() => parseBackupJson(snapshotWith(deletedAt))).toThrow(/not part of itemGubbins/i);
   });
 
   // The controls: the bound must not have been tightened onto ordinary data. An honest deletion
@@ -80,7 +80,7 @@ describe('issue #876 — a crafted marker cannot reach the database', () => {
     const item = await items.create({ name: 'Still here', locationId: UNASSIGNED_LOCATION_ID });
 
     await expect(restoreFromBackupJson(driver, snapshotWith(ABSURD, item.id))).rejects.toThrow(
-      /not part of Gubbins/i,
+      /not part of itemGubbins/i,
     );
 
     expect((await items.getById(item.id))?.name).toBe('Still here');

@@ -242,7 +242,7 @@ export function formatDiagnosticsText(d: Diagnostics, { redact }: { redact: bool
 }
 
 /** Repository whose bug-report issue form we pre-fill. */
-const REPO_URL = 'https://github.com/BootBlock/Gubbins';
+const REPO_URL = 'https://github.com/BootBlock/itemGubbins';
 
 /**
  * Build a "new issue" URL that pre-fills the repository's bug-report form

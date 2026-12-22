@@ -1,9 +1,9 @@
-### Gubbins wiki
+### itemGubbins wiki
 
 **Getting started**
 - [[Home]]
 - [[Introduction]]
-- [[Installing Gubbins|Installing-Gubbins]]
+- [[Installing itemGubbins|Installing-itemGubbins]]
 - [[Self-hosting with Docker|Self-Hosting-with-Docker]]
 - [[Quick start|First-Run-and-Quick-Start]]
 - [[Core concepts|Core-Concepts]]

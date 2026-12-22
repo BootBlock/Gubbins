@@ -1,27 +1,27 @@
-# Review rules: Gubbins
+# Review rules: itemGubbins
 
-The global `auto-review` skill reads this file at its step 2. It holds only what is Gubbins's own:
+The global `auto-review` skill reads this file at its step 2. It holds only what is itemGubbins's own:
 the documents to collect, the compliance checklist, lane 8's brief, the known instances of checks A
 to H, where definitions hide, and this project's false positives. The lanes, levels, steps and the
 general checks are the skill's.
 
 ## Rules to collect
 
-Always the root `CLAUDE.md`. Memory notes live in `P:/Source/!Memories/Gubbins/<title>.md`; collect
+Always the root `CLAUDE.md`. Memory notes live in `P:/Source/!Memories/itemGubbins/<title>.md`; collect
 the ones whose kind of change is in the diff.
 
 | The diff touches | Collect |
 | --- | --- |
-| UI markup, classes, styles (`src/components`, `src/features/**/*.tsx`, `src/styles/index.css`) | *Pick a Gubbins design token by semantic role*, *No UI bodges*, *Handset variant zoom safe hiding*, *Modal stack seam*, *Foundry money control* |
+| UI markup, classes, styles (`src/components`, `src/features/**/*.tsx`, `src/styles/index.css`) | *Pick an itemGubbins design token by semantic role*, *No UI bodges*, *Handset variant zoom safe hiding*, *Modal stack seam*, *Foundry money control* |
 | A user-facing string, or `src/features/i18n/catalogs/*.json` | *I18n typed catalog seam* |
 | A user-facing or configurable surface | *Wiki staged in repo*, *Wiki screenshot regeneration* |
 | The item model, a `FieldType`, a status or tracking mode | *Item model parallel lists*, *Field type add touchpoints*, *Field dictionary and location inheritance* |
 | `src/db`, sync, backup, restore, a synced table or flag | *LWW resolves in JS not SQL*, *One of n flag sync invariant*, *Save before destroying seam* |
 | Dates, intervals, money, errors, imports, exports, switches over a string union | *DST calendar days seam*, *Date input midnight seam*, *Money rounding seam*, *Error copy seam*, *Import file read seam*, *Import row problems seam*, *Tabular export seam*, *Exhaustive switch guard seam* |
 | Persisted stores, editors with drafts, the agenda, pagination | *Persisted state reconcile on read*, *Unsaved changes guard seam*, *Agenda invalidation seam*, *Pagination app wide seam* |
-| A comment claiming one definition mirrors another | *A mirrors-X comment in Gubbins needs a drift test* |
+| A comment claiming one definition mirrors another | *A mirrors-X comment in itemGubbins needs a drift test* |
 | `docs/todo/` | *Docs todo status convention*, `docs/todo/README.md` |
-| `package.json` dependencies or the lockfile | *The Gubbins lockfile must be resolved on Linux* |
+| `package.json` dependencies or the lockfile | *The itemGubbins lockfile must be resolved on Linux* |
 | Tests | *Component test gotchas* |
 
 ## Compliance checklist (lane 1)
@@ -45,7 +45,7 @@ Quote the `CLAUDE.md` rule broken. The rules most worth checking:
 
 ## Lane 8: the project's failure mode
 
-Not required below `ultra`. Gubbins is a **public** repository holding a user's **only** copy of
+Not required below `ultra`. itemGubbins is a **public** repository holding a user's **only** copy of
 their inventory, so it can least afford a leak and lost data. Build a concrete scenario against
 the diff and check it against the code:
 
@@ -62,7 +62,7 @@ Report with category `data-leak` or `data-loss`.
 ## Known instances of checks A to H
 
 - **A. Phantom surface:** an unknown Tailwind utility emits no CSS and no error; a `t('key')`
-  absent from `en.json`; a `gubbins:` storage key not in `src/lib/storage-keys.ts`; a Lucide glyph
+  absent from `en.json`; an `itemgubbins:` storage key not in `src/lib/storage-keys.ts`; a Lucide glyph
   name that is not exported; an npm script, route or bridge endpoint (`bridge/openapi.yaml`) that
   does not exist.
 - **B. Half-applied parallel edit:** a key in `en.json` but not `de.json`; an accent added to
@@ -97,7 +97,7 @@ string-keyed lookups (i18n keys, storage keys, registries), dynamic `import()`, 
 (`custom_components/`, `homeassistant/`), and the tokens in `src/styles/index.css` that Tailwind
 turns into utilities.
 
-## False positives specific to Gubbins
+## False positives specific to itemGubbins
 
 - Type suppressions and loose types in test files, mocks and fixtures, where they are idiomatic.
 - Google Drive sync on the OAuth implicit flow: deliberate (*Google drive OAuth implicit flow*).

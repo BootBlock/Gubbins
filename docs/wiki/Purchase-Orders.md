@@ -16,13 +16,13 @@ off, the list shows as many orders as it can read at once and tells you how many
 ## Creating an order
 
 Raise a PO against a supplier — entering the supplier's name — and add the items and quantities
-you're ordering. The ordered stock is now **on its way** — Gubbins tracks it as **in transit** so
+you're ordering. The ordered stock is now **on its way** — itemGubbins tracks it as **in transit** so
 you can see what's inbound.
 
 ## Ordering in another currency
 
 An order can record its own **currency** — pick a common one from the list, or type any three-letter
-ISO 4217 code such as `USD`. Leave it blank and the order is in your base currency (set in Settings). Gubbins
+ISO 4217 code such as `USD`. Leave it blank and the order is in your base currency (set in Settings). itemGubbins
 stores the currency you chose and **never converts** between currencies, because it holds no
 exchange rates.
 
@@ -30,7 +30,7 @@ Everywhere an order's money is shown — the order total in the list, and each l
 shown in **that order's** currency, so a `EUR` order reads in euros rather than under your base
 currency's symbol.
 
-An order Gubbins raises **for** you starts in a currency it works out rather than in your base one.
+An order itemGubbins raises **for** you starts in a currency it works out rather than in your base one.
 An [[imported purchase list|#importing-a-purchase-list]] takes the currency from the supplier's own
 record, since that is where you have already said what you buy from them in. An order drafted from
 the [[reorder list|Reorder-and-Shopping-List]] uses the currency its supplier's parts are **quoted**
@@ -40,7 +40,7 @@ in, falling back to the supplier's record where the quotes give no single answer
 
 A line's cost is recorded as a plain number in the **order's** currency. So if you add a line for a
 part whose [[supplier|Supplier-Parts-and-Price-History]] quotes in euros to an order priced in
-pounds, Gubbins won't copy the supplier's figure across — that number would be recorded as pounds
+pounds, itemGubbins won't copy the supplier's figure across — that number would be recorded as pounds
 without ever having been converted.
 
 Instead, the Add line dialog says so: the supplier's price breaks stay in the currency they were
@@ -63,10 +63,10 @@ quote, a spreadsheet of parts, or just a list you typed out — you don't have t
 **Import list** to paste it or upload a file, then choose where it should go:
 
 - **This purchase order** — add the lines to the order you're looking at.
-- **A new purchase order** — name a supplier and Gubbins raises a draft order containing the lines.
+- **A new purchase order** — name a supplier and itemGubbins raises a draft order containing the lines.
 - **The [[Wishlist]]** — for things you're not ordering yet.
 
-Gubbins recognises **CSV / TSV**, **JSON**, a **Markdown** or **HTML** table, or a plain list with
+itemGubbins recognises **CSV / TSV**, **JSON**, a **Markdown** or **HTML** table, or a plain list with
 one thing per line — the format is detected automatically, or you can pick it with **Interpret
 as**. Columns are matched by their headings, so `Description`, `Qty`, `Unit price`, `MPN`,
 `Supplier` and `Link` are all understood however they're capitalised or punctuated. Where a row
@@ -90,7 +90,7 @@ Everything is **previewed before anything is written**, so you can see exactly w
 
 ## Receiving stock
 
-When a delivery arrives, **receive** it against the PO. Gubbins supports:
+When a delivery arrives, **receive** it against the PO. itemGubbins supports:
 
 - **The whole delivery at once** — **Receive delivery**, above the lines, opens every outstanding
   line with its remaining quantity already filled in. Choose the destination and any batch once,
@@ -132,7 +132,7 @@ serialised record *is* one unit, a consumable is measured by how full it is, and
 is never counted. See [[Tracking modes|Tracking-Modes]].
 
 Such a line is still worth ordering: the spend, the supplier and the delivery are all recorded.
-Gubbins is simply plain about what receiving it does:
+itemGubbins is simply plain about what receiving it does:
 
 - The item picker names the tracking mode on the line — *"Torque wrench · Serialised — no stock
   movement"*.
@@ -147,7 +147,7 @@ To count what arrives, order against a **Bulk** item. For individually-tracked u
 as its own serialised record — see [[Items]].
 
 > **💡 Tip**
-> Recording the expiry date on a perishable delivery is what lets Gubbins use that batch first and
+> Recording the expiry date on a perishable delivery is what lets itemGubbins use that batch first and
 > warn you before it lapses — see [[Batches & lots|Batches-and-Lots]].
 
 > **⚠️ Heads-up**
@@ -184,7 +184,7 @@ These are two different things, and only one of them can be taken back:
   no restore short of a [[backup|Backup-and-Restore]], and the deletion travels to your other
   devices the next time they [[sync|Cloud-Sync]].
 
-Because deleting is permanent, Gubbins asks first: the confirmation names the order and how many
+Because deleting is permanent, itemGubbins asks first: the confirmation names the order and how many
 lines go with it, and — if anything has already been delivered against it — says so before you
 commit. Removing a single **line** asks in the same way.
 

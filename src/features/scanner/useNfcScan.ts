@@ -70,7 +70,7 @@ export function useNfcScan({
     const onReading = (event: NdefReadingEvent) => {
       const raw = firstScannableString(event.message);
       if (raw !== null) onReadRef.current(raw);
-      else onErrorRef.current?.('That tag doesn’t carry a code Gubbins can read.');
+      else onErrorRef.current?.('That tag doesn’t carry a code itemGubbins can read.');
     };
     const onReadingError = () => onErrorRef.current?.('Couldn’t read that tag. Try tapping it again.');
 

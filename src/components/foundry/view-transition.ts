@@ -34,7 +34,7 @@ import { decorationMotionReduced, useDecorationMotionReduced } from './decoratio
  * root cross-fade (the CSS targets `root` directly), but naming the transition keeps it
  * self-documenting and leaves a hook for future route-specific choreography.
  */
-export const ROUTE_VIEW_TRANSITION_TYPE = 'gubbins-route';
+export const ROUTE_VIEW_TRANSITION_TYPE = 'itemgubbins-route';
 
 /**
  * `true` when this environment supports same-document view transitions. `lib.dom` types

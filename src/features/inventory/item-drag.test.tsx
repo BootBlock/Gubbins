@@ -243,14 +243,14 @@ describe('item-drag — unified pointer drag-to-move', () => {
 
     // The row rejects it: no highlight, and <body> carries the forbidden-cursor class.
     expect(target.getAttribute('data-active')).toBe('false');
-    expect(document.body.classList.contains('gubbins-dragging')).toBe(true);
-    expect(document.body.classList.contains('gubbins-drag-invalid')).toBe(true);
+    expect(document.body.classList.contains('itemgubbins-dragging')).toBe(true);
+    expect(document.body.classList.contains('itemgubbins-drag-invalid')).toBe(true);
 
     firePointer(window, 'pointerup', { x: 40, y: 40 });
     expect(onDrop).not.toHaveBeenCalled();
     // Both classes are cleared once the gesture ends.
-    expect(document.body.classList.contains('gubbins-dragging')).toBe(false);
-    expect(document.body.classList.contains('gubbins-drag-invalid')).toBe(false);
+    expect(document.body.classList.contains('itemgubbins-dragging')).toBe(false);
+    expect(document.body.classList.contains('itemgubbins-drag-invalid')).toBe(false);
   });
 
   it('shows the grabbing cursor (not the forbidden one) over a valid target', () => {
@@ -263,8 +263,8 @@ describe('item-drag — unified pointer drag-to-move', () => {
     firePointer(window, 'pointermove', { x: 40, y: 40 });
 
     expect(target.getAttribute('data-active')).toBe('true');
-    expect(document.body.classList.contains('gubbins-dragging')).toBe(true);
-    expect(document.body.classList.contains('gubbins-drag-invalid')).toBe(false);
+    expect(document.body.classList.contains('itemgubbins-dragging')).toBe(true);
+    expect(document.body.classList.contains('itemgubbins-drag-invalid')).toBe(false);
   });
 
   it('shows the forbidden cursor over a tree row that is not a drop target (e.g. "All items")', () => {
@@ -291,8 +291,8 @@ describe('item-drag — unified pointer drag-to-move', () => {
     firePointer(window, 'pointermove', { x: 40, y: 40 });
 
     // Over a non-droppable tree row the cursor is forbidden (not the plain grabbing of empty space).
-    expect(document.body.classList.contains('gubbins-dragging')).toBe(true);
-    expect(document.body.classList.contains('gubbins-drag-invalid')).toBe(true);
+    expect(document.body.classList.contains('itemgubbins-dragging')).toBe(true);
+    expect(document.body.classList.contains('itemgubbins-drag-invalid')).toBe(true);
 
     firePointer(window, 'pointerup', { x: 40, y: 40 });
     expect(onDrop).not.toHaveBeenCalled();
@@ -342,7 +342,7 @@ describe('item-drag — unified pointer drag-to-move', () => {
       firePointer(window, 'pointermove', { x: 40, y: 40 });
 
       expect(screen.queryByTestId('item-drag-preview')).toBeNull();
-      expect(document.body.classList.contains('gubbins-dragging')).toBe(false);
+      expect(document.body.classList.contains('itemgubbins-dragging')).toBe(false);
       firePointer(window, 'pointerup', { x: 40, y: 40 });
     });
 

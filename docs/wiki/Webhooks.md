@@ -1,6 +1,6 @@
 # Webhooks
 
-Have Gubbins call a URL of your choosing when something changes — so Home Assistant, Node-RED,
+Have itemGubbins call a URL of your choosing when something changes — so Home Assistant, Node-RED,
 Discord, or anything else that accepts an HTTP request can react to your inventory.
 
 **Where to find it:** the **Webhooks** page in the main navigation.
@@ -9,7 +9,7 @@ Discord, or anything else that accepts an HTTP request can react to your invento
 
 ## Before you start: the bridge does the delivering
 
-Gubbins itself never calls your endpoint. Your browser can't reliably reach the addresses most
+itemGubbins itself never calls your endpoint. Your browser can't reliably reach the addresses most
 receivers actually live on — a Home Assistant box on your own network, a plain `http://` automation
 server — so the [[bridge|Running-the-Bridge]] makes the call instead.
 
@@ -32,10 +32,10 @@ Press **Add webhook** and fill in:
 - **Method** — `POST`, `GET`, `PUT` or `PATCH`. `POST` is what most receivers expect.
 - **Events** — tick the changes you care about, grouped by kind (items, stock levels, location,
   storage locations, loans & reservations, condition & upkeep, and other). **Every event** also
-  picks up any events added by future versions of Gubbins.
+  picks up any events added by future versions of itemGubbins.
 - **Filter** *(optional)* — narrow it further to a particular location, category, tag, specific
   items, or a quantity threshold.
-- **Payload** *(optional)* — send Gubbins' standard event, a preset shaped for Discord, Slack or
+- **Payload** *(optional)* — send itemGubbins' standard event, a preset shaped for Discord, Slack or
   Home Assistant, or write your own using `{{item.name}}`-style placeholders. The editor lists
   every placeholder it accepts, including `{{change.actorDisplayName}}` for the person who made
   the change, so a message can read *“Ada took 4 off the shelf”*. A preview shows what a real
@@ -48,15 +48,15 @@ Press **Add webhook** and fill in:
 
 ## Signing: proving the request came from you
 
-A signature lets your receiver confirm a request really came from Gubbins rather than from anything
+A signature lets your receiver confirm a request really came from itemGubbins rather than from anything
 else that happened to learn the URL. There are two ways to hold the signing secret, and the choice
 matters.
 
 **Use a secret held by the bridge (recommended).** You give the webhook the *name* of a secret you
-have configured on your bridge. Only that name is stored in Gubbins — the secret value itself
+have configured on your bridge. Only that name is stored in itemGubbins — the secret value itself
 **never enters your database, your synced data, or a backup**.
 
-**Store a secret with this webhook.** Zero setup: Gubbins generates one for you. It is shown
+**Store a secret with this webhook.** Zero setup: itemGubbins generates one for you. It is shown
 **once**, with a copy button, and can only be replaced afterwards, never re-read.
 
 > **⚠️ Heads-up — a stored secret travels with your data**
@@ -69,7 +69,7 @@ for anything reachable from the internet.
 
 > **ℹ️ Note — a missing secret stops delivery, it doesn't downgrade it**
 > If you name a bridge-held secret the bridge can't find, that webhook is **dropped rather than sent
-> unsigned**, and shows as **Blocked** in the delivery log. Gubbins will never quietly send an
+> unsigned**, and shows as **Blocked** in the delivery log. itemGubbins will never quietly send an
 > unsigned request in place of a signed one you asked for.
 
 > **ℹ️ Note — `GET` cannot be signed**
@@ -99,7 +99,7 @@ renaming a shelf raises one of these and moves nothing.
 > filter kind — location, category, tag, specific items and the quantity threshold — narrows by the
 > *item* an event is about, so **any** filter you set will silently exclude your location events.
 > An `{{item.name}}`-style placeholder renders empty in a custom payload for the same reason.
-> Subscribe to location events on a webhook of their own with **no filter**, and send Gubbins'
+> Subscribe to location events on a webhook of their own with **no filter**, and send itemGubbins'
 > standard event so the payload carries the fields you need.
 
 The rest of a location — its colour, icon, capacity, dimensions, walk order and settings — is a

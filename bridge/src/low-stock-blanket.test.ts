@@ -4,7 +4,7 @@
  * The bug this pins was not that any one projection counted wrongly — each was faithful to the
  * thresholds it was given — but that the thresholds themselves were this build's constants rather
  * than the user's. Raising the blanket in Settings moved the app's own Low Stock feed and left the
- * Home Assistant sensor, the MQTT `gubbins/summary` counts, the Prometheus gauge and
+ * Home Assistant sensor, the MQTT `itemgubbins/summary` counts, the Prometheus gauge and
  * `/api/v1/status` reporting on per-item reorder points alone.
  *
  * So the assertion is deliberately made across the three count projections together, over one

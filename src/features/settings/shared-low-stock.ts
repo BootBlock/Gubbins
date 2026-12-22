@@ -6,7 +6,7 @@
  * synced database and nothing else, so the only blanket it could ever see is the one live settings
  * sync publishes into the `settings` table (issue #382). Without this seam the bridge fell back to
  * the shipped defaults — both `0`, i.e. off — so raising the blanket in Settings moved the app's
- * Low Stock feed and left the Home Assistant sensor, the MQTT `gubbins/summary` counts, the
+ * Low Stock feed and left the Home Assistant sensor, the MQTT `itemgubbins/summary` counts, the
  * Prometheus gauge and the derived `item.low_stock` events reporting on per-item reorder points
  * alone.
  *

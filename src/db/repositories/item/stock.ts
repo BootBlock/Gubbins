@@ -467,7 +467,7 @@ export function withStock<TBase extends Constructor<ItemCoreRepository>>(Base: T
     ): Promise<OutboundDraw> {
       // The supplier price is read through the shared {@link preferredSupplierCostSql} seam, not a
       // subquery of its own (issue #687). `supplier_parts.currency` is the only currency-tagged
-      // source in this chain — `items` has no currency column — and Gubbins holds no exchange
+      // source in this chain — `items` has no currency column — and itemGubbins holds no exchange
       // rates, so an unguarded lookup books a ¥9,800 part as 9,800 of the base currency. That
       // number then lands in the append-only `item_history` ledger as the sale's cost-of-goods,
       // where no later fix can correct it; declining the price instead leaves the sale uncosted,

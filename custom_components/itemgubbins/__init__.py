@@ -1,22 +1,22 @@
-"""The Gubbins inventory bridge integration.
+"""The itemGubbins inventory bridge integration.
 
-A Home Assistant integration that talks to the local Gubbins **bridge** — a companion service
-that exposes a bearer-token-protected HTTP API over an exported Gubbins inventory snapshot.
+A Home Assistant integration that talks to the local itemGubbins **bridge** — a companion service
+that exposes a bearer-token-protected HTTP API over an exported itemGubbins inventory snapshot.
 The bridge is the only data path. Everything here reads, apart from the five opt-in write
 services below, which do nothing unless the bridge itself was started with writes enabled.
 
 Setup wires six things:
-  * a per-entry :class:`GubbinsClient` (HTTP client — reads, plus the opt-in writes) into
+  * a per-entry :class:`ItemGubbinsClient` (HTTP client — reads, plus the opt-in writes) into
     ``hass.data``;
-  * a per-entry :class:`GubbinsRuntimeData` into ``entry.runtime_data``, holding the health
+  * a per-entry :class:`ItemGubbinsRuntimeData` into ``entry.runtime_data``, holding the health
     coordinator — first-refreshed here so an unreachable bridge or a revoked token fails (or
     reauthenticates) the *entry* — and the slower inventory-status coordinator;
   * the conversation intent handler (registered once, see :mod:`.intent`);
-  * the read-only ``gubbins.search`` service (registered once, see below);
-  * the opt-in write services (registered once, see below) — ``gubbins.adjust_quantity`` and
-    ``gubbins.adjust_gauge`` for how much there is, ``gubbins.transfer_stock`` for where it is,
-    ``gubbins.check_out`` and ``gubbins.check_in`` for who has it — themselves no-ops unless
-    the bridge runs with ``GUBBINS_BRIDGE_ALLOW_WRITES=on``;
+  * the read-only ``itemgubbins.search`` service (registered once, see below);
+  * the opt-in write services (registered once, see below) — ``itemgubbins.adjust_quantity`` and
+    ``itemgubbins.adjust_gauge`` for how much there is, ``itemgubbins.transfer_stock`` for where it is,
+    ``itemgubbins.check_out`` and ``itemgubbins.check_in`` for who has it — themselves no-ops unless
+    the bridge runs with ``ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on``;
 and forwards the optional ``/health`` sensor and attention binary-sensor platforms.
 
 Every service is registered once for the domain as a whole, not once per entry, so a call needs a
@@ -52,12 +52,12 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import (
-    GubbinsClient,
-    GubbinsConnectionError,
-    GubbinsError,
-    GubbinsRejectedError,
-    GubbinsWriteTimeoutError,
-    GubbinsWritesDisabledError,
+    ItemGubbinsClient,
+    ItemGubbinsConnectionError,
+    ItemGubbinsError,
+    ItemGubbinsRejectedError,
+    ItemGubbinsWriteTimeoutError,
+    ItemGubbinsWritesDisabledError,
 )
 from .bridge_id import bridge_id_from_health
 from .const import (
@@ -73,7 +73,7 @@ from .const import (
     SERVICE_SEARCH,
     SERVICE_TRANSFER_STOCK,
 )
-from .coordinator import GubbinsHealthCoordinator, GubbinsRuntimeData, GubbinsStatusCoordinator
+from .coordinator import ItemGubbinsHealthCoordinator, ItemGubbinsRuntimeData, ItemGubbinsStatusCoordinator
 from .events import collect_location_ids, normalise_matches
 from .intent import async_register_intent, async_unregister_intent
 
@@ -173,8 +173,8 @@ _TRANSFER_STOCK_SCHEMA = vol.Schema(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up a Gubbins bridge from a config entry."""
-    client = GubbinsClient(
+    """Set up an itemGubbins bridge from a config entry."""
+    client = ItemGubbinsClient(
         async_get_clientsession(hass),
         entry.data[CONF_HOST],
         entry.data[CONF_PORT],
@@ -184,7 +184,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Probe the bridge before anything else is wired up. A first refresh here raises
     # ConfigEntryNotReady (bridge down → retried with backoff) or ConfigEntryAuthFailed
     # (token revoked → reauth flow), neither of which a forwarded platform may raise.
-    coordinator = GubbinsHealthCoordinator(hass, entry, client)
+    coordinator = ItemGubbinsHealthCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
 
     # The bridge has just told us who it is, so this is the moment to make sure the entry is keyed
@@ -194,11 +194,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # The attention counts are deliberately refreshed *without* the config-entry variant: a
     # bridge older than the status endpoint must leave those entities unavailable, not stop
     # the entry (and with it the voice lookups, the services and the health sensor) loading.
-    status = GubbinsStatusCoordinator(hass, entry, client)
+    status = ItemGubbinsStatusCoordinator(hass, entry, client)
     await status.async_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = client
-    entry.runtime_data = GubbinsRuntimeData(health=coordinator, status=status)
+    entry.runtime_data = ItemGubbinsRuntimeData(health=coordinator, status=status)
 
     # Intent and services are global (one handler per type / one service per domain);
     # register them once, on the first entry to load.
@@ -268,7 +268,7 @@ def _async_reconcile_unique_id(
     )
     if duplicate is not None:
         _LOGGER.warning(
-            "The Gubbins bridge at %s:%s is set up twice — the entries %r and %r both point at it, "
+            "The itemGubbins bridge at %s:%s is set up twice — the entries %r and %r both point at it, "
             "so its entities are duplicated. Remove whichever of the two you no longer use",
             entry.data[CONF_HOST],
             entry.data[CONF_PORT],
@@ -294,7 +294,7 @@ def _iso_day(value: date | None) -> str | None:
     return (value.date() if isinstance(value, datetime) else value).isoformat()
 
 
-def _async_resolve_client(hass: HomeAssistant, call: ServiceCall) -> GubbinsClient:
+def _async_resolve_client(hass: HomeAssistant, call: ServiceCall) -> ItemGubbinsClient:
     """Return the bridge client this service call is aimed at, or explain why there is none.
 
     Two bridges — a home vault and a workshop one — are a supported setup rather than a misuse:
@@ -305,7 +305,7 @@ def _async_resolve_client(hass: HomeAssistant, call: ServiceCall) -> GubbinsClie
     The rules, in order:
 
     * **Named** — the call names an entry, and that entry's client is used. An id that is not a
-      loaded Gubbins bridge is an error naming what went wrong, never a fallback to another one:
+      loaded itemGubbins bridge is an error naming what went wrong, never a fallback to another one:
       the write services move stock, and applying a workshop change to the home vault is exactly
       the failure this field exists to prevent.
     * **Empty, one bridge** — that bridge is used. This is the common setup, and every automation
@@ -325,7 +325,7 @@ def _async_resolve_client(hass: HomeAssistant, call: ServiceCall) -> GubbinsClie
     both would otherwise refuse calls that were never ambiguous — the bridge advertises itself
     over mDNS, so dismissing a discovery of one you already have is an ordinary thing to do.
     """
-    clients: dict[str, GubbinsClient] = hass.data.get(DOMAIN, {})
+    clients: dict[str, ItemGubbinsClient] = hass.data.get(DOMAIN, {})
     entry_id = call.data.get(ATTR_CONFIG_ENTRY_ID)
 
     if entry_id is not None:
@@ -335,7 +335,7 @@ def _async_resolve_client(hass: HomeAssistant, call: ServiceCall) -> GubbinsClie
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN:
             raise HomeAssistantError(
-                f"'{entry_id}' is not a Gubbins bridge. Pick one in the Bridge field, or leave "
+                f"'{entry_id}' is not an itemGubbins bridge. Pick one in the Bridge field, or leave "
                 "it empty when only one bridge is set up."
             )
         raise HomeAssistantError(_not_loaded(entry.title))
@@ -344,11 +344,11 @@ def _async_resolve_client(hass: HomeAssistant, call: ServiceCall) -> GubbinsClie
         DOMAIN, include_ignore=False, include_disabled=False
     )
     if not entries:
-        raise HomeAssistantError("No Gubbins bridge is configured")
+        raise HomeAssistantError("No itemGubbins bridge is configured")
     if len(entries) > 1:
         names = ", ".join(sorted(entry.title for entry in entries))
         raise HomeAssistantError(
-            f"More than one Gubbins bridge is set up ({names}), so this call has nowhere "
+            f"More than one itemGubbins bridge is set up ({names}), so this call has nowhere "
             "unambiguous to go. Name the one you mean in the Bridge field."
         )
 
@@ -365,13 +365,13 @@ def _not_loaded(title: str) -> str:
     operator, so they say the same thing.
     """
     return (
-        f"The Gubbins bridge '{title}' is not loaded, so nothing was sent to it. "
+        f"The itemGubbins bridge '{title}' is not loaded, so nothing was sent to it. "
         "Check it under Settings, Devices & services."
     )
 
 
 def _async_register_search_service(hass: HomeAssistant) -> None:
-    """Register the response-returning ``gubbins.search`` service, once."""
+    """Register the response-returning ``itemgubbins.search`` service, once."""
     if hass.services.has_service(DOMAIN, SERVICE_SEARCH):
         return
 
@@ -379,15 +379,15 @@ def _async_register_search_service(hass: HomeAssistant) -> None:
         client = _async_resolve_client(hass, call)
         try:
             payload = await client.search(call.data["query"], call.data.get("limit"))
-        except GubbinsConnectionError as err:
-            raise HomeAssistantError(f"Could not reach the Gubbins bridge: {err}") from err
-        except GubbinsError as err:
+        except ItemGubbinsConnectionError as err:
+            raise HomeAssistantError(f"Could not reach the itemGubbins bridge: {err}") from err
+        except ItemGubbinsError as err:
             raise HomeAssistantError(str(err)) from err
 
         # Additive enrichment: the bridge's own keys are passed through untouched, and the
         # resolved location ids are added alongside them so a script or dashboard can map a
         # match to a place without going through the voice intent. `located_matches` mirrors
-        # the `gubbins_item_located` event payload exactly, so the same template works for
+        # the `itemgubbins_item_located` event payload exactly, so the same template works for
         # both. Older bridges that don't report location ids simply yield empty lists.
         located_matches = normalise_matches(payload)
         return {
@@ -406,7 +406,7 @@ def _async_register_search_service(hass: HomeAssistant) -> None:
 
 
 def _async_register_adjust_quantity_service(hass: HomeAssistant) -> None:
-    """Register the opt-in ``gubbins.adjust_quantity`` write service, once.
+    """Register the opt-in ``itemgubbins.adjust_quantity`` write service, once.
 
     A signed whole-number change to a discrete item's count. It moves a number and nothing
     else — ``check_out`` is what records that a particular borrower has the item.
@@ -425,7 +425,7 @@ def _async_register_adjust_quantity_service(hass: HomeAssistant) -> None:
 
 
 def _async_register_adjust_gauge_service(hass: HomeAssistant) -> None:
-    """Register the opt-in ``gubbins.adjust_gauge`` write service, once.
+    """Register the opt-in ``itemgubbins.adjust_gauge`` write service, once.
 
     The gauge counterpart of ``adjust_quantity``: it changes how much is *in* a consumable
     (grams of filament, millilitres of resin) rather than how many there are of something.
@@ -446,7 +446,7 @@ def _async_register_adjust_gauge_service(hass: HomeAssistant) -> None:
 
 
 def _async_register_check_out_service(hass: HomeAssistant) -> None:
-    """Register the opt-in ``gubbins.check_out`` write service, once.
+    """Register the opt-in ``itemgubbins.check_out`` write service, once.
 
     Lends an item to a person, a project, or a place such as a van — which is a different
     statement from ``adjust_quantity``: a loan records *who* has it and when it is due, so it
@@ -474,7 +474,7 @@ def _async_register_check_out_service(hass: HomeAssistant) -> None:
 
 
 def _async_register_check_in_service(hass: HomeAssistant) -> None:
-    """Register the opt-in ``gubbins.check_in`` write service, once.
+    """Register the opt-in ``itemgubbins.check_in`` write service, once.
 
     The return leg of :func:`_async_register_check_out_service`: it restores the stock to the
     place (and lot) it was lent from and closes the loan. Naming a loan is optional while the
@@ -495,7 +495,7 @@ def _async_register_check_in_service(hass: HomeAssistant) -> None:
 
 
 def _async_register_transfer_stock_service(hass: HomeAssistant) -> None:
-    """Register the opt-in ``gubbins.transfer_stock`` write service, once.
+    """Register the opt-in ``itemgubbins.transfer_stock`` write service, once.
 
     Moves units between two locations, leaving the item's total untouched — the *where*, not
     the *how much*. Two ``adjust_quantity`` calls cannot stand in for it: that service only
@@ -523,13 +523,13 @@ def _async_register_write_service(
     hass: HomeAssistant,
     service: str,
     schema: vol.Schema,
-    write: Callable[[GubbinsClient, ServiceCall], Awaitable[dict[str, Any]]],
+    write: Callable[[ItemGubbinsClient, ServiceCall], Awaitable[dict[str, Any]]],
     not_found: str = "the item id was not found",
 ) -> None:
     """Register one of the opt-in write services, once.
 
     These are the integration's only writes. They work only when the bridge is started with
-    ``GUBBINS_BRIDGE_ALLOW_WRITES=on`` (otherwise the bridge 404s and a clear error is raised);
+    ``ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`` (otherwise the bridge 404s and a clear error is raised);
     the change round-trips through the app's sync merge, so the PWA picks it up conflict-free.
     They all share this registration so every one of them reports a refusal in exactly the same
     words — an operator who has not opted in must not get a different explanation depending on
@@ -544,27 +544,27 @@ def _async_register_write_service(
         client = _async_resolve_client(hass, call)
         try:
             return await write(client, call)
-        except GubbinsWritesDisabledError as err:
+        except ItemGubbinsWritesDisabledError as err:
             raise HomeAssistantError(
-                f"The Gubbins bridge has writes disabled, or {not_found}. "
-                "Start the bridge with GUBBINS_BRIDGE_ALLOW_WRITES=on to enable writes."
+                f"The itemGubbins bridge has writes disabled, or {not_found}. "
+                "Start the bridge with ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on to enable writes."
             ) from err
-        except GubbinsWriteTimeoutError as err:
+        except ItemGubbinsWriteTimeoutError as err:
             # Reported separately from a connection failure, and worded carefully: the change
             # was very likely applied, so "it failed, run it again" is the one conclusion an
             # operator must not draw from this. Every write here is a relative change, and a
             # second application moves the number again.
             raise HomeAssistantError(
-                f"The Gubbins bridge accepted the change but {err}, so it may already have "
+                f"The itemGubbins bridge accepted the change but {err}, so it may already have "
                 "been applied. Check the item before repeating this — and if you retry, pass "
                 "the same idempotency_key so the bridge answers with the first attempt's "
                 "result instead of applying the change twice."
             ) from err
-        except GubbinsConnectionError as err:
-            raise HomeAssistantError(f"Could not reach the Gubbins bridge: {err}") from err
-        except GubbinsRejectedError as err:
+        except ItemGubbinsConnectionError as err:
+            raise HomeAssistantError(f"Could not reach the itemGubbins bridge: {err}") from err
+        except ItemGubbinsRejectedError as err:
             raise HomeAssistantError(str(err)) from err
-        except GubbinsError as err:
+        except ItemGubbinsError as err:
             raise HomeAssistantError(str(err)) from err
 
     hass.services.async_register(

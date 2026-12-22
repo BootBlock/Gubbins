@@ -137,7 +137,7 @@ export function isLikelyMobile(): boolean {
 }
 
 /**
- * The non-negotiable platform requirements for Gubbins to run at all. If any of
+ * The non-negotiable platform requirements for itemGubbins to run at all. If any of
  * these are missing the application cannot mount its database and must show a
  * blocking, explanatory screen rather than crashing (§2.2.6, §3).
  */
@@ -147,7 +147,7 @@ export interface CriticalSupportResult {
 }
 
 /**
- * The one thing Gubbins genuinely cannot run without: somewhere to keep the database.
+ * The one thing itemGubbins genuinely cannot run without: somewhere to keep the database.
  *
  * Cross-origin isolation used to be listed here too, because the primary SQLite VFS needs it.
  * It is no longer *critical* (issue #255) — without it the worker opens the database on the

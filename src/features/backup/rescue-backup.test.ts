@@ -104,7 +104,7 @@ describe('createRescueBackup (issue #197)', () => {
     expect(snapshot.tables.items).toEqual(items);
     expect(result.manifest.counts.items).toBe(1);
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-rescue-backup'),
+      expect.stringContaining('itemgubbins-rescue-backup'),
       expect.any(Blob),
     );
   });

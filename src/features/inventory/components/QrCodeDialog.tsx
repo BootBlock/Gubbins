@@ -21,8 +21,8 @@ import { usePreferencesStore } from '@/state/stores/usePreferencesStore';
 
 /**
  * Printable code for an item (spec §5, Phase 6; multi-symbology Phase 73). The QR
- * encodes the deep-link URL `…/Gubbins/#/inventory?item=<id>` (the §2.4.3 lean
- * hand-rolled encoder) so a phone camera opens the app to the item and Gubbins' own
+ * encodes the deep-link URL `…/itemGubbins/#/inventory?item=<id>` (the §2.4.3 lean
+ * hand-rolled encoder) so a phone camera opens the app to the item and itemGubbins' own
  * scanner parses the id back out; the Code 128 barcode encodes the item's MPN/SKU
  * (falling back to a short id) for a handheld lookup. The symbology defaults to the
  * device-local label template and can be switched here; offers print + SVG download.

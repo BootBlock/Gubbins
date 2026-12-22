@@ -19,13 +19,13 @@ This document serves as the absolute specification and implementation guide for 
 
 *The following implementation decisions were resolved with the human developer on 2026-06-27, prior to Phase 1, to remove architectural ambiguity that would otherwise risk structural debt. They are **binding for all subsequent phases** and must be restated in every PHASE\_HANDOVER.md (Protocol Alpha, §8.1). Where a decision refines an option the specification deliberately left open, the governing section is cited.*
 
-* **Project Name:** The application is named **Gubbins**.
-* **SQLite WASM Distribution (refines §2.2.1a):** The project must use the **official @sqlite.org/sqlite-wasm** distribution. It bundles the FTS5 extension by default and provides the standard OPFS VFS that coordinates via SharedArrayBuffer, directly satisfying the COOP/COEP mandate (§2.2.6). The wa-sqlite alternative is **rejected** for Gubbins. The Phase 1 agent must nonetheless explicitly verify FTS5 availability at runtime (e.g. a startup `PRAGMA compile\_options;` / FTS5 smoke test) per the §2.2.1a compilation-trap warning, failing loudly if absent.
+* **Project Name:** The application is named **itemGubbins**.
+* **SQLite WASM Distribution (refines §2.2.1a):** The project must use the **official @sqlite.org/sqlite-wasm** distribution. It bundles the FTS5 extension by default and provides the standard OPFS VFS that coordinates via SharedArrayBuffer, directly satisfying the COOP/COEP mandate (§2.2.6). The wa-sqlite alternative is **rejected** for itemGubbins. The Phase 1 agent must nonetheless explicitly verify FTS5 availability at runtime (e.g. a startup `PRAGMA compile\_options;` / FTS5 smoke test) per the §2.2.1a compilation-trap warning, failing loudly if absent.
 * **Package Manager:** **npm**. All install instructions, the committed lockfile (`package-lock.json`), and `package.json` scripts must assume npm. Competing lockfiles (pnpm/yarn/bun) must not be introduced.
 * **Production Hosting Target (binds §2.2.6):** **GitHub Pages** (static hosting). The following consequences are therefore locked:
-  * Vite must be configured with `base: '/Gubbins/'`.
+  * Vite must be configured with `base: '/itemGubbins/'`.
   * Production cross-origin isolation must be delivered via the **coi-serviceworker** polyfill (injecting `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`), since GitHub Pages cannot set custom response headers. The Vite **dev server** must additionally set these headers directly (§2.2.6) so local OPFS development is cross-origin isolated.
-  * The TanStack Router configuration and the PWA manifest `scope` / `start\_url` must respect the `/Gubbins/` base path.
+  * The TanStack Router configuration and the PWA manifest `scope` / `start\_url` must respect the `/itemGubbins/` base path.
 * **Cloud Sync Provider (refines §2 & §7):** **Provider-agnostic by design.** Phase 1 commits to **no** concrete provider. A strict `CloudProvider` interface (to be consumed by `useAuthStore` and the §2 "Initial Handshake" wizard) shall be defined only when first required, with the concrete adapter implemented in Phase 7. No provider SDK may be added to the dependency tree before Phase 7.
 
 #### **1.2.1 Derived Defaults (Not Separately Polled)**

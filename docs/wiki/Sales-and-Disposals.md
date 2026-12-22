@@ -1,6 +1,6 @@
 # Sales & disposals
 
-Not everything stays forever. When you **sell** something or **write it off**, Gubbins records it
+Not everything stays forever. When you **sell** something or **write it off**, itemGubbins records it
 properly — removing it from stock while keeping the history, and feeding the
 [[sales & margin|Sales-and-Margin]] report.
 
@@ -9,7 +9,7 @@ capability is enabled ([[Modular UI|Modular-UI]]).
 
 ## Recording a sale
 
-**Sell** an item to record it leaving for money — capture what it sold for, and Gubbins removes
+**Sell** an item to record it leaving for money — capture what it sold for, and itemGubbins removes
 the stock and logs the sale. Sold items feed the [[sales & margin|Sales-and-Margin]] report, so
 your profit picture stays current.
 

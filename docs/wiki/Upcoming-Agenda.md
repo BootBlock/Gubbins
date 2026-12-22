@@ -68,7 +68,7 @@ what is already on the list, so to see the rest of a cut-short kind, open the sc
 ## On your calendar
 
 Upcoming deadlines can also be published to your own calendar app via an
-**[[iCal feed|Webhooks-MQTT-and-iCal]]**, so Gubbins' agenda sits alongside the rest of your
+**[[iCal feed|Webhooks-MQTT-and-iCal]]**, so itemGubbins' agenda sits alongside the rest of your
 schedule.
 
 ## Related pages

@@ -1,7 +1,7 @@
 /**
  * Browser-only Google OAuth 2.0 for Drive sync (spec §1.2 "no cloud SDK", §7, Phase 7).
  *
- * Gubbins is a static, backend-less PWA (GitHub Pages), so it uses the OAuth 2.0
+ * itemGubbins is a static, backend-less PWA (GitHub Pages), so it uses the OAuth 2.0
  * **implicit flow** via a top-level redirect: the app navigates to Google's consent
  * screen and Google redirects back with a short-lived access token in the URL *fragment*
  * (fragments never reach a server — the token stays on the device). There is no client
@@ -32,9 +32,9 @@ export type GoogleAuthResult =
   | { readonly ok: true; readonly token: GoogleToken; readonly state: string | null }
   | { readonly ok: false; readonly error: string; readonly state: string | null };
 
-const TOKEN_KEY = 'gubbins:google-drive-token';
-const PENDING_STATE_KEY = 'gubbins:google-oauth-pending';
-const ERROR_KEY = 'gubbins:google-oauth-error';
+const TOKEN_KEY = 'itemgubbins:google-drive-token';
+const PENDING_STATE_KEY = 'itemgubbins:google-oauth-pending';
+const ERROR_KEY = 'itemgubbins:google-oauth-error';
 
 /** Re-obtain the token this many ms *before* its stated expiry, to avoid mid-sync 401s. */
 const EXPIRY_SKEW_MS = 60_000;

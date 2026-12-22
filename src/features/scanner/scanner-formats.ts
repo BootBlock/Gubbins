@@ -41,7 +41,7 @@ export type ScannerSymbology =
   | 'itf';
 
 /**
- * Every symbology Gubbins scans by default, in canonical order: the 2-D codes (QR / Data Matrix /
+ * Every symbology itemGubbins scans by default, in canonical order: the 2-D codes (QR / Data Matrix /
  * Aztec / PDF417), the **full retail GTIN family** (EAN-13, EAN-8, UPC-A, UPC-E) and the common
  * 1-D part labels (Code 128 / 39 / 93, Codabar, ITF). Hinting the whole supported set (rather than
  * just EAN-13) means a small `ean_8` package code, a North-American `upc_a`/`upc_e` code or a 1-D

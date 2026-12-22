@@ -10,7 +10,7 @@
  *
  * The rule: **a destination that resolves to a loopback, link-local, cloud-metadata, private or
  * otherwise non-public address is refused**, unless the operator explicitly opts in with
- * `GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on`. That mirrors the bridge's existing off-by-default
+ * `ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on`. That mirrors the bridge's existing off-by-default
  * posture for everything with reach (writes, push, MQTT, Home Assistant): the capability exists,
  * but it is never on because nobody said so.
  *
@@ -45,7 +45,7 @@ import { lookup } from 'node:dns/promises';
 /** Whether the operator opted into delivering to private/loopback destinations. */
 export interface WebhookSsrfPolicy {
   /**
-   * `true` only when `GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on`. Skips the address classification
+   * `true` only when `ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on`. Skips the address classification
    * entirely — an operator who deliberately webhooks their own Home Assistant on `192.168.1.x` has
    * said so, and we do not second-guess it.
    */

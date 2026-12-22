@@ -32,7 +32,7 @@ describe('role-grants — round-tripping', () => {
   });
 
   it('preserves grants this build does not recognise', () => {
-    // A peer on a newer Gubbins can sync a role holding a key this build has never heard of.
+    // A peer on a newer itemGubbins can sync a role holding a key this build has never heard of.
     // Editing that role here must not strip it.
     const grants = ['items:read', 'teleporter:engage'];
     expect([...roundTrip(grants)].sort()).toEqual(['items:read', 'teleporter:engage']);

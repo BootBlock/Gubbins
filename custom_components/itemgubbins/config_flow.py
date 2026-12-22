@@ -1,4 +1,4 @@
-"""UI config flow for the Gubbins inventory bridge.
+"""UI config flow for the itemGubbins inventory bridge.
 
 Captures the bridge **host, port and token** in the Home Assistant UI. The token is
 stored by Home Assistant in its config-entry store — it is never written to YAML or to
@@ -9,11 +9,11 @@ Four entry points share that verification:
 
 * the manual :meth:`async_step_user` flow (host/port/token typed in);
 * :meth:`async_step_zeroconf` — when the bridge advertises itself over mDNS (the bridge's
-  opt-in ``GUBBINS_BRIDGE_MDNS=on``, only when LAN-exposed), Home Assistant auto-discovers
+  opt-in ``ITEMGUBBINS_BRIDGE_MDNS=on``, only when LAN-exposed), Home Assistant auto-discovers
   it and pre-fills the host/port. The **token is never advertised**, so the user still
   enters it. The manual flow keeps working unchanged as a fallback;
 * :meth:`async_step_reauth` — started automatically when the bridge rejects the stored token
-  (it was revoked or rotated in the Gubbins app). Asks for a fresh token only, and updates
+  (it was revoked or rotated in the itemGubbins app). Asks for a fresh token only, and updates
   the existing entry in place rather than making the user delete and re-add it; and
 * :meth:`async_step_reconfigure` — the user-initiated "Reconfigure" action, for when the
   bridge moves to a different host or port. It can change every field, so it supersedes an
@@ -47,7 +47,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.helpers.typing import UNDEFINED
 
-from .api import GubbinsAuthError, GubbinsClient, GubbinsConnectionError
+from .api import ItemGubbinsAuthError, ItemGubbinsClient, ItemGubbinsConnectionError
 from .bridge_id import (
     address_unique_id,
     bridge_id_from_health,
@@ -91,7 +91,7 @@ def _token_schema() -> vol.Schema:
     )
 
 
-class GubbinsConfigFlow(ConfigFlow, domain=DOMAIN):
+class ItemGubbinsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the user-initiated config flow."""
 
     VERSION = 1
@@ -110,12 +110,12 @@ class GubbinsConfigFlow(ConfigFlow, domain=DOMAIN):
         The identity comes back with the verdict because both callers need it in the same breath —
         the entry they are about to create or update is keyed on it.
         """
-        client = GubbinsClient(async_get_clientsession(self.hass), host, port, token)
+        client = ItemGubbinsClient(async_get_clientsession(self.hass), host, port, token)
         try:
             payload = await client.health()
-        except GubbinsAuthError:
+        except ItemGubbinsAuthError:
             return _Probe(error="invalid_auth")
-        except GubbinsConnectionError:
+        except ItemGubbinsConnectionError:
             return _Probe(error="cannot_connect")
         return _Probe(bridge_id=bridge_id_from_health(payload))
 

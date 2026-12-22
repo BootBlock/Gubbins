@@ -79,9 +79,9 @@ export function StorageBanners() {
       icon: <StorageIcon />,
       heading: 'Browser kept storage temporary',
       message:
-        "Chrome and Edge grant persistent storage automatically — there's no prompt to accept. Installing Gubbins as an app is the reliable way; bookmarking it and continuing to use it also helps.",
+        "Chrome and Edge grant persistent storage automatically — there's no prompt to accept. Installing itemGubbins as an app is the reliable way; bookmarking it and continuing to use it also helps.",
       duration: 0,
-      action: canInstall ? { label: 'Install Gubbins', onClick: () => void promptInstall() } : undefined,
+      action: canInstall ? { label: 'Install itemGubbins', onClick: () => void promptInstall() } : undefined,
     });
   }
 
@@ -105,7 +105,7 @@ export function StorageBanners() {
         message: `${name} contains your database and full-resolution images. Keep it somewhere safe.`,
       });
     } catch (err) {
-      console.error('[gubbins] full archive failed', err);
+      console.error('[itemgubbins] full archive failed', err);
       show({
         tone: 'danger',
         icon: <ErrorIcon />,
@@ -200,7 +200,7 @@ export function StorageBanners() {
                 so offer it as the primary action where the platform supports it. */}
             {canInstall ? (
               <Button size="sm" data-testid="install-app-banner" onClick={() => void promptInstall()}>
-                Install Gubbins
+                Install itemGubbins
               </Button>
             ) : null}
             <Tooltip
@@ -217,9 +217,9 @@ export function StorageBanners() {
         }
       >
         {canInstall
-          ? 'Install Gubbins as an app so the browser keeps your inventory safe from automatic eviction.'
+          ? 'Install itemGubbins as an app so the browser keeps your inventory safe from automatic eviction.'
           : mobile
-            ? 'On mobile, add Gubbins to your Home Screen to keep your inventory safe from automatic eviction.'
+            ? 'On mobile, add itemGubbins to your Home Screen to keep your inventory safe from automatic eviction.'
             : 'Grant persistent storage so your inventory is not evicted when the device runs low on space.'}
       </Banner>,
     );
@@ -255,7 +255,7 @@ export function StorageBanners() {
         heading="Storage full — saving paused"
         action={manageStorage}
       >
-        Gubbins has paused all writes to protect your data ({usage} of {quota}, {percent}). Reclaim space to
+        itemGubbins has paused all writes to protect your data ({usage} of {quota}, {percent}). Reclaim space to
         continue.
       </Banner>,
     );

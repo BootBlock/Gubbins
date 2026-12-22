@@ -1,16 +1,16 @@
 # Notifications settings
 
-Gubbins' **Notifications & files** settings control how it gets your attention — OS reminder
+itemGubbins' **Notifications & files** settings control how it gets your attention — OS reminder
 notifications — and how it handles file attachments.
 
 **Where to find it:** **Settings → Notifications & files**.
 
 ## Reminder notifications
 
-On an [[installed|Installing-Gubbins]] app, Gubbins can raise your [[alerts|Alerts]] as OS
+On an [[installed|Installing-itemGubbins]] app, itemGubbins can raise your [[alerts|Alerts]] as OS
 notifications. Here you turn them on (granting your device's permission) and choose which lanes to
 receive — **low stock**, **expiring**, **maintenance due**, **warranty due**. If your browser holds
-back the background check that delivers reminders while Gubbins is closed, a note here says so.
+back the background check that delivers reminders while itemGubbins is closed, a note here says so.
 The full behaviour is covered on the [[Reminder notifications|Reminder-Notifications]] page.
 
 You can also set how in-app confirmations behave — for example, whether an action shows a **toast**

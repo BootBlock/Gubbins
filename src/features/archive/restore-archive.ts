@@ -187,7 +187,7 @@ export async function restoreArchive(file: File, options: RestoreOptions): Promi
   if (report.failed.length > 0) {
     // The count is all the sentence the user gets; keep the reason for the console.
     console.warn(
-      `[gubbins] archive restore: ${report.failed.length} of ${images.length} images could not be written`,
+      `[itemgubbins] archive restore: ${report.failed.length} of ${images.length} images could not be written`,
       report.failure,
     );
   }

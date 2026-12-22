@@ -1,10 +1,10 @@
-# Opening the Gubbins ecosystem — integration feasibility (2026-07-03)
+# Opening the itemGubbins ecosystem — integration feasibility (2026-07-03)
 
 > **Status:** 📘 REFERENCE — research/feasibility survey, not a build plan; kept for its verdicts.
 
 > **Research / feasibility doc**, not a build plan. It answers the user ask:
 > *"There's a Home Assistant bridge and an MCP server — what other services or features
-> can we add that open the Gubbins ecosystem to other applications, tools, and services?
+> can we add that open the itemGubbins ecosystem to other applications, tools, and services?
 > We want everything available to anyone that wants to consume it (with the user's
 > permission)."*
 >
@@ -16,10 +16,10 @@
 
 ## TL;DR — the recommendation
 
-We are in good shape on **pull** (any app can already *query* Gubbins via the versioned
-REST API, OpenAPI, CSV, and the MCP server). The two big gaps are **push** (Gubbins can't
+We are in good shape on **pull** (any app can already *query* itemGubbins via the versioned
+REST API, OpenAPI, CSV, and the MCP server). The two big gaps are **push** (itemGubbins can't
 yet *tell* another system that something happened) and **inbound** (getting data *into*
-Gubbins from other tools). The highest-leverage additions, in order:
+itemGubbins from other tools). The highest-leverage additions, in order:
 
 1. **Outbound webhooks from the bridge** — the missing primitive. One generic "on change,
    POST a signed JSON event" mechanism unlocks Slack/Discord/n8n/Node-RED/IFTTT/Make and
@@ -31,7 +31,7 @@ Gubbins from other tools). The highest-leverage additions, in order:
    automation crowd; can auto-create HA entities with *no* custom component, and feeds
    Node-RED/Zigbee2MQTT-style pipelines. Complements (1).
 4. **Web Share Target + inbound "quick capture"** — let the phone OS share sheet ("Share to
-   Gubbins") and forwarded receipts create draft items, opening the ecosystem *inbound* from
+   itemGubbins") and forwarded receipts create draft items, opening the ecosystem *inbound* from
    mobile. PWA-side; must use Foundry/tokens.
 5. **A `/metrics` (OpenMetrics/Prometheus) endpoint** and **feed formats (RSS/Atom/JSON
    Feed)** on the bridge — cheap, standards-based read surfaces for Grafana and any reader.
@@ -44,13 +44,13 @@ per-capability opt-in**.
 
 ## The constraint that shapes everything (recap)
 
-Gubbins is a **strictly local-first PWA with no server** — an in-browser SQLite (WASM) on
+itemGubbins is a **strictly local-first PWA with no server** — an in-browser SQLite (WASM) on
 OPFS. A web page cannot host a LAN endpoint, and the project premise is that nothing is sent
 to a cloud. Every integration therefore has to route through one of two existing seams:
 
 - **The browser** can *read* the OS (Web Share Target, file handlers, protocol handlers,
   clipboard, camera) and *write out* through user-chosen paths (the FS-Access **sync**
-  snapshot `gubbins-sync.json`, raw `.sqlite` export, Markdown/JSON/CSV export). It cannot
+  snapshot `itemgubbins-sync.json`, raw `.sqlite` export, Markdown/JSON/CSV export). It cannot
   accept an inbound network connection.
 - **The bridge** (`bridge/`) is the *only* component that can hold a LAN socket. It already
   watches the sync snapshot, hydrates it into a headless `node:sqlite` DB, and runs the
@@ -60,7 +60,7 @@ to a cloud. Every integration therefore has to route through one of two existing
 
 **Permission model (non-negotiable, mirrors the bridge's existing posture).** Every new
 outbound or write-capable capability is **opt-in and off by default**, gated by its own
-`GUBBINS_BRIDGE_*` flag (like `GUBBINS_BRIDGE_ALLOW_WRITES` / `_ALLOW_PUSH` / `_MDNS`),
+`ITEMGUBBINS_BRIDGE_*` flag (like `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` / `_ALLOW_PUSH` / `_MDNS`),
 carries **no secret in any advertisement**, and is documented as a deliberate choice. PWA-side
 inbound capabilities (share target, file handler) are user-granted by the OS install prompt
 and never auto-act — they create *drafts* the user confirms.
@@ -75,11 +75,11 @@ The bridge is far more complete than "HA + MCP" implies. Current integration sur
 | **OpenAPI 3 spec** | machine-readable contract at `GET /api/v1/openapi.json` + committed `openapi.yaml` | `bridge/src/openapi.ts` |
 | **CSV export endpoint** | `GET /api/v1/items.csv` honouring the same filter/sort/search | `bridge/src/api/*` |
 | **Legacy read aliases** | `/health`, `/search`, `/where` (+ spoken sentence) | `bridge/src/server.ts` |
-| **MCP stdio server** | 6 read-only `gubbins_*` tools for LLM/agents | `bridge/src/mcp/*` |
+| **MCP stdio server** | 6 read-only `itemgubbins_*` tools for LLM/agents | `bridge/src/mcp/*` |
 | **Limited writes (opt-in)** | `POST …/adjust-quantity`, `…/adjust-gauge` round-tripped through the sync merge | `bridge/src/write.ts` |
-| **mDNS / DNS-SD discovery (opt-in)** | `_gubbins._tcp.local` advertisement for zero-config HA setup | `bridge/src/mdns/*` |
+| **mDNS / DNS-SD discovery (opt-in)** | `_itemgubbins._tcp.local` advertisement for zero-config HA setup | `bridge/src/mdns/*` |
 | **Snapshot push (opt-in)** | PWA POSTs its whole dataset to the bridge (no shared folder needed) | `src/features/sync/push-to-bridge.ts`, `bridge/src/push.ts` |
-| **HA custom integration** | HACS component + conversation intent + sensor | `homeassistant/`, `custom_components/gubbins/` |
+| **HA custom integration** | HACS component + conversation intent + sensor | `homeassistant/`, `custom_components/itemgubbins/` |
 | **App-side exports** | Markdown vault / JSON / CSV / raw `.sqlite` | `src/features/export/*` |
 
 So **read/pull is essentially solved** for anyone who can speak HTTP or MCP. The blank spots
@@ -88,11 +88,11 @@ is organised by those directions.
 
 ---
 
-## Direction A — Push out (events leave Gubbins)
+## Direction A — Push out (events leave itemGubbins)
 
 Today a consumer must *poll* `/api/v1` to notice a change. The bridge already knows exactly
 when data changes — its `watcher.ts` re-hydrates on every snapshot write. That is the natural
-hook for turning Gubbins from a queryable store into an **event source**.
+hook for turning itemGubbins from a queryable store into an **event source**.
 
 ### A1. Outbound webhooks *(recommend — first)*
 
@@ -108,9 +108,9 @@ Phase 80 activity feed) is an even cleaner source: new ledger rows since the las
 *are* the event list, already typed by `HistoryAction`. Emit each as one webhook.
 
 - **Delivery:** stdlib `fetch`/`node:http` POST, small retry/backoff, at-least-once, an
-  `X-Gubbins-Signature` HMAC (shared secret) so the receiver can verify authenticity — the
+  `X-ItemGubbins-Signature` HMAC (shared secret) so the receiver can verify authenticity — the
   de-facto webhook pattern (GitHub/Stripe style). No new dependency.
-- **Config:** `GUBBINS_BRIDGE_WEBHOOKS=on` + a small JSON/env list of `{url, secret, events[]}`.
+- **Config:** `ITEMGUBBINS_BRIDGE_WEBHOOKS=on` + a small JSON/env list of `{url, secret, events[]}`.
   Off by default; the URL list is the user's explicit consent.
 - **Payload:** `{ id, type, occurredAt, data }` where `data` is an existing DTO. Include a
   `deliveryId` and make handlers idempotent (the receiver dedupes).
@@ -132,8 +132,8 @@ pull to pull+push.
 ### A2. MQTT publish + Home Assistant MQTT discovery *(recommend)*
 
 **What.** An opt-in mode where the bridge connects *out* to a user's MQTT broker and
-publishes inventory state and events to topics (`gubbins/item/<id>/state`,
-`gubbins/event/…`), optionally emitting **HA MQTT-discovery** config topics so Home
+publishes inventory state and events to topics (`itemgubbins/item/<id>/state`,
+`itemgubbins/event/…`), optionally emitting **HA MQTT-discovery** config topics so Home
 Assistant auto-creates sensors (low-stock binary_sensors, per-location counts) **with no
 custom component at all**.
 
@@ -178,16 +178,16 @@ way to get a human "what changed" stream.
 
 ---
 
-## Direction B — Inbound (data comes into Gubbins)
+## Direction B — Inbound (data comes into itemGubbins)
 
 Query-out is solved; *getting things in from other tools* is thin (manual add, the
 generalised import dialog, the researched Amazon path). This is where adoption actually lives
-— people won't switch to Gubbins if they can't bring their stuff with them.
+— people won't switch to itemGubbins if they can't bring their stuff with them.
 
-### B1. Web Share Target — "Share to Gubbins" *(recommend)*
+### B1. Web Share Target — "Share to itemGubbins" *(recommend)*
 
 **What.** Register the installed PWA as a Web Share **Target** so the mobile OS share sheet
-lists Gubbins. Sharing a product URL, a photo of a box/label, or text/barcode into Gubbins
+lists itemGubbins. Sharing a product URL, a photo of a box/label, or text/barcode into itemGubbins
 opens a **pre-filled "add item" draft** the user confirms.
 
 **How it fits.** A `share_target` entry in the web app manifest + a route that receives the
@@ -196,23 +196,23 @@ generalised import parser to hydrate the draft). Purely additive, user-granted b
 never auto-commits. **Must** use Foundry primitives + tokens for any UI (CLAUDE.md).
 
 **Why.** It's the single most natural *inbound* mobile gesture and it composes with existing
-enrichment. Opens Gubbins to "every app that can share" without integrating any of them.
+enrichment. Opens itemGubbins to "every app that can share" without integrating any of them.
 
 **Verdict: recommend.** PWA-side; pairs well with the Amazon-import research already done.
 
 ### B2. File handler + protocol handler *(defer — small)*
 
-**What.** `file_handlers` (open a `.gubbins`/`.csv`/`.json` export by double-clicking →
-import dialog) and a `web+gubbins:` protocol handler for deep links (`web+gubbins://item/<id>`)
-so other apps and notes can link into Gubbins.
+**What.** `file_handlers` (open a `.itemgubbins`/`.csv`/`.json` export by double-clicking →
+import dialog) and a `web+itemgubbins:` protocol handler for deep links (`web+itemgubbins://item/<id>`)
+so other apps and notes can link into itemGubbins.
 
 **Verdict: defer.** Genuinely nice, low effort, but lower leverage than the share target and
 overlapping with the existing import dialog. Bundle behind B1.
 
 ### B3. Migration importers (Homebox / Grocy / Sortly / Snipe-IT / InvenTree) *(recommend)*
 
-**What.** Named import mappers that turn an export from a competing/adjacent tool into a
-Gubbins catalog-import plan.
+**What.** Named import mappers that turn an export from a competing/adjacent tool into an
+itemGubbins catalog-import plan.
 
 **How it fits.** The generalised `text-import.ts` → `buildImportPlanFromRows` →
 `applyCatalogImportPlan` pipeline already exists and auto-detects csv/tsv/json/markdown. Each
@@ -220,7 +220,7 @@ migration is a **pure field-mapping** in front of that pipeline (their column na
 plus a small fixture. No new architecture.
 
 **Why.** This is the biggest *adoption* lever in the doc — "bring your existing inventory"
-turns a curious visitor into a user. It also makes Gubbins a good ecosystem citizen (easy in,
+turns a curious visitor into a user. It also makes itemGubbins a good ecosystem citizen (easy in,
 easy out — we already export Markdown/JSON/CSV/sqlite).
 
 **Verdict: recommend — high adoption value, low architectural risk.** Sequence by ecosystem
@@ -241,15 +241,15 @@ purely-local IMAP-poll variant is requested; even then it belongs in the bridge,
 
 ### C1. Prometheus / OpenMetrics `GET /metrics` *(recommend — cheap)*
 
-Expose counts as metrics: `gubbins_items_total`, `gubbins_low_stock_items`,
-`gubbins_locations_total`, `gubbins_out_of_stock_items`, storage/fullness gauges. Text
-format, stdlib, no dep. Instantly makes Gubbins a first-class citizen in Grafana/Prometheus
+Expose counts as metrics: `itemgubbins_items_total`, `itemgubbins_low_stock_items`,
+`itemgubbins_locations_total`, `itemgubbins_out_of_stock_items`, storage/fullness gauges. Text
+format, stdlib, no dep. Instantly makes itemGubbins a first-class citizen in Grafana/Prometheus
 home-lab dashboards — the same audience running the bridge. **Verdict: recommend.**
 
 ### C2. schema.org / JSON-LD `Product` on item detail *(defer — small)*
 
 Emit `application/ld+json` (`schema.org/Product`, `Offer`, `gtin`) alongside item detail so
-generic semantic tools and future scrapers can read a Gubbins item structurally.
+generic semantic tools and future scrapers can read an itemGubbins item structurally.
 **Verdict: defer** — cheap, low demand today.
 
 ### C3. GS1 Digital Link / GTIN resolution *(defer)*
@@ -310,7 +310,7 @@ Called out separately because it's high-value and slightly different from the A-
 event stream.
 
 **What.** `GET /api/v1/calendar.ics` (bearer-token in the URL, the standard for calendar
-subscriptions) returning a read-only VCALENDAR of Gubbins' time-bearing facts:
+subscriptions) returning a read-only VCALENDAR of itemGubbins' time-bearing facts:
 
 - **Loan due-backs** — items checked out with a due date (the loan/agenda subsystem).
 - **Asset bookings** — the asset-booking feature's reservations (already shipped, has its own
@@ -323,9 +323,9 @@ YAML/RSS emitters — no dependency). Stable `UID`s per source row so subscriber
 place rather than duplicate.
 
 **Why.** Any calendar app on earth — Google Calendar, Apple Calendar, Outlook, Thunderbird,
-and Home Assistant's `calendar` platform — can **subscribe** to a URL and show Gubbins dates
+and Home Assistant's `calendar` platform — can **subscribe** to a URL and show itemGubbins dates
 alongside everything else. It's the read-only, standards-based, zero-lock-in way to get
-Gubbins' schedule into the tools people already live in. Complements, not duplicates, the
+itemGubbins' schedule into the tools people already live in. Complements, not duplicates, the
 webhook/event stream (a *calendar* of upcoming dates vs. a *log* of past changes).
 
 **Effort/risk.** Low–moderate. iCalendar has fiddly line-folding/escaping but is well
@@ -356,7 +356,7 @@ leverage-per-effort:
 ## Cross-cutting rules for every item here
 
 - **Off by default, per-capability opt-in.** New outbound/write surfaces get their own
-  `GUBBINS_BRIDGE_*` flag and are logged as a deliberate choice at startup — exactly like
+  `ITEMGUBBINS_BRIDGE_*` flag and are logged as a deliberate choice at startup — exactly like
   `_ALLOW_WRITES` / `_ALLOW_PUSH` / `_MDNS`.
 - **No secret ever advertised or committed.** Webhook/MQTT secrets live in the bridge `.env`
   (git-ignored); mDNS-style advertisements never carry the token; `.env.example` holds

@@ -12,7 +12,7 @@ everything that referred to the others onto it.
 
 ## Catching a duplicate before you make one
 
-You don't always need the tool. When you type a name into **Add item** — or edit one — Gubbins
+You don't always need the tool. When you type a name into **Add item** — or edit one — itemGubbins
 checks it against the items you already have and tells you when something matches:
 
 - **"… already exists"** — another item has the same name, ignoring capitals and any spacing
@@ -53,7 +53,7 @@ and B shares a name with C, all three are shown together.
 Each group is one card, listing its members with the quantity, location and how many other things
 point at each of them.
 
-1. **Choose which to keep.** Gubbins pre-selects the one holding the most stock. Pick a different
+1. **Choose which to keep.** itemGubbins pre-selects the one holding the most stock. Pick a different
    one if you'd rather.
 2. **Tick the ones to remove.** All the others are ticked to begin with; untick any that isn't
    really a duplicate.
@@ -78,7 +78,7 @@ Anything **elsewhere** that names a removed item is re-pointed at the one you ke
 - [[Related-item links|Tags-Attachments-and-Related-Items]] and
   [[variants|Variants-and-SKUs]]
 
-A few of those can't survive the move, and Gubbins says so rather than doing it quietly:
+A few of those can't survive the move, and itemGubbins says so rather than doing it quietly:
 
 - A **link the kept item already had** is dropped instead of duplicated.
 - A **kit that would end up containing itself** loses the link that would have closed the loop.
@@ -101,7 +101,7 @@ Because stock stays put, a duplicate holding real stock is worth counting into t
 
 ## Limits worth knowing
 
-- A very large inventory is scanned **oldest first**, up to a limit. When that happens Gubbins says
+- A very large inventory is scanned **oldest first**, up to a limit. When that happens itemGubbins says
   how many items it examined out of how many you have, so you know there may be more.
 - Only the first hundred groups are shown at once. Work through them and scan again for the rest.
 - The similar-name pass only compares two names when they share an opening (their first three

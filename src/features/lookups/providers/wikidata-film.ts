@@ -56,7 +56,7 @@ export const WIKIDATA_SPARQL_HOST = 'query.wikidata.org';
  * `access-control-allow-headers`, so it survives the preflight. Carries only the app name and
  * its public repository — nothing about the user or their inventory.
  */
-const API_USER_AGENT = 'Gubbins/1.0 (https://github.com/BootBlock/Gubbins)';
+const API_USER_AGENT = 'itemGubbins/1.0 (https://github.com/BootBlock/itemGubbins)';
 
 const REQUEST_HEADERS: Readonly<Record<string, string>> = {
   Accept: 'application/json',

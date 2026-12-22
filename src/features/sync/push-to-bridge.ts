@@ -2,7 +2,7 @@
  * "Push to bridge" — hand the dataset straight to the optional Home Assistant query bridge
  * over HTTP (Deferred-work: PWA push to bridge).
  *
- * The bridge (in `bridge/`) normally *reads* the `gubbins-sync.json` snapshot the FS-Access sync
+ * The bridge (in `bridge/`) normally *reads* the `itemgubbins-sync.json` snapshot the FS-Access sync
  * writes to a shared folder. A user who doesn't use folder sync — no NAS, no synced drive — can
  * instead POST the snapshot directly to the bridge's opt-in `POST /api/v1/snapshot` endpoint. The
  * bridge validates it with the same version guard and re-hydrates it, so the data it serves is
@@ -156,14 +156,14 @@ export function mapPushResponse(status: number, payload: unknown, url: string): 
       return {
         ok: false,
         message:
-          'This bridge does not accept pushes. Enable it with GUBBINS_BRIDGE_ALLOW_PUSH=on (a JSON snapshot source is required), then try again.',
+          'This bridge does not accept pushes. Enable it with ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on (a JSON snapshot source is required), then try again.',
       };
     case 413:
       return {
         ok: false,
         message:
           bridgeMessage ??
-          'The snapshot is larger than the bridge allows. Raise GUBBINS_BRIDGE_MAX_PUSH_BYTES on the bridge.',
+          'The snapshot is larger than the bridge allows. Raise ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES on the bridge.',
       };
     case 409:
       // The bridge kept losing a race with another writer (its own MCP process, or this folder's
@@ -179,7 +179,7 @@ export function mapPushResponse(status: number, payload: unknown, url: string): 
         ok: false,
         message:
           bridgeMessage ??
-          'The bridge could not accept this snapshot. It may be running an older Gubbins build.',
+          'The bridge could not accept this snapshot. It may be running an older itemGubbins build.',
       };
     case 429:
       return { ok: false, message: 'The bridge is rate-limiting requests. Wait a moment and try again.' };

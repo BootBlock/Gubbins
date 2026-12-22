@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 #
-# Gubbins pre-push hook. The bridge is a blind spot for the ordinary local checks: it is
+# itemGubbins pre-push hook. The bridge is a blind spot for the ordinary local checks: it is
 # NOT in the root tsconfig's project references, so `npm run type-check:app` (`tsc -b`)
 # never sees it, and its tests run under their own Vitest config. Yet the bridge imports
 # the app's real `src/**` modules through the `@/` alias, so an app-side change (a new
@@ -99,7 +99,7 @@ if ! npm run --silent smoke:bridge; then
   note 'its import graph (bridge/** or the src/** modules it imports) uses a constructor'
   note 'parameter property, `enum` or `namespace` — none of which Node can strip.'
   note 'If instead it failed to bind a port, something local is already on the smoke port —'
-  note 'set GUBBINS_SMOKE_PORT to a free one and re-push.'
+  note 'set ITEMGUBBINS_SMOKE_PORT to a free one and re-push.'
   note 'Fix the offending syntax (or bypass with `git push --no-verify`).'
   exit 1
 fi

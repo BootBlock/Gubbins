@@ -1,6 +1,6 @@
-# Welcome to the Gubbins wiki
+# Welcome to the itemGubbins wiki
 
-**Gubbins** is a local-first inventory app for tracking your *stuff* — parts, tools,
+**itemGubbins** is a local-first inventory app for tracking your *stuff* — parts, tools,
 equipment, collections, household supplies, or a whole workshop. It runs entirely in your
 browser, works fully offline, and keeps all of your data on your own device.
 
@@ -9,8 +9,8 @@ start with the three pages below; otherwise jump straight to a section from the 
 
 ## New here? Start with these
 
-- **[[Introduction]]** — what Gubbins is, who it's for, and the ideas behind it.
-- **[[Installing Gubbins|Installing-Gubbins]]** — supported browsers and installing the app.
+- **[[Introduction]]** — what itemGubbins is, who it's for, and the ideas behind it.
+- **[[Installing itemGubbins|Installing-itemGubbins]]** — supported browsers and installing the app.
 - **[[Quick start|First-Run-and-Quick-Start]]** — from a blank slate to your first tracked
   item in a couple of minutes.
 - **[[Core concepts|Core-Concepts]]** — the handful of ideas (items, locations, stock,
@@ -33,7 +33,7 @@ start with the three pages below; otherwise jump straight to a section from the 
 | **Customising** | [[Appearance\|Appearance-and-Theming]], [[Dashboard\|Dashboard-and-Widgets]], [[Modular UI\|Modular-UI]], [[Language\|Language-and-Region]], [[Units\|Units-of-Measure]] |
 
 > **💡 Tip**
-> Gubbins only shows the features you use. Any page or capability in this wiki can be hidden
+> itemGubbins only shows the features you use. Any page or capability in this wiki can be hidden
 > from the app on the [[Modular UI|Modular-UI]] screen — so if something described here isn't
 > visible, it may simply be switched off on your device. Your data is never affected.
 
@@ -41,4 +41,4 @@ start with the three pages below; otherwise jump straight to a section from the 
 
 > **ℹ️ About this wiki**
 > The screenshots throughout use invented sample data — none of the names, items or contacts
-> are real. Gubbins itself never sends your data anywhere; see [[Privacy & security|Privacy-and-Security]].
+> are real. itemGubbins itself never sends your data anywhere; see [[Privacy & security|Privacy-and-Security]].

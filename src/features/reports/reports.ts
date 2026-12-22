@@ -80,7 +80,7 @@ function resolveUnitCost(unit: ValuedUnit): number | null {
  * A CONSUMABLE_GAUGE item's valuation inputs (issue #683) — the material actually in the
  * gauge and what one unit of measure of it costs.
  *
- * A gauge is priced along a different axis from everything else Gubbins values. Its
+ * A gauge is priced along a different axis from everything else itemGubbins values. Its
  * `items.quantity` is pinned at 0 (it tracks a *measure*, not a count of units), so the
  * ordinary `quantity × unit cost` product values a full argon cylinder at zero however
  * carefully it was priced — the defect this type exists to close.

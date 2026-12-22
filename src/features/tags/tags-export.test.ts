@@ -47,6 +47,6 @@ describe('buildTagsExport', () => {
 
 describe('tagsExportFilename', () => {
   it('is date-stamped and carries the chosen extension', () => {
-    expect(tagsExportFilename('md', new Date('2026-07-25T00:00:00Z'))).toBe('gubbins-tags-2026-07-25.md');
+    expect(tagsExportFilename('md', new Date('2026-07-25T00:00:00Z'))).toBe('itemgubbins-tags-2026-07-25.md');
   });
 });

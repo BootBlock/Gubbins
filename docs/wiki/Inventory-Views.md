@@ -1,7 +1,7 @@
 # Inventory views
 
 The same inventory can be shown in different ways depending on what you're doing — browsing the
-pictures, scanning a dense list, or working spreadsheet-style. Gubbins offers five **view
+pictures, scanning a dense list, or working spreadsheet-style. itemGubbins offers five **view
 densities**, plus grouping, sorting and a favourites filter.
 
 **Where to find it:** the **More** menu on the Inventory screen → **View** (and **Group by** /
@@ -92,7 +92,7 @@ Every view also keeps each item's **More actions** menu, so edit, move, print a 
 rest stay reachable from the keyboard in the plainest views exactly as they are on a card.
 
 > **ℹ️ Note**
-> Where Gubbins doesn't yet know the total — while the count is still being worked out, or inside
+> Where itemGubbins doesn't yet know the total — while the count is still being worked out, or inside
 > a grouped location that has more items still to load — the position is still announced, but the
 > total is reported as unknown rather than guessed at. With **Paginate long lists** turned on, the
 > announced total is the page you are on, since the page control beneath the list is what tells you
@@ -105,7 +105,7 @@ inventory breaks into meaningful chunks instead of one endless list.
 
 ## Sorting
 
-**Sort by** sets the order the list is shown in. By default Gubbins leads with your favourites and
+**Sort by** sets the order the list is shown in. By default itemGubbins leads with your favourites and
 then runs alphabetically by name; pick any of these instead:
 
 | Sort by | Useful for |
@@ -172,7 +172,7 @@ same shared setting, so whatever you pick sticks everywhere.
 
 ## Fullscreen
 
-Turn on **Fullscreen** to stretch Gubbins across your whole display, hiding the browser's own
+Turn on **Fullscreen** to stretch itemGubbins across your whole display, hiding the browser's own
 toolbars and tabs for a distraction-free, data-dense view. Choose it again to return to the normal
 windowed view — or just press **Escape**, which always leaves fullscreen.
 

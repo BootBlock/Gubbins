@@ -1,6 +1,6 @@
 # Receipt & label OCR
 
-Photograph a **receipt** or a **product label** and Gubbins can read the text and pre-fill a new
+Photograph a **receipt** or a **product label** and itemGubbins can read the text and pre-fill a new
 item for you — price, date, model and serial — so you type less when adding things.
 
 **Where to find it:** the OCR prefill option when creating an item, once it's turned on in
@@ -9,7 +9,7 @@ item for you — price, date, model and serial — so you type less when adding 
 ## How it works
 
 OCR (optical character recognition) reads the text out of a photo. Point it at a receipt or a
-label and Gubbins extracts what it can — a **price**, a **purchase date**, a **model/part
+label and itemGubbins extracts what it can — a **price**, a **purchase date**, a **model/part
 number**, a **serial** — and drops them into a **reviewable** create-item draft.
 
 - It **only fills blank fields** and **never auto-saves** — you always review and confirm before
@@ -36,7 +36,7 @@ better) — selectable in Settings.
 > first time you use it, so pick the one you want while you still have a connection.
 
 > **ℹ️ Note**
-> Like everything in Gubbins, this is offline and private — the recognition happens locally and
+> Like everything in itemGubbins, this is offline and private — the recognition happens locally and
 > no receipt image leaves your device. See [[Privacy & security|Privacy-and-Security]].
 
 ## Related pages

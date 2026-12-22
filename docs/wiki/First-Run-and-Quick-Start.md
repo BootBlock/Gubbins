@@ -4,13 +4,13 @@ This page takes you from a blank slate to your first tracked item. It should tak
 couple of minutes.
 
 > **ℹ️ Note**
-> If you haven't opened Gubbins yet, see [[Installing Gubbins|Installing-Gubbins]] first.
+> If you haven't opened itemGubbins yet, see [[Installing itemGubbins|Installing-itemGubbins]] first.
 
 ## 1. The first-run setup
 
-The very first time you open Gubbins, it offers a short, **skippable** setup:
+The very first time you open itemGubbins, it offers a short, **skippable** setup:
 
-- **Choose the modules you want.** Gubbins can hide whole areas it thinks you may not need
+- **Choose the modules you want.** itemGubbins can hide whole areas it thinks you may not need
   (Projects, Purchase orders, Bookings, and more) so the app starts lean. Pick a preset, or
   just **Skip** to keep the standard set on — you can change any of this later on the
   [[Modular UI|Modular-UI]] screen. (A couple of modules, such as
@@ -31,7 +31,7 @@ required field — and select **Create item**.
 
 A few fields are worth knowing about even now:
 
-- **Tracking** decides how Gubbins counts this item. Leave it as the default for a simple
+- **Tracking** decides how itemGubbins counts this item. Leave it as the default for a simple
   count; the full list is on [[Tracking modes|Tracking-Modes]].
 - **Initial quantity** is how many you have right now.
 - Everything else — photo, category, price, location, notes — is optional and can be added

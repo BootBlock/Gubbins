@@ -1,7 +1,7 @@
 /**
  * Debounced, atomic snapshot watcher (Phase HA-3).
  *
- * Watches the synced `gubbins-sync.json` and re-hydrates the headless database whenever
+ * Watches the synced `itemgubbins-sync.json` and re-hydrates the headless database whenever
  * the PWA writes a new snapshot, so a long-running bridge always answers from fresh
  * data without a restart. Two properties matter:
  *

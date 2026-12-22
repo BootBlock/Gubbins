@@ -81,25 +81,25 @@ const STROKE_CLASS: Record<LocationColor, string> = {
 
 /**
  * The paired classes that paint an inventory card/row with its location's accent tint
- * (visual-flair F10): the shared `gubbins-loc-tint` behaviour class plus a `.loc-tint-*`
+ * (visual-flair F10): the shared `itemgubbins-loc-tint` behaviour class plus a `.loc-tint-*`
  * class that sets the `--loc-tint` custom property to this location's `--loc-*` swatch
  * token. Both are hand-authored rules in `styles/index.css` (not Tailwind utilities), so
  * — unlike the `text-loc-*` / `bg-loc-*` maps above — they need no static-literal scan and
  * reuse the exact same swatch palette rather than forking a second location→colour scheme.
  */
 const TINT_CLASS: Record<LocationColor, string> = {
-  rose: 'gubbins-loc-tint loc-tint-rose',
-  orange: 'gubbins-loc-tint loc-tint-orange',
-  amber: 'gubbins-loc-tint loc-tint-amber',
-  lime: 'gubbins-loc-tint loc-tint-lime',
-  green: 'gubbins-loc-tint loc-tint-green',
-  teal: 'gubbins-loc-tint loc-tint-teal',
-  cyan: 'gubbins-loc-tint loc-tint-cyan',
-  blue: 'gubbins-loc-tint loc-tint-blue',
-  violet: 'gubbins-loc-tint loc-tint-violet',
-  fuchsia: 'gubbins-loc-tint loc-tint-fuchsia',
-  pink: 'gubbins-loc-tint loc-tint-pink',
-  slate: 'gubbins-loc-tint loc-tint-slate',
+  rose: 'itemgubbins-loc-tint loc-tint-rose',
+  orange: 'itemgubbins-loc-tint loc-tint-orange',
+  amber: 'itemgubbins-loc-tint loc-tint-amber',
+  lime: 'itemgubbins-loc-tint loc-tint-lime',
+  green: 'itemgubbins-loc-tint loc-tint-green',
+  teal: 'itemgubbins-loc-tint loc-tint-teal',
+  cyan: 'itemgubbins-loc-tint loc-tint-cyan',
+  blue: 'itemgubbins-loc-tint loc-tint-blue',
+  violet: 'itemgubbins-loc-tint loc-tint-violet',
+  fuchsia: 'itemgubbins-loc-tint loc-tint-fuchsia',
+  pink: 'itemgubbins-loc-tint loc-tint-pink',
+  slate: 'itemgubbins-loc-tint loc-tint-slate',
 };
 
 const LABEL: Record<LocationColor, string> = {

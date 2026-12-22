@@ -469,7 +469,7 @@ describe('fitBarcodeValue', () => {
 });
 
 describe('printed QR module size (issue #330)', () => {
-  const URL = `https://example.test/Gubbins/#/inventory?item=${ID}`;
+  const URL = `https://example.test/itemGubbins/#/inventory?item=${ID}`;
   /** The symbol this deep-link encodes, plus its 4-module quiet zone either side. */
   const TOTAL_MODULES = 37 + 8;
 

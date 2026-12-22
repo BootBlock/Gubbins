@@ -30,7 +30,7 @@
 export const OCR_ASSET_GENERATION = '7.0.0';
 
 /** Dedicated runtime cache the OCR assets own; the `activate` prune keeps exactly this name. */
-export const OCR_ASSET_CACHE = `gubbins-ocr-assets-${OCR_ASSET_GENERATION}`;
+export const OCR_ASSET_CACHE = `itemgubbins-ocr-assets-${OCR_ASSET_GENERATION}`;
 
 /**
  * Where the staged assets live, relative to the app's base path — the single definition both the
@@ -49,7 +49,7 @@ export function ocrAssetRoot(base: string): string {
 /**
  * True when `url` addresses one of the staged OCR assets — same-origin, and under
  * {@link OCR_ASSET_DIR} beside the app itself. `scope` is any URL within the app's deployment (the
- * worker's own location), so the match tracks the `/Gubbins/` base path without the worker needing
+ * worker's own location), so the match tracks the `/itemGubbins/` base path without the worker needing
  * the build constant. Kept pure so the routing decision is unit-testable without a worker global.
  */
 export function isOcrAssetUrl(url: URL, scope: string | URL): boolean {

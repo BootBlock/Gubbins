@@ -34,7 +34,7 @@ export const useNotifiedRemindersStore = create<NotifiedRemindersStore>()(
       clear: () => set({ notifiedIds: new Set<string>() }),
     }),
     {
-      name: 'gubbins:notified-reminders',
+      name: 'itemgubbins:notified-reminders',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -137,25 +137,25 @@ const ItemCardBody = memo(function ItemCard({
         // for the single card under `:hover`/`:focus-within`, so exactly one is ever lit and
         // it stays safe on the virtualised list (no per-mount entrance to re-fire on recycle).
         // Decoration only — the hover-lift and the real focus ring remain the focus signals.
-        'gubbins-spotlight-border',
+        'itemgubbins-spotlight-border',
         // Pointer tilt/parallax/glare (F7): leans toward the cursor on hover with a moving glare.
         // The class only *consumes* the `--tilt-*` vars `usePointerTilt` writes; every active rule
         // is gated to fine-pointer + full-motion in the stylesheet, so on touch / reduced motion it
         // is inert (and no handlers are attached). Its `transform` composes with the `-translate-y-1`
         // hover-lift (a `translate`) without clobbering it.
-        'gubbins-tilt',
+        'itemgubbins-tilt',
         // Collector-card rarity frame (Appearance flair): only on the ~5% of items that are
         // collectors (`rarity != null`), pairing with `data-rarity` to tint the card's border to
         // its tier. Inert (no visuals) unless the gamify toggle is on and the maximal animation
         // level is active — the CSS gates both the frame and the gem badge.
-        rarity && 'gubbins-rarity',
+        rarity && 'itemgubbins-rarity',
         // Border on the left edge only (issue #54): Surface paints a subtle border on all four
         // sides, but on the card that competes with — and boxes in — the location accent that runs
         // down the left edge (the F10 tint spine below). This class drops the top/right/bottom
         // borders so each card carries a single left border, letting the location colour read as
         // that edge. It restores the full frame under high contrast (an accessibility affordance)
         // and for the collector-card rarity frame, so those keep their box — see `styles/index.css`.
-        'gubbins-card-edge',
+        'itemgubbins-card-edge',
         // Per-location accent tint (F10): a faint left-edge accent in this card's location swatch
         // so the grid reads location-clustered at a glance. A painted background layer (no border /
         // no pseudo — both taken by F5/F7), static, and undefined for an uncoloured location.
@@ -195,9 +195,9 @@ const ItemCardBody = memo(function ItemCard({
             <Thumbnail
               bytes={item.thumbnailBlob}
               alt={item.name}
-              // `gubbins-tilt-layer` (F7): drifts against the tilt for a counter-parallax so the
+              // `itemgubbins-tilt-layer` (F7): drifts against the tilt for a counter-parallax so the
               // thumbnail reads as floating above the card face. Inert unless the card is tilting.
-              className="gubbins-tilt-layer size-11 shrink-0 rounded-lg border border-border/60"
+              className="itemgubbins-tilt-layer size-11 shrink-0 rounded-lg border border-border/60"
             />
           ) : null}
           <div className="min-w-0">
@@ -226,9 +226,9 @@ const ItemCardBody = memo(function ItemCard({
           virtualised list's per-card measurement stable. */}
       <CardFieldList fields={fields} locationColorClass={locationColorClass} />
 
-      {/* `gubbins-tilt-layer` (F7): the hero visualisation is the card's focal point, so it takes
+      {/* `itemgubbins-tilt-layer` (F7): the hero visualisation is the card's focal point, so it takes
           the counter-parallax drift for depth. Inert (no translate) unless the card is tilting. */}
-      <div className="gubbins-tilt-layer flex-1">
+      <div className="itemgubbins-tilt-layer flex-1">
         {isUnlimited(item) ? (
           <div className="flex items-center justify-between">
             <span

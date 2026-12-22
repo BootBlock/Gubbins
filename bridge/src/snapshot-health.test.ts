@@ -53,9 +53,9 @@ describe('summarizeSnapshotHealth', () => {
 describe('redactReloadError', () => {
   it('replaces the filesystem path but keeps the failure mode readable', () => {
     expect(
-      redactReloadError("ENOENT: no such file or directory, open '/srv/gubbins/gubbins-sync.json'"),
+      redactReloadError("ENOENT: no such file or directory, open '/srv/itemgubbins/itemgubbins-sync.json'"),
     ).toBe("ENOENT: no such file or directory, open '<path>'");
-    expect(redactReloadError("EACCES: permission denied, open 'C:\\data\\gubbins-sync.json'")).toBe(
+    expect(redactReloadError("EACCES: permission denied, open 'C:\\data\\itemgubbins-sync.json'")).toBe(
       "EACCES: permission denied, open '<path>'",
     );
   });
@@ -98,7 +98,7 @@ describe('stalenessCaveat', () => {
       summarizeSnapshotHealth(
         health({
           consecutiveFailures: 5,
-          lastError: "ENOENT: no such file or directory, open '/srv/gubbins-sync.json'",
+          lastError: "ENOENT: no such file or directory, open '/srv/itemgubbins-sync.json'",
           lastErrorAt: '2026-07-19T10:05:00.000Z',
           lastSuccessAt: '2026-07-19T10:00:00.000Z',
         }),
@@ -110,7 +110,7 @@ describe('stalenessCaveat', () => {
     expect(caveat).toContain('2026-07-19T10:00:00.000Z');
     // The path in the error is redacted before it ever reaches the caveat.
     expect(caveat).toContain('<path>');
-    expect(caveat).not.toContain('/srv/gubbins-sync.json');
+    expect(caveat).not.toContain('/srv/itemgubbins-sync.json');
   });
 
   it('reads sensibly with no prior successful read', () => {
@@ -144,7 +144,7 @@ describe('healthBody', () => {
       summarizeSnapshotHealth(
         health({
           consecutiveFailures: 4,
-          lastError: "ENOENT: no such file or directory, open '/srv/gubbins-sync.json'",
+          lastError: "ENOENT: no such file or directory, open '/srv/itemgubbins-sync.json'",
           lastErrorAt: '2026-07-19T10:05:00.000Z',
           lastSuccessAt: '2026-07-19T10:00:00.000Z',
         }),

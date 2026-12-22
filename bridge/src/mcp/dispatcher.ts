@@ -12,7 +12,7 @@
  *
  * The dispatcher itself is transport plumbing and holds no policy: what a caller may do is
  * decided entirely by the `tools` list it is built with. The composition root includes the
- * opt-in write tools only under `GUBBINS_BRIDGE_ALLOW_WRITES`; with the flag off the list is
+ * opt-in write tools only under `ITEMGUBBINS_BRIDGE_ALLOW_WRITES`; with the flag off the list is
  * read-only and nothing here can mutate anything.
  */
 import type { BridgeServerState } from '../server.ts';
@@ -51,7 +51,7 @@ export interface ServerInfo {
   readonly version: string;
 }
 
-const DEFAULT_SERVER_INFO: ServerInfo = { name: 'gubbins-bridge-mcp', version: '1.0.0' };
+const DEFAULT_SERVER_INFO: ServerInfo = { name: 'itemgubbins-bridge-mcp', version: '1.0.0' };
 
 /** A parsed JSON-RPC request. A request with no `id` is a notification (no reply is sent). */
 export interface JsonRpcRequest {

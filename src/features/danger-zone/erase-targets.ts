@@ -141,7 +141,7 @@ export interface EraseTarget {
    * Fields of the persisted preferences blob this target clears (issue #521).
    *
    * {@link localKeys} removes a whole key; these name individual fields *inside*
-   * `gubbins:preferences`, for a value that is erasable in its own right but shares its key with
+   * `itemgubbins:preferences`, for a value that is erasable in its own right but shares its key with
    * every other preference the user has set. The executor strips them from storage, and the UI
    * resets the live store's copy afterwards for exactly the reason a key removal needs it
    * (issue #381): the running store still holds the value and its next write would restore it.
@@ -791,7 +791,7 @@ export const ERASE_TARGETS: readonly EraseTarget[] = [
     // deletes the file-system-access IndexedDB store, so it is a db-scope target. It also
     // clears the local unresolved-conflict list, which the executor removes post-commit.
     scope: 'db',
-    clearsIdb: ['gubbins-fs'],
+    clearsIdb: ['itemgubbins-fs'],
     localKeys: localKeysFor('sync-links'),
     countSql: 'SELECT COUNT(*) AS n FROM tombstones',
     buildStatements: () => [

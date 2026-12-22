@@ -190,7 +190,7 @@ export const CATALOGUE_FIELDS: readonly CatalogueFieldDef[] = [
     label: 'QR',
     align: 'left',
     media: true,
-    help: 'A QR code that opens the item in Gubbins when scanned — handy for a warehouse or workshop parts list so anyone can pull up an item from paper. **Leave it off** for a plain or customer-facing catalogue.',
+    help: 'A QR code that opens the item in itemGubbins when scanned — handy for a warehouse or workshop parts list so anyone can pull up an item from paper. **Leave it off** for a plain or customer-facing catalogue.',
   },
 ];
 

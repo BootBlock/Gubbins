@@ -43,7 +43,7 @@ describe('forgetDeviceCredentials (issue #521)', () => {
 
     // The store re-persists on every set, so the write that clears the field is what removes it
     // from storage as well — the two must never disagree.
-    const raw = localStorage.getItem('gubbins:preferences');
+    const raw = localStorage.getItem('itemgubbins:preferences');
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw as string).state.bridgeToken).toBe('');
   });

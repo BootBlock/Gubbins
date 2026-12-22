@@ -4,11 +4,11 @@
  * A complete backup is a single `.zip` (built/read here as a pure `path → bytes` map, so
  * the whole format is unit-tested without the DOM, OPFS, or a worker):
  *
- *   gubbins-backup-<stamp>.zip
+ *   itemgubbins-backup-<stamp>.zip
  *   ├── manifest.json   — what's inside (app version, created-at, contents, counts)
  *   ├── backup.json     — the portable, version-guarded {@link SyncSnapshot} (always present;
  *   │                     the importable artifact, shaped by the history/removed-items toggles)
- *   ├── database/gubbins.sqlite3   — an exact byte copy of the DB (optional; complete & unfiltered)
+ *   ├── database/itemgubbins.sqlite3   — an exact byte copy of the DB (optional; complete & unfiltered)
  *   ├── images/<uuid>.webp …       — full-resolution OPFS image files (optional)
  *   └── settings.json   — device-local preferences (optional; secrets scrubbed)
  *
@@ -51,11 +51,11 @@ export const SNAPSHOT_ENTRY = 'backup.json';
 /** @internal Exported for unit tests only. */
 export const SETTINGS_ENTRY = 'settings.json';
 /** @internal Exported for unit tests only. */
-export const DATABASE_ENTRY = 'database/gubbins.sqlite3';
+export const DATABASE_ENTRY = 'database/itemgubbins.sqlite3';
 export const IMAGES_PREFIX = 'images/';
 
-/** Marks a Gubbins backup manifest (so a foreign zip is rejected early). */
-export const BACKUP_MANIFEST_KIND = 'gubbins-backup';
+/** Marks an itemGubbins backup manifest (so a foreign zip is rejected early). */
+export const BACKUP_MANIFEST_KIND = 'itemgubbins-backup';
 
 /** What the user chose to include. The portable snapshot (`backup.json`) is always included. */
 export interface BackupSelection {
@@ -128,7 +128,7 @@ export interface BackupManifest {
   };
 }
 
-/** Thrown when a file is not a readable Gubbins backup (a malformed zip, or a foreign one). */
+/** Thrown when a file is not a readable itemGubbins backup (a malformed zip, or a foreign one). */
 export class InvalidBackupError extends Error {
   constructor(message: string) {
     super(message);
@@ -720,7 +720,7 @@ export function parseBackupEntries(entries: Record<string, Uint8Array>): ParsedB
 
 /**
  * Read a chosen backup file (its raw bytes) into {@link ParsedBackup}. Accepts a full `.zip`
- * backup — the only format Gubbins produces. Pure; throws {@link InvalidBackupError} for a
+ * backup — the only format itemGubbins produces. Pure; throws {@link InvalidBackupError} for a
  * non-zip or a zip missing its data file, or the snapshot version-guard error for a backup
  * written by a newer build.
  */
@@ -729,11 +729,11 @@ export function readBackupFile(bytes: Uint8Array): ParsedBackup {
   try {
     entries = unzipSync(bytes);
   } catch {
-    throw new InvalidBackupError('That file is not a Gubbins backup (.zip).');
+    throw new InvalidBackupError('That file is not an itemGubbins backup (.zip).');
   }
 
   if (!(SNAPSHOT_ENTRY in entries || MANIFEST_ENTRY in entries)) {
-    throw new InvalidBackupError('That file is not a Gubbins backup (.zip).');
+    throw new InvalidBackupError('That file is not an itemGubbins backup (.zip).');
   }
   return parseBackupEntries(entries);
 }

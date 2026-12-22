@@ -18,12 +18,12 @@
    * Because this is a same-origin <script src> in <head>, it has necessarily run by the time
    * app code does. So if the app is running and this flag is missing, the script was removed
    * in transit — a content blocker, privacy extension, or filtering proxy. That is what lets
-   * the boot screen say "something is blocking Gubbins" instead of libelling the browser as
+   * the boot screen say "something is blocking itemGubbins" instead of libelling the browser as
    * unsupported. The name is duplicated as COI_BOOTSTRAP_MARKER in
    * src/lib/env/support-diagnosis.ts (a static asset cannot import it); a test pins the two
    * together, so rename both or neither.
    */
-  window.__gubbinsCoiBootstrapRan = true;
+  window.__itemGubbinsCoiBootstrapRan = true;
 
   if (window.crossOriginIsolated) return;
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -45,7 +45,7 @@
    * the database on the fallback VFS once a worker controls the page without isolation
    * arriving. See `useDatabaseBoot.ts`.
    */
-  var KEY = 'gubbins-coi-reload-attempts';
+  var KEY = 'itemgubbins-coi-reload-attempts';
   var MAX_ATTEMPTS = 2;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     var attempts = parseInt(sessionStorage.getItem(KEY), 10) || 0;

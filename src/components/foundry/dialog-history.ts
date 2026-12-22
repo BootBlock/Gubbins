@@ -1,7 +1,7 @@
 /**
  * Make an open dialog a **history entry**, so the system Back gesture closes it (issue #590).
  *
- * Gubbins installs as a `display: standalone` PWA, which means an installed instance has no
+ * itemGubbins installs as a `display: standalone` PWA, which means an installed instance has no
  * browser chrome: the system Back button / edge swipe is the *only* back affordance there is.
  * Nothing in the app used to touch history, so while a dialog was open Back did whatever it
  * would have done anyway — popped the route out from under the dialog, or, at the first entry,
@@ -39,7 +39,7 @@ import { useEffect, useRef } from 'react';
  * object is shared: the router keeps its own index and key in there, and we spread those through
  * so our entry is indistinguishable from its neighbour as far as the router is concerned.
  */
-const STATE_KEY = '__gubbinsDialog';
+const STATE_KEY = '__itemGubbinsDialog';
 
 /** One open surface holding a history entry. `id` is what identifies it in `history.state`. */
 export interface DialogHistoryEntry {
@@ -59,7 +59,7 @@ export interface DialogHistoryEntry {
  * lot.
  *
  * @param entries The open surfaces, oldest first.
- * @param arrivedId The `__gubbinsDialog` marker on the entry the browser has landed on.
+ * @param arrivedId The `__itemGubbinsDialog` marker on the entry the browser has landed on.
  */
 export function resolveDismissals<T extends { readonly id: string }>(
   entries: readonly T[],
@@ -96,7 +96,7 @@ function listen(): void {
   window.addEventListener('popstate', onPopState);
 }
 
-/** The `__gubbinsDialog` marker on the entry the browser is currently sitting on, if any. */
+/** The `__itemGubbinsDialog` marker on the entry the browser is currently sitting on, if any. */
 function currentEntryId(): string | null {
   const state: unknown = window.history.state;
   if (typeof state !== 'object' || state === null) return null;

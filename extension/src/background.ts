@@ -13,7 +13,7 @@
  * allow-listed host, so a refusal there is a fault rather than a choice and stays `BLOCKED`.
  *
  * Every request is also checked against its *sender* (issue #493): only the content script
- * running on a Gubbins PWA page may drive a fetch or claim a queued active-tab payload, and only
+ * running on an itemGubbins PWA page may drive a fetch or claim a queued active-tab payload, and only
  * the scraper injected into a genuine Amazon tab may report one. The browser fills in the
  * sender's URL, so a page cannot claim to be the app.
  *
@@ -34,7 +34,7 @@ import {
   URL_REFUSAL_REASONS,
 } from '../../src/features/scraping/parsers/suppliers';
 import { buildProductLookupUrl, parseOpenFoodFactsProduct } from '../../src/features/scraping/product-lookup';
-import { GUBBINS_APP_URL_PATTERNS, isGubbinsAppUrl } from '../../src/features/scraping/app-origins';
+import { ITEMGUBBINS_APP_URL_PATTERNS, isItemGubbinsAppUrl } from '../../src/features/scraping/app-origins';
 import { isAmazonHost } from '../../src/features/inventory/asin';
 import { parseGtin } from '../../src/features/scanner/gtin';
 import { assertExhaustive } from '../../src/lib/exhaustive';
@@ -98,7 +98,7 @@ function senderUrl(sender: MessageSender): string | undefined {
 }
 
 /**
- * Did this runtime message come from a Gubbins PWA page (issue #493)?
+ * Did this runtime message come from an itemGubbins PWA page (issue #493)?
  *
  * The privileged worker fetches on behalf of whoever asks it, so "whoever asks it" has to be
  * checked rather than assumed. Only the content script the manifest injects into the app may
@@ -106,7 +106,7 @@ function senderUrl(sender: MessageSender): string | undefined {
  * scraper injected on a user gesture has its own check ({@link isForeignAmazonSender}).
  */
 function isAppSender(sender: MessageSender): boolean {
-  return isGubbinsAppUrl(senderUrl(sender));
+  return isItemGubbinsAppUrl(senderUrl(sender));
 }
 
 /**
@@ -284,13 +284,13 @@ async function fetchDataUrl(url: string): Promise<DataFetchResponse> {
 // ---------------------------------------------------------------------------
 //
 // The user triggers a scrape of the Amazon tab they are viewing (toolbar click or the
-// "Add to Gubbins" context menu). We inject the `active-tab-scrape` bundle into that tab
+// "Add to itemGubbins" context menu). We inject the `active-tab-scrape` bundle into that tab
 // under the `activeTab` permission — NOT via a host fetch, so Amazon stays off the
 // background-fetch allow-list (that path is the declined, ToS-hostile A1). The injected
 // bundle parses the live DOM with the shared §9 parser and posts the outcome back here;
-// we route it to an open Gubbins PWA tab, or queue it for the next one that opens.
+// we route it to an open itemGubbins PWA tab, or queue it for the next one that opens.
 
-const CONTEXT_MENU_ID = 'gubbins-add-from-amazon';
+const CONTEXT_MENU_ID = 'itemgubbins-add-from-amazon';
 
 /**
  * Amazon marketplaces the context menu is offered on (a *display* filter only — it grants
@@ -316,7 +316,7 @@ const AMAZON_MENU_PATTERNS = [
   '*://*.amazon.in/*',
 ] as const;
 
-const QUEUE_KEY = 'gubbins:activeTabQueue';
+const QUEUE_KEY = 'itemgubbins:activeTabQueue';
 
 /** How many undelivered active-tab scrapes the worker will hold for the next PWA tab. */
 const MAX_QUEUED_SCRAPES = 20;
@@ -368,13 +368,13 @@ async function sendToTab(tabId: number, item: QueuedScrape): Promise<boolean> {
     })) as { delivered?: boolean } | undefined;
     return reply?.delivered !== false;
   } catch {
-    // The tab has no ready Gubbins content script (not the PWA, or not yet injected).
+    // The tab has no ready itemGubbins content script (not the PWA, or not yet injected).
     return false;
   }
 }
 
 /**
- * Route a fresh active-tab outcome to every open Gubbins PWA tab; if none can receive it,
+ * Route a fresh active-tab outcome to every open itemGubbins PWA tab; if none can receive it,
  * queue it so the next PWA tab to announce itself (`PWA_READY`) gets it. A fresh
  * extension-generated `requestId` lets the PWA dedupe a payload delivered to several tabs.
  */
@@ -382,14 +382,14 @@ async function deliverToPwa(outcome: ActiveTabOutcome): Promise<void> {
   const item: QueuedScrape = { requestId: crypto.randomUUID(), outcome };
   let delivered = false;
   try {
-    const tabs = await chrome.tabs.query({ url: GUBBINS_APP_URL_PATTERNS });
+    const tabs = await chrome.tabs.query({ url: ITEMGUBBINS_APP_URL_PATTERNS });
     for (const tab of tabs) {
       if (tab.id === undefined) continue;
       // The query filter already narrows to the app, but a tab whose URL we can read is
-      // re-checked here: delivery carries the scraped payload, so it goes to the Gubbins app
+      // re-checked here: delivery carries the scraped payload, so it goes to the itemGubbins app
       // or nowhere (issue #493). A tab with no readable URL is left to the content script's
       // own self-check, which is the only thing that answers a `DELIVER_ACTIVE_TAB`.
-      if (tab.url !== undefined && !isGubbinsAppUrl(tab.url)) continue;
+      if (tab.url !== undefined && !isItemGubbinsAppUrl(tab.url)) continue;
       if (await sendToTab(tab.id, item)) delivered = true;
     }
   } catch {
@@ -446,7 +446,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: CONTEXT_MENU_ID,
-      title: 'Add to Gubbins',
+      title: 'Add to itemGubbins',
       contexts: ['page', 'link', 'selection'],
       documentUrlPatterns: AMAZON_MENU_PATTERNS,
     });
@@ -492,11 +492,11 @@ function asBackgroundRequest(bag: Record<string, unknown> | null): BackgroundReq
   return null;
 }
 
-/** The refusal returned to a sender that is not the Gubbins app (issue #493). */
+/** The refusal returned to a sender that is not the itemGubbins app (issue #493). */
 const FOREIGN_SENDER: FetchResponse = {
   ok: false,
   errorType: 'BLOCKED',
-  reason: 'Request did not come from Gubbins.',
+  reason: 'Request did not come from itemGubbins.',
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -533,7 +533,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!isForeignAmazonSender(sender)) void deliverToPwa(bag.outcome as ActiveTabOutcome);
     return false; // fire-and-forget
   }
-  // A Gubbins PWA tab announcing it is ready to receive queued scrapes. Verified against the
+  // An itemGubbins PWA tab announcing it is ready to receive queued scrapes. Verified against the
   // app's own origin: a queued payload is handed to the *first* tab that says PWA_READY, so
   // trusting the claim would let any injected page collect a scrape it never triggered (#493).
   if (bag?.kind === 'PWA_READY' && sender.tab?.id !== undefined && fromApp) {

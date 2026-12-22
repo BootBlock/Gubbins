@@ -1,9 +1,9 @@
 /**
  * Web Share Target — payload → add-item draft mapping (pure, DOM-free, exhaustively testable).
  *
- * When the OS share sheet sends content to Gubbins ("Share to Gubbins"), the service worker
+ * When the OS share sheet sends content to itemGubbins ("Share to itemGubbins"), the service worker
  * ({@link ../../sw}) captures the POST and the share-landing route ({@link ../../routes/share-target})
- * opens a **pre-filled add-item draft the user confirms** — Gubbins never auto-commits a share
+ * opens a **pre-filled add-item draft the user confirms** — itemGubbins never auto-commits a share
  * (a share can be accidental; the reviewable draft is non-negotiable — plan EI-4).
  *
  * This module is the shared, transport-agnostic core that turns the raw share payload into the
@@ -99,7 +99,7 @@ export function buildShareDraft(payload: SharePayload): ShareDraft {
 
   // Provenance note: keep the source link, any shared prose the name didn't already capture, and a
   // detected ASIN, each on its own line. The user sees exactly what arrived before confirming.
-  const noteLines: string[] = ['Added via Share to Gubbins.'];
+  const noteLines: string[] = ['Added via Share to itemGubbins.'];
   if (url) noteLines.push(`Source: ${url}`);
   const sharedProse = clean(rawText);
   if (sharedProse && sharedProse !== name && sharedProse !== url) noteLines.push(sharedProse);

@@ -1,5 +1,5 @@
 /**
- * The roles Gubbins ships with (issue #79, plan §2.3).
+ * The roles itemGubbins ships with (issue #79, plan §2.3).
  *
  * These are seeded by the `v1-initial` baseline — which imports this module, so the roles in
  * a fresh database and the roles described here can never drift. Phase 1 deliberately left
@@ -18,7 +18,7 @@
  * did change — but it means a one-word description fix costs every user their local data, and
  * a *new permission subject* does it silently, because Manager's grants are generated from
  * the subject list. Weigh that before editing, and expect it to become a real migration
- * problem rather than a free one once Gubbins is past 1.0.
+ * problem rather than a free one once itemGubbins is past 1.0.
  */
 import {
   GRANT_ALL,
@@ -28,7 +28,7 @@ import {
 } from './permission-registry';
 
 /**
- * A role shipped with Gubbins. `id` is a deliberately *constant* UUIDv4 for the same reason
+ * A role shipped with itemGubbins. `id` is a deliberately *constant* UUIDv4 for the same reason
  * the built-in user ids are (see `SYSTEM_USER_ID`): every device seeds these rows
  * independently, and a per-device id would duplicate every one of them the first time two devices
  * synced.

@@ -282,10 +282,10 @@ export function normaliseCurrencyCode(code: string | null | undefined): string |
 /**
  * Whether two amounts are denominated differently (issue #285).
  *
- * Gubbins stores most costs as a bare number whose currency is implied by its context — a
+ * itemGubbins stores most costs as a bare number whose currency is implied by its context — a
  * purchase-order line means the *order's* currency, an item's `unit_cost` means the *base*
  * currency. Copying a foreign figure across such a boundary records a wrong amount by the
- * exchange rate, and Gubbins holds no rates to convert with. Both sides resolve their
+ * exchange rate, and itemGubbins holds no rates to convert with. Both sides resolve their
  * blank-means-base convention against `baseCurrency` first, so a EUR quote against a target with
  * no code of its own is correctly a mismatch (that target is in the base currency), and a blank
  * against a blank is not.

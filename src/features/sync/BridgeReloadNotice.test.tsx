@@ -23,7 +23,7 @@ vi.mock('@/lib/bridge-connect-policy', () => ({
   },
 }));
 
-const BRIDGE = 'http://gubbins-bridge.test:8787';
+const BRIDGE = 'http://itemgubbins-bridge.test:8787';
 
 beforeEach(() => {
   policy.controlled = true;
@@ -78,7 +78,7 @@ describe('BridgeReloadNotice', () => {
     // eagerly would post a message and write to CacheStorage for every one of them.
     act(() => {
       vi.advanceTimersByTime(200);
-      usePreferencesStore.setState({ bridgeUrl: 'http://gubbins-bridge.test' });
+      usePreferencesStore.setState({ bridgeUrl: 'http://itemgubbins-bridge.test' });
       vi.advanceTimersByTime(200);
       usePreferencesStore.setState({ bridgeUrl: BRIDGE });
     });

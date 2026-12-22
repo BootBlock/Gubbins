@@ -7,7 +7,7 @@
  * session exists.
  *
  * With the users module off it renders its children untouched and does no work at all, which
- * is the state Gubbins ships in and every existing install stays in.
+ * is the state itemGubbins ships in and every existing install stays in.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

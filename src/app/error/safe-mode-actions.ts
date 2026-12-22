@@ -31,7 +31,7 @@ export async function downloadRawSqlite(): Promise<void> {
   const bytes = await (await getRescueDatabaseDriver()).exportBinary();
   // Copy into a standalone ArrayBuffer so the Blob is independent of WASM memory.
   const copy = bytes.slice();
-  downloadBlob(`gubbins-${fileTimestamp()}.sqlite`, new Blob([copy], { type: 'application/x-sqlite3' }));
+  downloadBlob(`itemgubbins-${fileTimestamp()}.sqlite`, new Blob([copy], { type: 'application/x-sqlite3' }));
 }
 
 // Re-exported so the long-standing `@/app/error/safe-mode-actions` import site keeps working;
@@ -91,13 +91,13 @@ export async function overwriteDatabaseFile(bytes: Uint8Array): Promise<void> {
  * SQLite roll the restored database back over itself.
  */
 export class StaleJournalError extends Error {
-  /** The sidecar that could not be removed, e.g. `gubbins.sqlite3-wal`. */
+  /** The sidecar that could not be removed, e.g. `itemgubbins.sqlite3-wal`. */
   readonly sidecar: string;
 
   constructor(sidecar: string, cause: unknown) {
     super(
       'Your data was restored, but a leftover database file from the previous session could not ' +
-        'be removed. Close any other Gubbins tabs and reload — if that does not help, restore ' +
+        'be removed. Close any other itemGubbins tabs and reload — if that does not help, restore ' +
         'again from the copy that was just saved.',
       { cause },
     );
@@ -136,7 +136,7 @@ export const SQLITE_FILE_KIND: SaveFileKind = {
 
 /** The restore point's filename, needed before the bytes are read (issue #502). */
 export function restorePointFilename(): string {
-  return `gubbins-restore-point-${fileTimestamp()}.sqlite`;
+  return `itemgubbins-restore-point-${fileTimestamp()}.sqlite`;
 }
 
 /**
@@ -276,7 +276,7 @@ export class DamagedDatabaseError extends Error {
  *
  * The sibling of {@link DamagedDatabaseError}, and refused for the same reason at the same point:
  * the app already knows the restore cannot succeed, so performing it would replace a working
- * database with one that will not open. Gubbins is pre-release and does not migrate data across a
+ * database with one that will not open. itemGubbins is pre-release and does not migrate data across a
  * baseline change; the way across is a `.zip` backup restored with **Merge**, which re-applies the
  * records onto the new schema rather than replacing the database file.
  *
@@ -287,8 +287,8 @@ export class DamagedDatabaseError extends Error {
 export class IncompatibleDatabaseError extends Error {
   constructor() {
     super(
-      'That database was made by a different version of Gubbins, so this version cannot open it — ' +
-        'restoring it would leave Gubbins unable to start.',
+      'That database was made by a different version of itemGubbins, so this version cannot open it — ' +
+        'restoring it would leave itemGubbins unable to start.',
     );
     this.name = 'IncompatibleDatabaseError';
   }
@@ -340,14 +340,14 @@ export async function downloadJsonDump(): Promise<void> {
   }
 
   const payload = {
-    format: 'gubbins-safe-mode-export',
+    format: 'itemgubbins-safe-mode-export',
     version: 1,
     exportedAt: new Date().toISOString(),
     tables: data,
   };
 
   const json = JSON.stringify(payload, jsonReplacer, 2);
-  downloadBlob(`gubbins-safe-export-${fileTimestamp()}.json`, new Blob([json], { type: 'application/json' }));
+  downloadBlob(`itemgubbins-safe-export-${fileTimestamp()}.json`, new Blob([json], { type: 'application/json' }));
 }
 
 /**
@@ -397,7 +397,7 @@ export async function hardResetLocalData(): Promise<void> {
  * deploy, a half-applied update, a stale chunk the cache-first worker keeps serving. It
  * unregisters the service worker and empties Cache Storage, so the reload goes to the
  * network and picks up whatever the host is currently serving — while the OPFS database,
- * the images directory and all `gubbins:` settings are left untouched.
+ * the images directory and all `itemgubbins:` settings are left untouched.
  *
  * This is strictly weaker than {@link hardResetLocalData} and is offered *first* so a
  * cosmetic bug never costs a user their inventory.
@@ -409,7 +409,7 @@ export async function resetServiceWorkerOnly(): Promise<void> {
 
 /**
  * Clear the app's local browser-side state that lives outside the OPFS database file: the
- * full-resolution OPFS image directory, every `gubbins:`-namespaced `localStorage` key, and the
+ * full-resolution OPFS image directory, every `itemgubbins:`-namespaced `localStorage` key, and the
  * file-system-access IndexedDB store. Factored out so the same teardown is reusable, and each
  * step is wrapped independently so one failure (e.g. OPFS unavailable) can never block the
  * others — a hard reset must make best-effort progress on every front.
@@ -417,7 +417,7 @@ export async function resetServiceWorkerOnly(): Promise<void> {
  * The `localStorage` step stays a **prefix sweep** rather than iterating the key registry
  * (`lib/storage-keys.ts`): a full reset should take even a stray key that predates the registry
  * or was written by an older version. The registry is the superset's *documented* contents —
- * `storage-keys.test.ts` asserts every registered key carries the `gubbins:` prefix this sweep
+ * `storage-keys.test.ts` asserts every registered key carries the `itemgubbins:` prefix this sweep
  * matches — while the selective Danger-Zone erase and the backup allow-list are derived from it.
  */
 export async function clearLocalAppState(): Promise<void> {
@@ -431,7 +431,7 @@ export async function clearLocalAppState(): Promise<void> {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('gubbins:')) keys.push(key);
+      if (key && key.startsWith('itemgubbins:')) keys.push(key);
     }
     for (const key of keys) localStorage.removeItem(key);
   } catch {
@@ -439,7 +439,7 @@ export async function clearLocalAppState(): Promise<void> {
   }
 
   try {
-    indexedDB.deleteDatabase('gubbins-fs');
+    indexedDB.deleteDatabase('itemgubbins-fs');
   } catch {
     // IndexedDB unavailable — ignore.
   }

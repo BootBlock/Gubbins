@@ -58,7 +58,7 @@ function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
       getDirectory: async () => ({
         getFileHandle: async () => {
           if (store !== 'plain-database') throw new DOMException('No such file.', 'NotFoundError');
-          return { getFile: async () => new File([new Uint8Array(4096)], 'gubbins.sqlite3') };
+          return { getFile: async () => new File([new Uint8Array(4096)], 'itemgubbins.sqlite3') };
         },
         getDirectoryHandle: async (name: string) => {
           if (store !== 'sahpool' || name !== SAHPOOL_DIRECTORY) {

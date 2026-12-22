@@ -44,7 +44,7 @@ export type AuthorityDenial = 'signed-out' | 'disabled' | 'no-role' | 'no-permis
  * A resolved answer to "what may this session do?".
  *
  * - `unrestricted` — everything, unconditionally. Both single-user mode (the module is off,
- *   so Gubbins behaves exactly as it always has) and the built-in System/Admin principals
+ *   so itemGubbins behaves exactly as it always has) and the built-in System/Admin principals
  *   land here. There is deliberately no way to express "unrestricted except…": Admin's
  *   permissions are not editable (plan §2.2), and an escape hatch here would be the one
  *   route to locking every account out of a local database.
@@ -63,7 +63,7 @@ export const UNRESTRICTED_AUTHORITY: Authority = { mode: 'unrestricted' };
 export interface AuthorityInput {
   /**
    * Whether the users module is switched on. With it **off** every caller is unrestricted —
-   * the plan's single-user mode (§3), and the state Gubbins ships in. Who those unrestricted
+   * the plan's single-user mode (§3), and the state itemGubbins ships in. Who those unrestricted
    * writes are *attributed* to is a separate question this engine does not answer; see
    * `authority-refresh.ts`.
    */
@@ -72,7 +72,7 @@ export interface AuthorityInput {
   readonly user?: AuthorityPrincipal | undefined;
   /**
    * The grants of the user's role, straight from `roles.permissions`. Passed as raw strings
-   * rather than a validated union: a peer on a newer Gubbins may sync a role holding a key
+   * rather than a validated union: a peer on a newer itemGubbins may sync a role holding a key
    * this build has never heard of, and such a grant must round-trip untouched rather than
    * being dropped. It simply never matches anything here.
    */

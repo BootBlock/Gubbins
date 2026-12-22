@@ -5,7 +5,7 @@
  *
  * `src/db/migrations/__fixtures__/schema-baseline.snapshot.json` is the byte-for-byte
  * contract that `v1-initial.test.ts` asserts against, so *any* deliberate edit to the
- * squashed `v1-initial` baseline must be followed by a run of this script. Gubbins folds
+ * squashed `v1-initial` baseline must be followed by a run of this script. itemGubbins folds
  * schema changes into that single baseline rather than appending forward migrations
  * (see the header of `v1-initial.ts`), which means the fixture is the only thing standing
  * between an intended change and an accidental one — and hand-editing 5.5k lines of JSON

@@ -82,7 +82,7 @@ export const useAuditSessionStore = create<AuditSessionStore>()(
       abandon: () => set({ session: null }),
     }),
     {
-      name: 'gubbins:audit-session',
+      name: 'itemgubbins:audit-session',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -1,16 +1,16 @@
 # Self-hosting with Docker
 
-Gubbins can be served from your own machine or home server using the Docker image in the project
+itemGubbins can be served from your own machine or home server using the Docker image in the project
 repository, instead of using the hosted site.
 
 **Where to find it:** the `Dockerfile` and `docker-compose.yml` in the
-[Gubbins repository](https://github.com/BootBlock/Gubbins).
+[itemGubbins repository](https://github.com/BootBlock/itemGubbins).
 
 ## What self-hosting does and doesn't change
 
 This is worth being clear about up front, because it's easy to expect more than it gives.
 
-Gubbins is a **[[local-first|How-Your-Data-Is-Stored]]** app: it runs in your browser, and your
+itemGubbins is a **[[local-first|How-Your-Data-Is-Stored]]** app: it runs in your browser, and your
 inventory lives in that browser's private storage. Self-hosting changes **where the app is served
 from** — not where your data lives. The container holds no inventory at all.
 
@@ -23,11 +23,11 @@ from** — not where your data lives. The container holds no inventory at all.
 
 What you *do* get:
 
-- **A more robust setup for the in-browser database.** Gubbins runs on either of two storage
-  engines (see [[Installing Gubbins|Installing-Gubbins]]), and the faster one needs a browser
+- **A more robust setup for the in-browser database.** itemGubbins runs on either of two storage
+  engines (see [[Installing itemGubbins|Installing-itemGubbins]]), and the faster one needs a browser
   feature called cross-origin isolation. The hosted site has to enable that indirectly, through a
   workaround; a self-hosted server enables it directly and properly.
-- **Your own address.** Serve Gubbins from your own domain or LAN, at the root of the site or under
+- **Your own address.** Serve itemGubbins from your own domain or LAN, at the root of the site or under
   a sub-path of your choosing.
 - **No dependency on the hosted site** — useful on an isolated or offline network.
 
@@ -45,7 +45,7 @@ Then open **<http://localhost:8080/>**.
 > **⚠️ Heads-up**
 > The optional [[companion extension|Companion-Extension-Setup]] does not recognise a
 > self-hosted copy, so its **Scrape** controls stay hidden here. It is pinned to the addresses
-> Gubbins is published at, and adding yours means rebuilding it from the repository with that
+> itemGubbins is published at, and adding yours means rebuilding it from the repository with that
 > address listed. Everything else works exactly as on the hosted app.
 
 To stop it again:
@@ -57,17 +57,17 @@ docker compose down
 If you'd rather not use Compose, you can build and run the image directly:
 
 ```bash
-docker build -t gubbins .
-docker run --rm -p 8080:8080 gubbins
+docker build -t itemgubbins .
+docker run --rm -p 8080:8080 itemgubbins
 ```
 
 ### Serving it under a sub-path
 
 By default the app is served from the root of its address. To serve it from, say,
-`https://home.example.com/gubbins/` instead, build it with that path:
+`https://home.example.com/itemgubbins/` instead, build it with that path:
 
 ```bash
-docker build --build-arg GUBBINS_BASE_PATH=/gubbins/ -t gubbins .
+docker build --build-arg ITEMGUBBINS_BASE_PATH=/itemgubbins/ -t itemgubbins .
 ```
 
 > **ℹ️ Note**
@@ -75,7 +75,7 @@ docker build --build-arg GUBBINS_BASE_PATH=/gubbins/ -t gubbins .
 > app's internal links. Changing it means rebuilding the image.
 
 > **⚠️ Heads-up**
-> The path is also what an [[installed|Installing-Gubbins]] copy is identified by. If you rebuild
+> The path is also what an [[installed|Installing-itemGubbins]] copy is identified by. If you rebuild
 > under a different path, install it again from the new address — an already-installed copy still
 > points at the old one, and your browser treats the two as separate apps. The same applies if you
 > installed from an older image and the installed icon opened a "We couldn't find that page"
@@ -83,14 +83,14 @@ docker build --build-arg GUBBINS_BASE_PATH=/gubbins/ -t gubbins .
 
 ### Reaching it from other devices
 
-The default setup listens on `localhost` only. To reach Gubbins from a phone or another computer
+The default setup listens on `localhost` only. To reach itemGubbins from a phone or another computer
 on your network, you'll need to publish the port more widely — and to serve it over **HTTPS**.
 
 > **⚠️ Heads-up**
-> Gubbins' storage needs a secure context. That means `https://`, or a `localhost` address. A plain
+> itemGubbins' storage needs a secure context. That means `https://`, or a `localhost` address. A plain
 > `http://192.168.1.10`-style address **will not work**, no matter how the container is configured.
 > Put a reverse proxy with a certificate in front of the container for LAN access. This is the same
-> requirement described under [[Installing Gubbins|Installing-Gubbins]].
+> requirement described under [[Installing itemGubbins|Installing-itemGubbins]].
 
 ## Running the bridge alongside it
 
@@ -115,7 +115,7 @@ as much as before.
 
 ## See also
 
-- [[Installing Gubbins|Installing-Gubbins]] — installing the app itself, hosted or self-hosted
+- [[Installing itemGubbins|Installing-itemGubbins]] — installing the app itself, hosted or self-hosted
 - [[How your data is stored|How-Your-Data-Is-Stored]] — what local-first means in practice
 - [[Storage triage|Storage-Triage]] — what happens as storage fills up
 - [[Bridge overview|Bridge-Overview]] — the optional companion service

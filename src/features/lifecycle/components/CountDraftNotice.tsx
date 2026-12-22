@@ -4,7 +4,7 @@
  *
  * A count sheet that silently repopulates itself would be its own kind of dishonesty: the
  * auditor has to know these are *their* numbers from a previous sitting rather than something
- * Gubbins filled in, and roughly how stale they are, before authorising a variance against
+ * itemGubbins filled in, and roughly how stale they are, before authorising a variance against
  * them. So the notice names what came back and when, and offers to throw it away and count the
  * location from scratch.
  *

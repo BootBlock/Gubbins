@@ -1,7 +1,7 @@
 /**
  * Minimal `NDEFReader` type shims + a guarded constructor accessor (issue #71).
  *
- * The DOM lib does not model the Web NFC API, so the reader/writer surface Gubbins uses is
+ * The DOM lib does not model the Web NFC API, so the reader/writer surface itemGubbins uses is
  * declared here — kept to just the members the read ({@link useNfcScan}) and write
  * ({@link useNfcWrite}) hooks touch. Everything is behind {@link getNdefReaderCtor}, which
  * returns the constructor only where the API actually exists, so no call site ever references
@@ -9,7 +9,7 @@
  */
 import type { NdefMessage } from './nfc';
 
-/** A record to write. Gubbins only writes `url` records (an item's deep-link). */
+/** A record to write. itemGubbins only writes `url` records (an item's deep-link). */
 export interface NdefWriteRecord {
   readonly recordType: 'url' | 'text';
   readonly data: string;
@@ -17,7 +17,7 @@ export interface NdefWriteRecord {
 
 /** Options for a write, mirroring the Web NFC `NDEFWriteOptions`. */
 export interface NdefWriteOptions {
-  /** Overwrite an existing message rather than rejecting; Gubbins overwrites. */
+  /** Overwrite an existing message rather than rejecting; itemGubbins overwrites. */
   readonly overwrite?: boolean;
   readonly signal?: AbortSignal;
 }

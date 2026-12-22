@@ -175,7 +175,7 @@ export function ModulesScreen() {
         className="flex flex-1 animate-rise flex-col gap-6 outline-none"
       >
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Tailor Gubbins to how you work. Switch off pages and capabilities you don’t use for a leaner app —
+          Tailor itemGubbins to how you work. Switch off pages and capabilities you don’t use for a leaner app —
           everything stays fully functional underneath and can be switched back on at any time.
         </p>
 

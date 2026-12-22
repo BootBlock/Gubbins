@@ -62,8 +62,8 @@ describe('conflict detection (#72)', () => {
       tables: {
         settings: [
           {
-            id: 'gubbins:preferences#mode',
-            store_key: 'gubbins:preferences',
+            id: 'itemgubbins:preferences#mode',
+            store_key: 'itemgubbins:preferences',
             field: 'mode',
             value: '"dark"',
             updated_at: 150,
@@ -75,8 +75,8 @@ describe('conflict detection (#72)', () => {
       tables: {
         settings: [
           {
-            id: 'gubbins:preferences#mode',
-            store_key: 'gubbins:preferences',
+            id: 'itemgubbins:preferences#mode',
+            store_key: 'itemgubbins:preferences',
             field: 'mode',
             value: '"light"',
             updated_at: 200,
@@ -97,8 +97,8 @@ describe('conflict detection (#72)', () => {
       tables: {
         settings: [
           {
-            id: 'gubbins:preferences#mode',
-            store_key: 'gubbins:preferences',
+            id: 'itemgubbins:preferences#mode',
+            store_key: 'itemgubbins:preferences',
             field: 'mode',
             value: '"dark"',
             updated_at: 150,
@@ -107,7 +107,7 @@ describe('conflict detection (#72)', () => {
       },
     });
     const remote = snapshot({
-      tombstones: [{ tableName: 'settings', id: 'gubbins:preferences#mode', deletedAt: 200 }],
+      tombstones: [{ tableName: 'settings', id: 'itemgubbins:preferences#mode', deletedAt: 200 }],
     });
     const plan = reconcile(local, remote, opts);
 

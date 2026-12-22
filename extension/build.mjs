@@ -37,7 +37,7 @@ async function bundle(entry, name, format) {
       lib: {
         entry: resolve(root, entry),
         formats: [format],
-        name: 'GubbinsExt',
+        name: 'ItemGubbinsExt',
         fileName: () => `${name}.js`,
       },
     },
@@ -49,4 +49,4 @@ await bundle('src/background.ts', 'background', 'es');
 await bundle('src/content-script.ts', 'content-script', 'iife');
 await bundle('src/active-tab-scrape.ts', 'active-tab-scrape', 'iife');
 copyFileSync(resolve(root, 'manifest.json'), resolve(outDir, 'manifest.json'));
-console.log('✓ Gubbins extension built to', outDir);
+console.log('✓ itemGubbins extension built to', outDir);

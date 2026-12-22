@@ -13,7 +13,7 @@
  * lives in exactly one place, so no call site hand-rolls particles, and a burst can fire from a
  * dialog that is itself about to close without being torn down mid-play.
  *
- * Design constraints (see the `gubbins-burst-*` keyframes in `styles/index.css`):
+ * Design constraints (see the `itemgubbins-burst-*` keyframes in `styles/index.css`):
  *  - **GPU-only** — sparks animate `transform` (3D-composited via `translate3d`) + `opacity` and
  *    nothing else, so every frame is the compositor's work: no layout, no paint, no main-thread
  *    involvement once the animation is running. The overlay is promoted to its own layer and
@@ -229,7 +229,7 @@ export function BurstProvider({ children, motionProvider, rng }: BurstProviderPr
                       backgroundColor: sparkColour(p),
                       animationDelay: `${p.delayMs}ms`,
                       willChange: 'transform, opacity',
-                      // Consumed by the `gubbins-burst-spark` keyframe as the ejection vector, the
+                      // Consumed by the `itemgubbins-burst-spark` keyframe as the ejection vector, the
                       // gravity fall applied on its own curve, and this spark's own flight time.
                       ['--burst-dx' as string]: `${p.dx}px`,
                       ['--burst-dy' as string]: `${p.dy}px`,

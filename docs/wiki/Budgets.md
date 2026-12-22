@@ -1,6 +1,6 @@
 # Budgets
 
-Give a [[project|Projects-and-BOM]] a **budget** and Gubbins tracks spending against it, so you
+Give a [[project|Projects-and-BOM]] a **budget** and itemGubbins tracks spending against it, so you
 know where you stand and get a clear signal when a build is heading over.
 
 **Where to find it:** on a **project** (Projects screen), when the module is enabled.
@@ -9,7 +9,7 @@ know where you stand and get a clear signal when a build is heading over.
 
 ## Setting a budget
 
-Set a target amount for a project. As you record expenses against it, Gubbins compares spend to
+Set a target amount for a project. As you record expenses against it, itemGubbins compares spend to
 budget and shows the status — comfortably under, close, or **over budget**.
 
 ## Recording expenses

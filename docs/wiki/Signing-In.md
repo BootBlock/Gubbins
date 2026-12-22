@@ -1,10 +1,10 @@
 # Signing in
 
-With the **Users** module switched on, Gubbins asks who you are before it opens, and then keeps you
+With the **Users** module switched on, itemGubbins asks who you are before it opens, and then keeps you
 to whatever your [[role|Roles-and-Permissions]] allows. This page covers what that looks like, and
 how to get back in if it goes wrong.
 
-**Where to find it:** it appears by itself when you open Gubbins, once the Users module is on. Sign
+**Where to find it:** it appears by itself when you open itemGubbins, once the Users module is on. Sign
 *out* from the main menu.
 
 ![The sign-in screen: a tile for each account that can sign in](images/sign-in.png)
@@ -12,7 +12,7 @@ how to get back in if it goes wrong.
 ## Turning sign-in on
 
 Sign-in comes with the **Users** module, switched on from [[Modules|Modular-UI]]. Because switching
-it on immediately puts a door in front of the app, Gubbins checks first that somebody can still get
+it on immediately puts a door in front of the app, itemGubbins checks first that somebody can still get
 through it:
 
 - If **no account can sign in**, it refuses and tells you to add one — rather than locking you out.
@@ -20,7 +20,7 @@ through it:
 - If **every** account has a password, it lists them and asks you to be sure you know one.
 
 The confirmation also spells out what you're turning on: you'll be asked to sign in each time
-Gubbins opens on this device, every change gets recorded against whoever made it, and you can switch
+itemGubbins opens on this device, every change gets recorded against whoever made it, and you can switch
 it back off at any time without losing anything.
 
 ## Signing in
@@ -73,7 +73,7 @@ This is worth being plain about, because it would be easy to assume more.
 > **⚠️ Heads-up**
 > Sign-in is a boundary between the people who share a device, not a defence against someone who has
 > the device. If you need the data itself protected, use your device's passcode or disk encryption —
-> Gubbins can't substitute for either. See [[Privacy & security|Privacy-and-Security]].
+> itemGubbins can't substitute for either. See [[Privacy & security|Privacy-and-Security]].
 
 ## Can't sign in?
 

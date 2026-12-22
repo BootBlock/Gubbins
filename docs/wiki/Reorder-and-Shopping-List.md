@@ -1,6 +1,6 @@
 # Reorder & shopping list
 
-Gubbins turns *"what's running low"* into *"what to buy"* automatically. Set reorder points and it
+itemGubbins turns *"what's running low"* into *"what to buy"* automatically. Set reorder points and it
 builds a **shopping list** of everything that needs restocking — the bridge between
 [[low stock|Low-Stock-and-Gauges]] and a [[purchase order|Purchase-Orders]].
 
@@ -11,7 +11,7 @@ builds a **shopping list** of everything that needs restocking — the bridge be
 ## Reorder points
 
 A **reorder point** is the stock level at which an item should be bought again. When an item
-drops to or below it, Gubbins flags it for reorder — and a target quantity tells it *how much* to
+drops to or below it, itemGubbins flags it for reorder — and a target quantity tells it *how much* to
 suggest buying back up to.
 
 ## The shopping list
@@ -35,7 +35,7 @@ that currency's own symbol, so a part quoted at €12.50 reads as €12.50 rathe
 
 - **The supplier's estimate** at the top of each group is shown in that supplier's currency.
 - **A supplier quoting in more than one currency** gets no combined estimate — there is nothing
-  Gubbins could add the prices up into, since it holds no exchange rates. The line prices are
+  itemGubbins could add the prices up into, since it holds no exchange rates. The line prices are
   still shown, each in its own currency.
 - **Create draft PO** raises the order **in the supplier's currency**, so the prices carried onto
   it mean what they say. Where a line's quote is in a different currency from the order's, that
@@ -50,7 +50,7 @@ supplier and the price's currency on every row — in whichever form suits: **CS
 spreadsheet or an order portal, **JSON** for another tool, a **Markdown** table for notes, a
 printable **HTML** page, or **plain text**. Your per-supplier quantity tweaks are included, so the
 file matches exactly what you'd order. See [[Export & import|Export-and-Import]] for the same
-formats elsewhere in Gubbins.
+formats elsewhere in itemGubbins.
 
 ## Related pages
 

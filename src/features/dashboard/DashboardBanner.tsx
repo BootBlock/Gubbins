@@ -15,7 +15,7 @@ import { usePreferencesStore } from '@/state/stores/usePreferencesStore';
 import { useT } from '@/features/i18n';
 
 /**
- * Master switch for the pre-1.0 work-in-progress banner. Set to `false` once Gubbins
+ * Master switch for the pre-1.0 work-in-progress banner. Set to `false` once itemGubbins
  * reaches its 1.0 release and backwards compatibility is guaranteed.
  */
 export const SHOW_WIP_BANNER = true;

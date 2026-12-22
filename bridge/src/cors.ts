@@ -22,13 +22,13 @@
 
 /**
  * The bridge's own hosted app origin — the GitHub-Pages deployment (`package.json` `homepage`).
- * The path (`/Gubbins/`) is not part of an origin, so only the scheme + host appear here. Included
+ * The path (`/itemGubbins/`) is not part of an origin, so only the scheme + host appear here. Included
  * in the default allow-list so the shipped app's "push to bridge" works out of the box.
  */
 export const HOSTED_APP_ORIGIN = 'https://bootblock.github.io';
 
 /**
- * The default allow-list when `GUBBINS_BRIDGE_ALLOWED_ORIGINS` is unset: just the hosted app
+ * The default allow-list when `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS` is unset: just the hosted app
  * origin. Loopback origins (a dev server, a locally-served build) are *always* allowed on top of
  * this — see {@link isLoopbackOrigin} — so they are not listed here.
  */
@@ -36,7 +36,7 @@ export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [HOSTED_APP_ORIGIN];
 
 /**
  * A resolved origin policy: either the wildcard (grant CORS to every origin, the old permissive
- * behaviour, opt-in via `GUBBINS_BRIDGE_ALLOWED_ORIGINS=*`) or an exact-match allow-list. Loopback
+ * behaviour, opt-in via `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS=*`) or an exact-match allow-list. Loopback
  * origins are allowed in both cases (they can only be the user's own machine).
  */
 export type AllowedOrigins =
@@ -65,7 +65,7 @@ export function isLoopbackOrigin(origin: string): boolean {
 }
 
 /**
- * Parse `GUBBINS_BRIDGE_ALLOWED_ORIGINS` into a resolved {@link AllowedOrigins}.
+ * Parse `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS` into a resolved {@link AllowedOrigins}.
  *
  * - **Unset / blank** → the {@link DEFAULT_ALLOWED_ORIGINS} allow-list (secure default).
  * - **`*`** (alone or among others) → the wildcard, restoring the old permissive behaviour for an
@@ -88,7 +88,7 @@ export function parseAllowedOrigins(raw: string | undefined): AllowedOrigins {
   if (entries.includes('*')) return WILDCARD_ORIGINS;
   if (entries.length === 0) {
     throw new Error(
-      'GUBBINS_BRIDGE_ALLOWED_ORIGINS must list at least one origin (e.g. https://app.example.com) or "*".',
+      'ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS must list at least one origin (e.g. https://app.example.com) or "*".',
     );
   }
 
@@ -97,7 +97,7 @@ export function parseAllowedOrigins(raw: string | undefined): AllowedOrigins {
     const normalised = normaliseOrigin(entry);
     if (normalised === null) {
       throw new Error(
-        `GUBBINS_BRIDGE_ALLOWED_ORIGINS contains an invalid origin: "${entry}" ` +
+        `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS contains an invalid origin: "${entry}" ` +
           '(expected an absolute http(s) origin such as https://app.example.com, or "*").',
       );
     }

@@ -11,7 +11,7 @@
  * every operation degrades to a no-op / null, so callers never need to guard.
  */
 
-const DB_NAME = 'gubbins-fs';
+const DB_NAME = 'itemgubbins-fs';
 const STORE = 'handles';
 const KEY = 'sync-directory';
 

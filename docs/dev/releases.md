@@ -1,6 +1,6 @@
 # Releases, rollback and recovery
 
-How a Gubbins deploy is recorded, how to roll one back, and what a user can do if a bad build
+How an itemGubbins deploy is recorded, how to roll one back, and what a user can do if a bad build
 reaches them. This exists because none of it used to be answerable: with zero git tags, "what
 is currently deployed?" required guessing at `git log`, and the only in-app escape from a
 broken service worker also destroyed the user's inventory (issue #276).
@@ -16,7 +16,7 @@ brackets that with a release marker:
    re-deploy of the *same* commit is idempotent and allowed.
 2. **After the deploy succeeds**, it pushes an annotated tag `v<version>` at the deployed
    commit.
-3. **Then it publishes that tag as a GitHub release**, titled `Gubbins <version>` with
+3. **Then it publishes that tag as a GitHub release**, titled `itemGubbins <version>` with
    auto-generated notes. This step is separate from the tagging above so that re-running the
    workflow back-fills a release for a tag that somehow has none.
 
@@ -58,7 +58,7 @@ Forgetting step 1 is not a silent mistake any more: the workflow refuses the run
 
 ### Rolling back
 
-There is no server-side kill switch — Gubbins is a static Pages site with no backend, so a bad
+There is no server-side kill switch — itemGubbins is a static Pages site with no backend, so a bad
 build cannot be withdrawn from users who already have it. Rollback means republishing an older
 one:
 
@@ -72,7 +72,7 @@ it with the recovery routes below.
 
 A rollback moves the Pages site only. GitHub still marks the *newest* release as latest, which is
 what HACS offers for the Home Assistant integration — so a rollback prompted by a broken
-`custom_components/gubbins/` needs the bad release marking as a pre-release (or deleting) by hand
+`custom_components/itemgubbins/` needs the bad release marking as a pre-release (or deleting) by hand
 as well.
 
 > **Data-corrupting deploys are not mitigated beyond "don't ship one."** A build that writes bad
@@ -87,8 +87,8 @@ Three, in increasing order of what they cost the user. The first two touch **no 
 | Route | Where | What it does |
 | --- | --- | --- |
 | **Reinstall app files** | Settings → Danger zone | `resetServiceWorkerOnly()` — unregisters the worker, empties Cache Storage, reloads. Data untouched. |
-| **`?recover=1`** | Any Gubbins URL | `public/recovery.js`, a classic script in `<head>`. Same effect, but works when the bundle is too broken for React to mount. Data untouched. |
-| **Hard reset & purge** | Safe Mode | `hardResetLocalData()` — the above **plus** deleting the OPFS database, images and all `gubbins:` keys. Last resort. |
+| **`?recover=1`** | Any itemGubbins URL | `public/recovery.js`, a classic script in `<head>`. Same effect, but works when the bundle is too broken for React to mount. Data untouched. |
+| **Hard reset & purge** | Safe Mode | `hardResetLocalData()` — the above **plus** deleting the OPFS database, images and all `itemgubbins:` keys. Last resort. |
 
 The shared mechanism is [`src/lib/app-shell-reset.ts`](../../src/lib/app-shell-reset.ts) —
 deliberately import-free, since it runs in situations where any module it pulled in could be the

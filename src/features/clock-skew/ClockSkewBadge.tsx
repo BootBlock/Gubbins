@@ -4,9 +4,9 @@
  *
  * The sibling of `features/lab/ClockOverrideBadge`, and it exists for the same reason: a wrong
  * clock changes what counts as expired, overdue, due for service and dead stock across every
- * screen, while the app otherwise looks entirely normal. Gubbins now *corrects* for the error
+ * screen, while the app otherwise looks entirely normal. itemGubbins now *corrects* for the error
  * rather than judging on it, but a silent correction is its own kind of confusion — a user
- * comparing Gubbins against the clock in their taskbar needs to know which one the app believes.
+ * comparing itemGubbins against the clock in their taskbar needs to know which one the app believes.
  * So a material skew always says so on screen, and says which way it runs.
  *
  * Rendered from the composition root rather than from `PageHeader`, for the same layering reason

@@ -97,7 +97,7 @@ describe('parseWebhookSecrets', () => {
 });
 
 describe('isAllowedWebhookHeader / sanitiseWebhookHeaders', () => {
-  it('refuses credential headers, computed headers and the reserved x-gubbins- family', () => {
+  it('refuses credential headers, computed headers and the reserved x-itemgubbins- family', () => {
     for (const name of [
       'authorization',
       'Authorization',
@@ -106,8 +106,8 @@ describe('isAllowedWebhookHeader / sanitiseWebhookHeaders', () => {
       'host',
       'content-length',
       'content-type',
-      'X-Gubbins-Signature',
-      'x-gubbins-anything',
+      'X-ItemGubbins-Signature',
+      'x-itemgubbins-anything',
       '   ',
     ]) {
       expect(isAllowedWebhookHeader(name)).toBe(false);

@@ -65,8 +65,8 @@ function makePublisher(overrides: Partial<MqttPublisherOptions> = {}) {
   const fake = fakeClientFactory();
   const publisher = createMqttPublisher({
     endpoint: { host: 'broker.test', port: 1883, tls: false },
-    clientId: 'gubbins-bridge',
-    prefix: 'gubbins',
+    clientId: 'itemgubbins-bridge',
+    prefix: 'itemgubbins',
     discovery: false,
     discoveryPrefix: 'homeassistant',
     version: '9.9.9',
@@ -92,7 +92,7 @@ describe('publishState', () => {
     const { publisher, fake } = makePublisher();
     await publisher.publishState(hydrated.driver, GENERATED_AT);
 
-    const summary = byTopic(fake.published, 'gubbins/summary/state')!;
+    const summary = byTopic(fake.published, 'itemgubbins/summary/state')!;
     expect(summary.retain).toBe(true);
     expect(JSON.parse(summary.payload)).toEqual({
       itemsTotal: 3,
@@ -102,7 +102,7 @@ describe('publishState', () => {
       generatedAt: GENERATED_AT,
     });
 
-    const store = byTopic(fake.published, 'gubbins/location/loc-store/state')!;
+    const store = byTopic(fake.published, 'itemgubbins/location/loc-store/state')!;
     expect(store.retain).toBe(true);
     expect(JSON.parse(store.payload)).toEqual({
       id: 'loc-store',
@@ -110,7 +110,7 @@ describe('publishState', () => {
       itemCount: 2,
       attributes: {},
     });
-    expect(byTopic(fake.published, 'gubbins/location/loc-bench/state')).toBeDefined();
+    expect(byTopic(fake.published, 'itemgubbins/location/loc-bench/state')).toBeDefined();
   });
 
   it('does NOT publish discovery configs when discovery is off', async () => {
@@ -122,9 +122,9 @@ describe('publishState', () => {
   it('publishes retained HA discovery configs when discovery is on', async () => {
     const { publisher, fake } = makePublisher({ discovery: true });
     await publisher.publishState(hydrated.driver, GENERATED_AT);
-    const config = byTopic(fake.published, 'homeassistant/sensor/gubbins/items_total/config')!;
+    const config = byTopic(fake.published, 'homeassistant/sensor/itemgubbins/items_total/config')!;
     expect(config.retain).toBe(true);
-    expect(JSON.parse(config.payload).state_topic).toBe('gubbins/summary/state');
+    expect(JSON.parse(config.payload).state_topic).toBe('itemgubbins/summary/state');
   });
 
   it('re-emits discovery only when the location layout changes (idempotent on repeat)', async () => {
@@ -151,23 +151,23 @@ describe('publishState', () => {
     }
 
     // A zero-length retained publish clears the ghost location's state topic and HA entity.
-    const benchState = byTopic(fake.published, 'gubbins/location/loc-bench/state')!;
+    const benchState = byTopic(fake.published, 'itemgubbins/location/loc-bench/state')!;
     expect(benchState.payload).toBe('');
     expect(benchState.retain).toBe(true);
-    const benchConfig = byTopic(fake.published, 'homeassistant/sensor/gubbins/location_loc-bench/config')!;
+    const benchConfig = byTopic(fake.published, 'homeassistant/sensor/itemgubbins/location_loc-bench/config')!;
     expect(benchConfig.payload).toBe('');
     expect(benchConfig.retain).toBe(true);
     // The surviving location is still published normally.
-    expect(byTopic(fake.published, 'gubbins/location/loc-store/state')!.payload).not.toBe('');
+    expect(byTopic(fake.published, 'itemgubbins/location/loc-store/state')!.payload).not.toBe('');
 
     // The discovery config is retracted BEFORE the state topic is blanked: the sensor reads its
     // attributes from that state topic, so the other order hands HA an empty payload to run
     // `json_attributes_template` over for an entity that is about to vanish.
     const configAt = fake.published.findIndex(
-      (p) => p.topic === 'homeassistant/sensor/gubbins/location_loc-bench/config',
+      (p) => p.topic === 'homeassistant/sensor/itemgubbins/location_loc-bench/config',
     );
     const stateAt = fake.published.findIndex(
-      (p) => p.topic === 'gubbins/location/loc-bench/state' && p.payload === '',
+      (p) => p.topic === 'itemgubbins/location/loc-bench/state' && p.payload === '',
     );
     expect(configAt).toBeGreaterThanOrEqual(0);
     expect(configAt).toBeLessThan(stateAt);
@@ -196,7 +196,7 @@ function fakeStore(initial?: RetainedLocationsRecord): RetainedLocationsStore & 
 
 const RECORD = (overrides: Partial<RetainedLocationsRecord> = {}): RetainedLocationsRecord => ({
   version: RETAINED_LOCATIONS_VERSION,
-  prefix: 'gubbins',
+  prefix: 'itemgubbins',
   discoveryPrefix: 'homeassistant',
   locationIds: ['loc-store', 'loc-bench'],
   discoveryPublished: true,
@@ -215,11 +215,11 @@ describe('retained topics remembered across restarts (issue #565)', () => {
       await trimmed.driver.close();
     }
 
-    expect(byTopic(fake.published, 'gubbins/location/loc-bench/state')!.payload).toBe('');
-    const config = byTopic(fake.published, 'homeassistant/sensor/gubbins/location_loc-bench/config')!;
+    expect(byTopic(fake.published, 'itemgubbins/location/loc-bench/state')!.payload).toBe('');
+    const config = byTopic(fake.published, 'homeassistant/sensor/itemgubbins/location_loc-bench/config')!;
     expect(config.payload).toBe('');
     expect(config.retain).toBe(true);
-    expect(byTopic(fake.published, 'gubbins/location/loc-store/state')!.payload).not.toBe('');
+    expect(byTopic(fake.published, 'itemgubbins/location/loc-store/state')!.payload).not.toBe('');
   });
 
   it('retracts a removed location HA entity discovery published before the flag was turned off', async () => {
@@ -237,7 +237,7 @@ describe('retained topics remembered across restarts (issue #565)', () => {
     // The config is out there whatever the flag now says, so the ghost still has to be cleared —
     // and nothing else is written under the discovery prefix.
     expect(fake.published.filter((p) => p.topic.startsWith('homeassistant/')).map((p) => p.topic)).toEqual([
-      'homeassistant/sensor/gubbins/location_loc-bench/config',
+      'homeassistant/sensor/itemgubbins/location_loc-bench/config',
     ]);
   });
 
@@ -248,7 +248,7 @@ describe('retained topics remembered across restarts (issue #565)', () => {
 
     expect(store.saved).toEqual({
       version: RETAINED_LOCATIONS_VERSION,
-      prefix: 'gubbins',
+      prefix: 'itemgubbins',
       discoveryPrefix: 'homeassistant',
       locationIds: ['loc-store', 'loc-bench'],
       discoveryPublished: true,
@@ -270,15 +270,15 @@ describe('retained topics remembered across restarts (issue #565)', () => {
     const blanked = fake.published.filter((p) => p.payload === '' && p.retain);
     expect(blanked.map((p) => p.topic)).toContain('old-prefix/location/loc-bench/state');
     expect(blanked.map((p) => p.topic)).toContain('old-prefix/status');
-    expect(blanked.map((p) => p.topic)).toContain('homeassistant/sensor/gubbins/location_loc-store/config');
+    expect(blanked.map((p) => p.topic)).toContain('homeassistant/sensor/itemgubbins/location_loc-store/config');
     // Nothing is published under the CURRENT prefix by the sweep itself.
-    expect(fake.published.some((p) => p.topic.startsWith('gubbins/'))).toBe(false);
+    expect(fake.published.some((p) => p.topic.startsWith('itemgubbins/'))).toBe(false);
     // The blanks went out on the wire, so the record may drop them: a second start does not repeat
     // a sweep that has already reached the broker. `discoveryPublished` stays true because the
     // device-level configs, shared with any co-located bridge, were deliberately left standing.
     expect(store.saved).toEqual({
       version: RETAINED_LOCATIONS_VERSION,
-      prefix: 'gubbins',
+      prefix: 'itemgubbins',
       discoveryPrefix: 'homeassistant',
       locationIds: [],
       discoveryPublished: true,
@@ -309,7 +309,7 @@ describe('retained topics remembered across restarts (issue #565)', () => {
     expect(offline.published.filter((p) => p.topic === 'old-prefix/status' && p.payload === '')).toHaveLength(
       1,
     );
-    expect(store.saved?.prefix).toBe('gubbins');
+    expect(store.saved?.prefix).toBe('itemgubbins');
     expect(store.saved?.locationIds).toEqual([]);
   });
 
@@ -338,7 +338,7 @@ describe('retained topics remembered across restarts (issue #565)', () => {
       await trimmed.driver.close();
     }
     // Nothing was published before, so there is nothing to retract — only the live set goes out.
-    expect(byTopic(fake.published, 'gubbins/location/loc-bench/state')).toBeUndefined();
+    expect(byTopic(fake.published, 'itemgubbins/location/loc-bench/state')).toBeUndefined();
   });
 });
 
@@ -367,7 +367,7 @@ describe('event delivery (EventSink)', () => {
       data: { itemId: 'i1' },
     } as unknown as BridgeEvent;
     publisher.deliver([event]);
-    const published = byTopic(fake.published, 'gubbins/event/item.low_stock')!;
+    const published = byTopic(fake.published, 'itemgubbins/event/item.low_stock')!;
     expect(published.retain).toBe(false);
     expect(JSON.parse(published.payload)).toMatchObject({ id: 'e1', type: 'item.low_stock' });
   });
@@ -377,7 +377,7 @@ describe('event delivery (EventSink)', () => {
     publisher.deliver([
       { id: 'e1', type: 'item.low_stock', occurredAt: GENERATED_AT, data: {} } as unknown as BridgeEvent,
     ]);
-    expect(byTopic(fake.published, 'gubbins/locate')).toBeUndefined();
+    expect(byTopic(fake.published, 'itemgubbins/locate')).toBeUndefined();
   });
 
   it('also publishes a resolved lookup to the dedicated locate topic, NOT retained', () => {
@@ -385,11 +385,11 @@ describe('event delivery (EventSink)', () => {
     publisher.deliver([lookupEvent()]);
 
     // Still on the generic event topic…
-    expect(byTopic(fake.published, 'gubbins/event/lookup.resolved')).toBeDefined();
+    expect(byTopic(fake.published, 'itemgubbins/event/lookup.resolved')).toBeDefined();
 
     // …and on the dedicated one, flattened and — the whole point — transient, so a late
     // subscriber can never re-light a bin over yesterday's lookup.
-    const locate = byTopic(fake.published, 'gubbins/locate')!;
+    const locate = byTopic(fake.published, 'itemgubbins/locate')!;
     expect(locate.retain).toBe(false);
     expect(JSON.parse(locate.payload)).toEqual({
       id: 'lookup:abc0123456789def:1751000000000',
@@ -409,7 +409,7 @@ describe('event delivery (EventSink)', () => {
 
   it('stays silent on the locate topic while lookup events are disabled', () => {
     // The locate topic inherits A2's flag rather than adding one of its own: with
-    // `GUBBINS_BRIDGE_LOOKUP_EVENTS` unset, `serve.ts` wires **no observer at all**, so a resolved
+    // `ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS` unset, `serve.ts` wires **no observer at all**, so a resolved
     // lookup never reaches a sink — and nothing can be published. Both postures are modelled here
     // exactly as `serve.ts` builds them, so the flag is the only difference between them.
     const answer = {
@@ -433,8 +433,8 @@ describe('event delivery (EventSink)', () => {
       return fake.published;
     };
 
-    expect(byTopic(wire(false), 'gubbins/locate')).toBeUndefined();
-    expect(byTopic(wire(true), 'gubbins/locate')).toBeDefined();
+    expect(byTopic(wire(false), 'itemgubbins/locate')).toBeUndefined();
+    expect(byTopic(wire(true), 'itemgubbins/locate')).toBeDefined();
   });
 });
 
@@ -471,7 +471,7 @@ describe('publishSnapshotHealth (issue #394)', () => {
         lastSuccessAt: GENERATED_AT,
       }),
     );
-    const health = byTopic(fake.published, 'gubbins/snapshot/state')!;
+    const health = byTopic(fake.published, 'itemgubbins/snapshot/state')!;
     expect(health.retain).toBe(true);
     expect(JSON.parse(health.payload)).toMatchObject({ stale: true, reloadFailures: 4 });
   });
@@ -485,7 +485,7 @@ describe('publishSnapshotHealth (issue #394)', () => {
     fake.published.length = 0; // clear
     fake.triggerConnect();
     // A broker that dropped retained topics re-learns the current staleness verdict, not just state.
-    const health = byTopic(fake.published, 'gubbins/snapshot/state')!;
+    const health = byTopic(fake.published, 'itemgubbins/snapshot/state')!;
     expect(health.retain).toBe(true);
     expect(JSON.parse(health.payload).stale).toBe(true);
   });
@@ -493,7 +493,7 @@ describe('publishSnapshotHealth (issue #394)', () => {
   it('does not publish a snapshot health topic before any verdict is known', () => {
     const { fake } = makePublisher();
     fake.triggerConnect();
-    expect(byTopic(fake.published, 'gubbins/snapshot/state')).toBeUndefined();
+    expect(byTopic(fake.published, 'itemgubbins/snapshot/state')).toBeUndefined();
   });
 });
 
@@ -503,17 +503,17 @@ describe('availability lifecycle', () => {
     await publisher.publishState(hydrated.driver, GENERATED_AT);
     fake.published.length = 0; // clear
     fake.triggerConnect();
-    const status = byTopic(fake.published, 'gubbins/status')!;
+    const status = byTopic(fake.published, 'itemgubbins/status')!;
     expect(status.payload).toBe('online');
     expect(status.retain).toBe(true);
     // The last-known summary is re-announced so a freshly-(re)connected broker re-learns it.
-    expect(byTopic(fake.published, 'gubbins/summary/state')).toBeDefined();
+    expect(byTopic(fake.published, 'itemgubbins/summary/state')).toBeDefined();
   });
 
   it('publishes retained offline and stops the client on stop()', () => {
     const { publisher, fake } = makePublisher();
     publisher.stop();
-    const status = byTopic(fake.published, 'gubbins/status')!;
+    const status = byTopic(fake.published, 'itemgubbins/status')!;
     expect(status.payload).toBe('offline');
     expect(status.retain).toBe(true);
     expect(fake.wasStopped()).toBe(true);
@@ -529,7 +529,7 @@ describe('availability lifecycle', () => {
  *
  * Asserted end-to-end rather than by comparing the two prefixes: every topic named by every
  * discovery payload has to be one this publisher actually published. A deliberately non-default
- * prefix is used, so a hard-coded `gubbins/` on either side fails here instead of passing by
+ * prefix is used, so a hard-coded `itemgubbins/` on either side fails here instead of passing by
  * coincidence.
  */
 describe('discovery topics ↔ published topics parity (issue #254)', () => {
@@ -537,7 +537,7 @@ describe('discovery topics ↔ published topics parity (issue #254)', () => {
   const TOPIC_KEYS = ['state_topic', 'availability_topic', 'json_attributes_topic'] as const;
 
   it('never names a state topic the publisher does not write', async () => {
-    const { publisher, fake } = makePublisher({ discovery: true, prefix: 'warehouse/gubbins' });
+    const { publisher, fake } = makePublisher({ discovery: true, prefix: 'warehouse/itemgubbins' });
     // The availability topic is announced on connect; the staleness topic only from the health
     // hook. Both have to have been published for the parity check to mean anything.
     fake.triggerConnect();
@@ -557,7 +557,7 @@ describe('discovery topics ↔ published topics parity (issue #254)', () => {
       for (const key of TOPIC_KEYS) {
         const topic = payload[key];
         if (typeof topic !== 'string') continue;
-        expect(topic.startsWith('warehouse/gubbins/'), `${key} ignored the configured prefix`).toBe(true);
+        expect(topic.startsWith('warehouse/itemgubbins/'), `${key} ignored the configured prefix`).toBe(true);
         expect(publishedTopics.has(topic), `${key} names an unpublished topic: ${topic}`).toBe(true);
         checked += 1;
       }
@@ -569,7 +569,7 @@ describe('discovery topics ↔ published topics parity (issue #254)', () => {
   it('publishes each discovery config under the configured HA discovery prefix', async () => {
     const { publisher, fake } = makePublisher({
       discovery: true,
-      prefix: 'warehouse/gubbins',
+      prefix: 'warehouse/itemgubbins',
       discoveryPrefix: 'ha-test',
     });
     await publisher.publishState(hydrated.driver, GENERATED_AT);

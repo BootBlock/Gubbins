@@ -160,36 +160,36 @@ export interface ApiV1Context {
   /** Present only when writes are opted in; its absence makes every POST a `404`. */
   readonly write?: WriteCapability;
   /**
-   * Present only when snapshot-ingest is opted in (`GUBBINS_BRIDGE_ALLOW_PUSH=on`). The ingest
+   * Present only when snapshot-ingest is opted in (`ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on`). The ingest
    * POST itself is handled in `server.ts` (it streams the body); this is threaded through only so
    * the discovery index can report `pushable`.
    */
   readonly push?: PushCapability;
   /**
-   * Whether the opt-in event stream is enabled (`GUBBINS_BRIDGE_EVENTS=on`, or implied by
+   * Whether the opt-in event stream is enabled (`ITEMGUBBINS_BRIDGE_EVENTS=on`, or implied by
    * webhooks). The `GET /api/v1/events` connection itself is handled in `server.ts` (it holds
    * the socket open); this flag is threaded through only so the discovery index can advertise it.
    */
   readonly streamable?: boolean;
   /**
-   * Present only when the Home Assistant read capability is opted in (`GUBBINS_BRIDGE_HA=on`);
+   * Present only when the Home Assistant read capability is opted in (`ITEMGUBBINS_BRIDGE_HA=on`);
    * its absence makes every `/api/v1/scale/*` path a `404`.
    */
   readonly scale?: ScaleCapability;
   /**
-   * The opt-in resolved-lookup observer (`GUBBINS_BRIDGE_LOOKUP_EVENTS=on`), threaded through to
+   * The opt-in resolved-lookup observer (`ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on`), threaded through to
    * `GET /api/v1/where`. Absent (the default) means a lookup emits no event.
    */
   readonly lookup?: LookupObserver;
   /**
-   * The bridge-side webhook delivery log (`GUBBINS_BRIDGE_WEBHOOKS=on`), read by
+   * The bridge-side webhook delivery log (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`), read by
    * `GET /api/v1/webhooks/deliveries`. Absent makes that path a `404`, matching how every other
    * opt-in capability disappears rather than returning an empty result — "the feature isn't on"
    * and "nothing has been delivered yet" are different answers and must not look alike.
    */
   readonly webhookDeliveries?: WebhookDeliveryLog;
   /**
-   * The opt-in webhook test-fire capability (`GUBBINS_BRIDGE_WEBHOOKS=on`), backing
+   * The opt-in webhook test-fire capability (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`), backing
    * `POST /api/v1/webhooks/test`. Absent makes that path a `404` — the same capability-absent
    * posture as the delivery log above.
    */
@@ -549,7 +549,7 @@ async function handleWebhookTest(res: ServerResponse, ctx: ApiV1Context): Promis
  *   GET /api/v1/scale/entities          → { entities: ScaleEntityDto[] } — the picker's source
  *   GET /api/v1/scale/state?entity_id=… → the current reading, reconciled to grams
  *
- * When the capability is absent (`GUBBINS_BRIDGE_HA` unset/off) every path here is a `404`, the
+ * When the capability is absent (`ITEMGUBBINS_BRIDGE_HA` unset/off) every path here is a `404`, the
  * same "the feature simply isn't there" posture the write and push opt-ins take.
  *
  * A reading that can't be interpreted is a **`409`, not a `200` with a null weight**: the caller
@@ -857,7 +857,7 @@ function readOptionalStrings<K extends string>(
 
 function apiIndex(writable: boolean, pushable: boolean, streamable: boolean, scalable: boolean): unknown {
   return {
-    name: 'Gubbins Bridge API',
+    name: 'itemGubbins Bridge API',
     /**
      * The **API contract** version — what these endpoints promise. Deliberately distinct from
      * `bridge` below, which says which *build* is answering: the contract can stay at 1.0.0
@@ -865,7 +865,7 @@ function apiIndex(writable: boolean, pushable: boolean, streamable: boolean, sca
      */
     version: '1.0.0',
     /**
-     * Which build of Gubbins this bridge is (issue #282). A client that knows its own version
+     * Which build of itemGubbins this bridge is (issue #282). A client that knows its own version
      * can compare these to spot a checkout left behind by a `git pull` that never happened —
      * the bridge has no auto-update, so drift is otherwise completely invisible.
      */
@@ -1208,8 +1208,8 @@ function feedChannel(state: BridgeServerState, url: URL): FeedChannel {
   const self = new URL(url.href);
   self.searchParams.delete('token');
   return {
-    title: 'Gubbins activity',
-    description: 'Recent inventory activity from Gubbins.',
+    title: 'itemGubbins activity',
+    description: 'Recent inventory activity from itemGubbins.',
     homeUrl: `${url.protocol}//${url.host}`,
     selfUrl: self.href,
     updated: snapshotInstant(state.snapshotGeneratedAt) ?? Date.now(),

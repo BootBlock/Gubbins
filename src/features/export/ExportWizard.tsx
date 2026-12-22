@@ -32,7 +32,7 @@ import { useErrorMessage } from '@/features/errors';
  * The Granular Export Wizard (spec §3, §4.5 Markdown vault).
  *
  * Every format here is an **outbound extract** for use in other tools — none of them restores
- * back into Gubbins; that is Backup & restore's job (issue #153), which the JSON hint says
+ * back into itemGubbins; that is Backup & restore's job (issue #153), which the JSON hint says
  * plainly so the versioned JSON is not mistaken for a backup.
  *
  * Remembers the last-used format/scope via {@link useExportStore} (§3 "must remember the
@@ -59,7 +59,7 @@ const FORMATS: {
   {
     value: 'JSON',
     label: 'JSON data export',
-    hint: 'Items, locations, contacts & loans for use in other tools — Gubbins cannot import this file back. For a restorable backup, use Sync → Backup & restore.',
+    hint: 'Items, locations, contacts & loans for use in other tools — itemGubbins cannot import this file back. For a restorable backup, use Sync → Backup & restore.',
     icon: ExportIcon,
   },
   {

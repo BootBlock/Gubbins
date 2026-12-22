@@ -40,15 +40,15 @@ describe('normaliseOcrModel', () => {
 
 describe('ocrAssetPaths', () => {
   it('builds origin-relative asset URLs under the app base path', () => {
-    expect(ocrAssetPaths('/Gubbins/', 'fast')).toEqual({
-      workerPath: '/Gubbins/ocr/worker.min.js',
-      corePath: '/Gubbins/ocr/',
-      langPath: '/Gubbins/ocr/tessdata-fast',
+    expect(ocrAssetPaths('/itemGubbins/', 'fast')).toEqual({
+      workerPath: '/itemGubbins/ocr/worker.min.js',
+      corePath: '/itemGubbins/ocr/',
+      langPath: '/itemGubbins/ocr/tessdata-fast',
     });
   });
 
   it('tolerates a base path without a trailing slash and threads the model tier', () => {
-    expect(ocrAssetPaths('/Gubbins', 'best').langPath).toBe('/Gubbins/ocr/tessdata-best');
+    expect(ocrAssetPaths('/itemGubbins', 'best').langPath).toBe('/itemGubbins/ocr/tessdata-best');
     expect(ocrAssetPaths('/', 'fast').workerPath).toBe('/ocr/worker.min.js');
   });
 });

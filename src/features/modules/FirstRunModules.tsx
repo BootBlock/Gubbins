@@ -162,7 +162,7 @@ const STEP_CHROME = [
       'Pick a starting point that fits how you work. You can fine-tune everything later, or leave it all switched on.',
   },
   {
-    title: 'How lively should Gubbins feel?',
+    title: 'How lively should itemGubbins feel?',
     description:
       'Choose how much the interface animates. You can change this any time in Settings → Appearance.',
   },

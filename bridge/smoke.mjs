@@ -43,7 +43,7 @@ const ADMIN_USER_ID = '00000000-0000-4000-8000-000000000011';
 /** A generous per-phase ceiling — a cold Node + hydrate is well under this; a hang trips it. */
 const PHASE_TIMEOUT_MS = 30_000;
 /** Loopback port for the HTTP boot check (overridable to dodge a local collision). */
-const SMOKE_PORT = Number(process.env.GUBBINS_SMOKE_PORT ?? 8799);
+const SMOKE_PORT = Number(process.env.ITEMGUBBINS_SMOKE_PORT ?? 8799);
 /** The HTTP server requires a non-empty bearer value; this loopback-only, ephemeral placeholder
  * satisfies that — it is not a credential (nothing sensitive is ever behind it). */
 /**
@@ -83,7 +83,7 @@ async function smokeMcp() {
   log('booting mcp.mjs (stdio JSON-RPC)…');
   const child = spawn(process.execPath, [MCP_ENTRY], {
     cwd: BRIDGE_DIR,
-    env: { ...process.env, GUBBINS_SNAPSHOT_PATH: FIXTURE },
+    env: { ...process.env, ITEMGUBBINS_SNAPSHOT_PATH: FIXTURE },
     stdio: ['pipe', 'pipe', 'inherit'],
   });
 
@@ -119,7 +119,7 @@ async function smokeMcp() {
       jsonrpc: '2.0',
       id: 3,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: { q: 'esp32' } },
+      params: { name: 'itemgubbins_search', arguments: { q: 'esp32' } },
     },
     // A revision the server does not implement: it must name one it does, not echo this back
     // (issue #568). Sent last so the two handshakes cannot be confused for one another.
@@ -140,7 +140,7 @@ async function smokeMcp() {
   }
 
   const init = responses.get(1)?.result;
-  if (init?.serverInfo?.name !== 'gubbins-bridge-mcp') {
+  if (init?.serverInfo?.name !== 'itemgubbins-bridge-mcp') {
     fail(`initialize returned unexpected serverInfo: ${JSON.stringify(init?.serverInfo)}`);
   }
   if (init?.protocolVersion !== '2024-11-05') {
@@ -160,10 +160,10 @@ async function smokeMcp() {
   const search = responses.get(3)?.result;
   const matches = search?.structuredContent?.matches;
   if (search?.isError !== false || !Array.isArray(matches) || matches.length === 0) {
-    fail(`gubbins_search over the fixture returned no matches (${JSON.stringify(search)?.slice(0, 200)})`);
+    fail(`itemgubbins_search over the fixture returned no matches (${JSON.stringify(search)?.slice(0, 200)})`);
   }
   log(
-    `mcp.mjs OK — ${tools.length} tools; gubbins_search matched "${matches[0].name}"; ` +
+    `mcp.mjs OK — ${tools.length} tools; itemgubbins_search matched "${matches[0].name}"; ` +
       `an unsupported revision was answered with ${unsupported.protocolVersion}.`,
   );
 }
@@ -179,9 +179,9 @@ async function smokeServe() {
     cwd: BRIDGE_DIR,
     env: {
       ...process.env,
-      GUBBINS_SNAPSHOT_PATH: snapshotPath,
-      GUBBINS_BRIDGE_HOST: '127.0.0.1',
-      GUBBINS_BRIDGE_PORT: String(SMOKE_PORT),
+      ITEMGUBBINS_SNAPSHOT_PATH: snapshotPath,
+      ITEMGUBBINS_BRIDGE_HOST: '127.0.0.1',
+      ITEMGUBBINS_BRIDGE_PORT: String(SMOKE_PORT),
     },
     stdio: ['ignore', 'inherit', 'inherit'],
   });
@@ -259,7 +259,7 @@ async function writeSnapshotWithToken() {
       updated_at: now,
     },
   ];
-  const target = path.join(tmpdir(), `gubbins-smoke-${process.pid}.json`);
+  const target = path.join(tmpdir(), `itemgubbins-smoke-${process.pid}.json`);
   await writeFile(target, JSON.stringify(snapshot), 'utf8');
   return target;
 }

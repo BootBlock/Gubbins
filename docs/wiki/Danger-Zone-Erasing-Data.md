@@ -1,19 +1,19 @@
 # Danger zone: erasing data
 
 The **danger zone** lets you selectively wipe parts of your data — a single kind of record, a
-whole section, or every trace of Gubbins on this device — without resorting to an
+whole section, or every trace of itemGubbins on this device — without resorting to an
 all-or-nothing reset. It also holds the one action here that deletes *nothing*: **reinstall app
-files**, for when Gubbins itself is misbehaving rather than your data.
+files**, for when itemGubbins itself is misbehaving rather than your data.
 
 **Where to find it:** **Settings → Danger zone**
 
 ## Reinstall app files
 
-Gubbins keeps a copy of itself on your device so it works offline. Very occasionally that copy
-is the problem — an update that only half applied, or a version with a bug in it — and Gubbins
+itemGubbins keeps a copy of itself on your device so it works offline. Very occasionally that copy
+is the problem — an update that only half applied, or a version with a bug in it — and itemGubbins
 keeps loading the same broken copy every time you open it.
 
-**Reinstall app files** throws that copy away and downloads Gubbins fresh, then reloads.
+**Reinstall app files** throws that copy away and downloads itemGubbins fresh, then reloads.
 **Your data is not touched**: your items, photos, settings, saved searches and sync links all
 stay exactly as they are. It only replaces the app's own program files.
 
@@ -22,7 +22,7 @@ update. If it doesn't help, the problem is your data rather than the app, and th
 below are the next step.
 
 > **💡 Tip**
-> This needs an internet connection — Gubbins has to download itself again. Offline, wait until
+> This needs an internet connection — itemGubbins has to download itself again. Offline, wait until
 > you're back online before using it.
 
 ## Erasing data
@@ -59,7 +59,7 @@ of records — **Users and roles → Manage**, **Stock levels → Change**, **Bo
 **Wishlist → Delete** besides.
 
 Entries your role doesn't allow are not listed, and if it allows none of them the **Erase data…**
-button isn't shown. With the Users module off — how Gubbins ships — everything is available, as it
+button isn't shown. With the Users module off — how itemGubbins ships — everything is available, as it
 always has been.
 
 ## What you can erase
@@ -164,7 +164,7 @@ If you use [[cloud sync|Cloud-Sync]], the confirmation step offers a choice:
 
 ## Erase everything
 
-The separate **Erase everything** tab is a factory reset: it removes every trace of Gubbins from
+The separate **Erase everything** tab is a factory reset: it removes every trace of itemGubbins from
 this device — database, photos, settings, sign-in and sync links — and reloads the app as if
 newly installed. You'll be asked to confirm.
 

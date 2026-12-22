@@ -7,14 +7,14 @@ it.
 **Where to find it:** the **Roles** section at the bottom of the **Users** screen (part of the
 [[Users module|Modular-UI]]).
 
-![The role editor: a grid of permissions with a row per area of Gubbins and a column per action](images/users-role-editor.png)
+![The role editor: a grid of permissions with a row per area of itemGubbins and a column per action](images/users-role-editor.png)
 
-## The roles Gubbins ships with
+## The roles itemGubbins ships with
 
 Eight roles come ready to use. You can retune what any of them allows, but they can't be deleted —
 people are assigned to them.
 
-The first four describe **how much** of Gubbins someone gets:
+The first four describe **how much** of itemGubbins someone gets:
 
 | Role | What it allows |
 | --- | --- |
@@ -35,7 +35,7 @@ sharply in what they can change, so pick by the post rather than by seniority:
 
 > **ℹ️ Note**
 > None of the four job roles holds **Users and roles**, **Modules**, **Settings**, **Backups**,
-> **Sync** or **Bridge**. Doing work in Gubbins and administering the device it runs on are
+> **Sync** or **Bridge**. Doing work in itemGubbins and administering the device it runs on are
 > separate jobs. If someone needs both, give them Manager or a role of your own.
 
 Each shipped role carries an icon — a shield for Administrator, an eye for Viewer, a spanner for
@@ -44,17 +44,17 @@ Technician — so the list reads at a glance rather than by name alone.
 Add your own with **Add role** whenever none of these quite fits. Role names are matched **ignoring
 case, in any language**, so `Workshop Lead` and `WORKSHOP LEAD` are one role rather than two that
 look alike. A role you create can have an **icon** of its own: pick one from the icon chooser, or
-leave it blank and Gubbins uses the default role glyph. You can change or clear the icon on a
+leave it blank and itemGubbins uses the default role glyph. You can change or clear the icon on a
 shipped role in the same way.
 
 > **ℹ️ Note**
 > These are shown in your [[interface language|Language-and-Region]]. Rename one — or rewrite
-> its description — and your own wording is what Gubbins shows from then on, whatever language you
+> its description — and your own wording is what itemGubbins shows from then on, whatever language you
 > switch to.
 
 ## How permissions are described
 
-Permissions are a grid: a **row for each area** of Gubbins and **three columns** — View, Change and
+Permissions are a grid: a **row for each area** of itemGubbins and **three columns** — View, Change and
 Delete.
 
 - **Areas** are the things you work with — items, stock levels, locations, categories, tags,
@@ -90,7 +90,7 @@ is covered by an area's own View or Change:
 - **Export → Run** covers the export wizard, the vault archive, and the CSV and spreadsheet
   buttons throughout the app. Withholding it hides nothing on screen — someone with **Items →
   View** still reads every item — but it stops them taking the lot away in one file.
-- **Modules → Change** decides who may switch parts of Gubbins on and off. It is the permission
+- **Modules → Change** decides who may switch parts of itemGubbins on and off. It is the permission
   that protects every other one, because switching the Users module off takes the sign-in gate
   down with it. The built-in **Manager** role is deliberately given View without Change here.
 
@@ -128,7 +128,7 @@ removes the buttons that start them.
 > **ℹ️ Note**
 > Four areas — **Stock levels**, **Locations**, **Categories** and **Wishlist** — currently show a
 > **View** box the app itself never checks. Their records are read wherever an item shows them,
-> and Gubbins does not hide an item's own page field by field. **Locations → View** and
+> and itemGubbins does not hide an item's own page field by field. **Locations → View** and
 > **Categories → View** do take effect for the [[bridge|Bridge-Overview]], which serves those two
 > as endpoints of their own; **Stock levels → View** and **Wishlist → View** take effect nowhere
 > yet. Their **Change** boxes, and the **Delete** boxes they have, work as described.
@@ -139,7 +139,7 @@ the entries a role can't view.
 Withholding **View** is not the same as hiding individual records:
 
 - A screen someone *can* open shows **everything on it**. There is no per-item or per-location
-  visibility — Gubbins has no concept of "this item is hidden from Sam".
+  visibility — itemGubbins has no concept of "this item is hidden from Sam".
 - Some information travels between areas by design. An item's own page names the project it's
   committed to and the supplier it came from, whether or not that person can open the Projects or
   Suppliers screen.
@@ -194,7 +194,7 @@ that would only be refused.
 > **⚠️ Heads-up**
 > The **rescue screen** is deliberately outside all of this. Its whole purpose is to hand your data
 > back when the app is broken, so its backup, restore and reset actions stay available to whoever
-> holds the device, whatever their role — and it appears not only when Gubbins can't start, but
+> holds the device, whatever their role — and it appears not only when itemGubbins can't start, but
 > also whenever a screen fails badly enough to fall back to it. Treat it as an escape hatch that
 > anyone using the device can reach. See [[Privacy & security|Privacy-and-Security]].
 
@@ -206,7 +206,7 @@ Two shortcuts save a lot of ticking:
   to that area in a future update.
 - **Allow everything** grants the lot, across the whole app, again including anything a future
   version adds. This is how the built-in **Administrator** role is defined, so "Administrator" keeps
-  meaning *everything* as Gubbins grows.
+  meaning *everything* as itemGubbins grows.
 
 > **⚠️ Heads-up**
 > Ticking or unticking *any* individual box in a whole-area row **turns that shortcut off**. The row
@@ -247,7 +247,7 @@ checks the permission on **every request**, against the data rather than a scree
 is refused the item endpoints, the search and the OData service alike.
 
 > **⚠️ Heads-up**
-> Permissions decide what Gubbins *lets someone do in the app*. They are not a lock on the data
+> Permissions decide what itemGubbins *lets someone do in the app*. They are not a lock on the data
 > itself — anyone with access to this device's files can still read everything. Roles keep honest
 > people out of each other's way on a shared device; they are not a security barrier against
 > whoever holds it. See [[Privacy & security|Privacy-and-Security]].
@@ -262,10 +262,10 @@ is refused the item endpoints, the search and the OData service alike.
 > [[sign-in screen|Signing-In]] switches the module off from outside the gate, where no role
 > applies.
 
-## If a role mentions permissions Gubbins doesn't recognise
+## If a role mentions permissions itemGubbins doesn't recognise
 
 If your devices are on different versions, a role edited on a newer one may hold permissions this
-version hasn't heard of. Gubbins says so, keeps them exactly as they are, and never quietly strips
+version hasn't heard of. itemGubbins says so, keeps them exactly as they are, and never quietly strips
 them — so editing a role on an older device can't undo what a newer one granted.
 
 ## Related pages

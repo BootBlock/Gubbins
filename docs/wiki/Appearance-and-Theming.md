@@ -1,6 +1,6 @@
 # Appearance & theming
 
-Gubbins can look the way you want it to. Theming is built from two independent choices — a
+itemGubbins can look the way you want it to. Theming is built from two independent choices — a
 **mode** (light or dark) and an **accent colour** — plus a set of switches for contrast,
 motion and decorative flair.
 
@@ -50,7 +50,7 @@ calmer centred layout.
 
 ## Motion & decorative flair
 
-Gubbins has some gentle visual polish that you can dial up or down:
+itemGubbins has some gentle visual polish that you can dial up or down:
 
 - **Animation** — how animated the interface is, from calm to lively.
 - **Counting figures and growing bars** — headline totals (the **Inventory value** on
@@ -90,7 +90,7 @@ Gubbins has some gentle visual polish that you can dial up or down:
 > **ℹ️ Note**
 > All decoration respects your system's **reduced-motion** setting — if you've asked your
 > device to minimise animation (for example, Windows' **Settings → Accessibility → Visual
-> effects → Animation effects**, turned off), Gubbins honours that automatically, whatever
+> effects → Animation effects**, turned off), itemGubbins honours that automatically, whatever
 > these are set to here. **Background effect** in particular turns off entirely rather than
 > freezing on a still frame — if you've picked Rain or Snow but see nothing, this is why.
 
@@ -99,7 +99,7 @@ Gubbins has some gentle visual polish that you can dial up or down:
 > reduce-motion setting) quiets every decorative effect at once.
 
 > **ℹ️ Note**
-> On a phone or tablet, Gubbins simplifies a little of the purely decorative rendering so that
+> On a phone or tablet, itemGubbins simplifies a little of the purely decorative rendering so that
 > scrolling stays smooth. Cards keep their translucency, but drop the frosted blur behind it; the
 > sweeping highlight that lights a card under the mouse pointer isn't drawn on a screen that has
 > no pointer to hover with; and a background effect is drawn at a slightly lower resolution — as

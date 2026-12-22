@@ -10,7 +10,7 @@
  * no database. This module does exactly that and nothing more: it validates the
  * length and check digit and returns the normalised digit string. The camera side
  * feeds raw decoded strings into {@link parseGtin}; {@link parseScannedCode} uses it
- * as the final fallback once a code proves not to be a Gubbins deep-link.
+ * as the final fallback once a code proves not to be an itemGubbins deep-link.
  *
  * The barcode is stored on the item **verbatim as printed** (no zero-padding to a
  * canonical width): that is the value a human reads off the packaging, the value the
@@ -27,7 +27,7 @@
 import { compressUpcA, expandUpcE } from './upce';
 
 /**
- * The GTIN symbologies Gubbins recognises, by digit count (EAN-8, UPC-A, EAN-13, GTIN-14). Eight
+ * The GTIN symbologies itemGubbins recognises, by digit count (EAN-8, UPC-A, EAN-13, GTIN-14). Eight
  * digits also covers a printed UPC-E, which is a compressed UPC-A rather than a width of its own
  * — see {@link parseGtin}.
  */
@@ -175,7 +175,7 @@ export function canonicaliseBarcode(raw: string): string {
  * Every stored form of one barcode, for a lookup that has to match them all: the value itself,
  * plus its other UPC-E/UPC-A form when it has one (issue #508).
  *
- * A barcode recorded before Gubbins expanded UPC-E codes still holds the eight digits printed on
+ * A barcode recorded before itemGubbins expanded UPC-E codes still holds the eight digits printed on
  * the pack, while one recorded since holds the twelve. Lookup is an exact match, so a caller that
  * asked for only the form it happened to hold would miss the other — the scanner would stop
  * finding an older item, and the Barcode field's duplicate advisory would stop warning about a

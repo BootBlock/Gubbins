@@ -66,7 +66,7 @@ export function looksLikeBridgeIndex(payload: unknown): boolean {
   const { name, openapi, endpoints } = payload as Record<string, unknown>;
   // Any one of the index's own distinctive fields is enough — a real bridge always has all
   // three, and requiring all of them would make this brittle against a future index reshuffle.
-  return name === 'Gubbins Bridge API' || typeof openapi === 'string' || Array.isArray(endpoints);
+  return name === 'itemGubbins Bridge API' || typeof openapi === 'string' || Array.isArray(endpoints);
 }
 
 /**

@@ -95,7 +95,7 @@ describe('normaliseWebhookEventTypes', () => {
 
 describe('normaliseWebhookHeaders', () => {
   it('trims header names and passes values through', () => {
-    expect(normaliseWebhookHeaders({ '  X-Source ': 'gubbins' })).toEqual({ 'X-Source': 'gubbins' });
+    expect(normaliseWebhookHeaders({ '  X-Source ': 'itemgubbins' })).toEqual({ 'X-Source': 'itemgubbins' });
   });
 
   it('treats an absent or empty map as no headers', () => {

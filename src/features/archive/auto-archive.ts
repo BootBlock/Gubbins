@@ -35,12 +35,12 @@ export const ARCHIVE_NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
  * Archive-zip layout (the single source of truth shared by {@link buildFullArchive} and
  * the restore path, so the two can never drift apart).
  */
-export const ARCHIVE_DB_ENTRY = 'database/gubbins.sqlite3';
+export const ARCHIVE_DB_ENTRY = 'database/itemgubbins.sqlite3';
 export const ARCHIVE_IMAGES_PREFIX = 'images/';
 export const ARCHIVE_MANIFEST_ENTRY = 'manifest.json';
 
 /** Marks the JSON as this archive format rather than some other file that happens to be named so. */
-export const ARCHIVE_MANIFEST_KIND = 'gubbins-full-archive';
+export const ARCHIVE_MANIFEST_KIND = 'itemgubbins-full-archive';
 
 /**
  * Bumped only if the manifest's *meaning* changes. A reader does not gate on it: `baselineRevision`
@@ -52,7 +52,7 @@ export const ARCHIVE_MANIFEST_VERSION = 1;
 /**
  * What an archive says about itself (issue #501).
  *
- * Until this existed, a full archive was the one Gubbins-written container carrying no description
+ * Until this existed, a full archive was the one itemGubbins-written container carrying no description
  * at all: a `.sqlite` and some images, with a README for the human and nothing for the app. That
  * mattered most on the restore path — the archive is the *automatic weekly* safety net for mobile
  * users without cloud sync (§2.7), so the archive being restored is often several releases old, and
@@ -135,14 +135,14 @@ export async function buildFullArchive(): Promise<Uint8Array> {
   const files: Record<string, string> = {
     [ARCHIVE_MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2),
     'README.md': [
-      '# Gubbins full archive',
+      '# itemGubbins full archive',
       '',
       'A complete offline backup created on a device without File System Access / Cloud Sync.',
       '',
       '- To restore everything (database **and** full-resolution images) on a fresh device, use Safe Mode → "Restore full archive (.zip)" and select this whole .zip.',
-      '- `database/gubbins.sqlite3` — or open it directly in DB Browser for SQLite / restore via Safe Mode → "Restore raw .sqlite binary" (database only).',
+      '- `database/itemgubbins.sqlite3` — or open it directly in DB Browser for SQLite / restore via Safe Mode → "Restore raw .sqlite binary" (database only).',
       '- `images/` — the full-resolution image files referenced by the database.',
-      '- `manifest.json` — which version of Gubbins wrote this archive, when, and how many images it holds.',
+      '- `manifest.json` — which version of itemGubbins wrote this archive, when, and how many images it holds.',
     ].join('\n'),
   };
 
@@ -155,7 +155,7 @@ export async function buildFullArchive(): Promise<Uint8Array> {
  */
 export async function runFullArchive(): Promise<string> {
   const zip = await buildFullArchive();
-  const name = `gubbins-archive-${fileTimestamp()}.zip`;
+  const name = `itemgubbins-archive-${fileTimestamp()}.zip`;
   downloadBlob(name, new Blob([zip as BlobPart], { type: 'application/zip' }));
   return name;
 }

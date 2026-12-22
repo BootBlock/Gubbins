@@ -1,14 +1,14 @@
-"""The Gubbins conversation intent.
+"""The itemGubbins conversation intent.
 
-Registers a single :class:`GubbinsWhereIsIntent` handler for the ``GubbinsWhereIs``
+Registers a single :class:`ItemGubbinsWhereIsIntent` handler for the ``ItemGubbinsWhereIs``
 intent type. The sentences that trigger it ("where are my {item}", "find my {item}",
-"how many {item} do I have"…) live in ``custom_sentences/en/gubbins.yaml``, which the
+"how many {item} do I have"…) live in ``custom_sentences/en/itemgubbins.yaml``, which the
 user copies into their Home Assistant config directory — Home Assistant's built-in
 conversation agent matches the spoken text and fires this intent with the ``item`` slot.
 
 The handler asks the bridge for its ready-made spoken sentence and reads it back verbatim,
 so the voice wording is single-sourced in the bridge. In addition, a successful lookup fires
-the ``gubbins_item_located`` event on the Home Assistant bus, carrying the matched items and
+the ``itemgubbins_item_located`` event on the Home Assistant bus, carrying the matched items and
 their location ids, so an automation can react to a lookup with a plain event trigger — see
 ``homeassistant/README.md``. Speech always takes priority: an event-bus failure is logged and
 swallowed, never surfaced to the speaker.
@@ -34,7 +34,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, intent
 
-from .api import GubbinsClient
+from .api import ItemGubbinsClient
 from .bridge_id import entry_display_name
 from .const import ATTR_CONFIG_ENTRY_ID, DOMAIN, EVENT_ITEM_LOCATED, INTENT_WHERE_IS
 from .events import build_located_event, normalise_matches
@@ -49,10 +49,10 @@ _REGISTERED_KEY = f"{DOMAIN}_intent_registered"
 # What a bridge is reported as saying when it answered with something unreadable. `where_answer`
 # already speaks for a bridge that is down or that rejects the token; this covers only what it
 # cannot — a reply that arrives and then fails to parse.
-_UNREADABLE = "Sorry, one of your Gubbins bridges didn't answer properly."
+_UNREADABLE = "Sorry, one of your itemGubbins bridges didn't answer properly."
 
 
-async def _ask(client: GubbinsClient, item: str) -> tuple[str, Any]:
+async def _ask(client: ItemGubbinsClient, item: str) -> tuple[str, Any]:
     """Ask one bridge, turning an unexpected failure into a sentence rather than an exception.
 
     Without this, one bridge answering with a malformed body would take the *other* bridge's
@@ -62,11 +62,11 @@ async def _ask(client: GubbinsClient, item: str) -> tuple[str, Any]:
     try:
         return await client.where_answer(item)
     except Exception:  # noqa: BLE001 - one bridge's failure must not lose another's answer
-        _LOGGER.exception("A Gubbins bridge could not answer the lookup")
+        _LOGGER.exception("An itemGubbins bridge could not answer the lookup")
         return _UNREADABLE, None
 
 
-def _clients(hass: HomeAssistant) -> list[tuple[str, GubbinsClient]]:
+def _clients(hass: HomeAssistant) -> list[tuple[str, ItemGubbinsClient]]:
     """Snapshot every loaded bridge as ``(entry_id, client)`` pairs.
 
     A list rather than a live view of ``hass.data``: the lookups below await, and an entry
@@ -75,7 +75,7 @@ def _clients(hass: HomeAssistant) -> list[tuple[str, GubbinsClient]]:
     return list(hass.data.get(DOMAIN, {}).items())
 
 
-class GubbinsWhereIsIntent(intent.IntentHandler):
+class ItemGubbinsWhereIsIntent(intent.IntentHandler):
     """Answer "where is / how many <item>" by speaking the bridge's sentence."""
 
     intent_type = INTENT_WHERE_IS
@@ -91,7 +91,7 @@ class GubbinsWhereIsIntent(intent.IntentHandler):
         bridges = _clients(hass)
         if not bridges:
             response.async_set_speech(
-                "Sorry, the Gubbins inventory bridge isn't set up yet."
+                "Sorry, the itemGubbins inventory bridge isn't set up yet."
             )
             return response
 
@@ -154,7 +154,7 @@ def _speech(hass: HomeAssistant, results: list[tuple[str, str, Any]]) -> str:
 def _async_fire_located_event(
     hass: HomeAssistant, entry_id: str, item: str, payload: object
 ) -> None:
-    """Fire ``gubbins_item_located`` for a lookup that resolved to at least one item.
+    """Fire ``itemgubbins_item_located`` for a lookup that resolved to at least one item.
 
     Nothing is fired when the lookup failed or matched nothing — an automation triggered on
     this event only makes sense when there is a location to point at. Any failure here is
@@ -181,7 +181,7 @@ def async_register_intent(hass: HomeAssistant) -> None:
     """Register the conversation intent handler exactly once."""
     if hass.data.get(_REGISTERED_KEY):
         return
-    intent.async_register(hass, GubbinsWhereIsIntent())
+    intent.async_register(hass, ItemGubbinsWhereIsIntent())
     hass.data[_REGISTERED_KEY] = True
 
 

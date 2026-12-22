@@ -10,7 +10,7 @@ import { GOOGLE_AUTH_ENDPOINT, GOOGLE_DRIVE_SCOPE } from './google-config';
 
 const config = {
   clientId: 'client-123.apps.googleusercontent.com',
-  redirectUri: 'https://example.test/Gubbins/',
+  redirectUri: 'https://example.test/itemGubbins/',
   scope: GOOGLE_DRIVE_SCOPE,
 };
 

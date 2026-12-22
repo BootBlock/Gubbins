@@ -51,7 +51,7 @@ never mistaken for the whole section. The section's own subtotal is always its f
 With the money columns switched on, each line shows a **unit cost** and a **value** (unit cost ×
 what's on hand), and every section carries a subtotal beneath a grand total at the end.
 
-A line is priced by the same valuation as the rest of Gubbins: an item's manual
+A line is priced by the same valuation as the rest of itemGubbins: an item's manual
 **[[current value|Current-Value-and-Revaluation]]**, else its unit cost, else its preferred
 supplier's price, else its purchase price less [[depreciation|Warranty-and-Depreciation]] — or, for
 a [[consumable gauge|Low-Stock-and-Gauges]], what it holds × its *cost per unit of measure*. So a
@@ -63,12 +63,12 @@ nothing to the totals.
 
 ## Printing
 
-Beside the **Print / Save as PDF** button, Gubbins shows how big the job is: how many items the
+Beside the **Print / Save as PDF** button, itemGubbins shows how big the job is: how many items the
 catalogue covers, and roughly how many printed pages that comes to. It is an estimate — your paper
 size, your printer's margins and how much of each column's text wraps all move it — but it tells a
 two-page parts list from a two-hundred-page one before you commit to anything.
 
-Ask for a long print and Gubbins checks with you first, so a whole-inventory catalogue is never a
+Ask for a long print and itemGubbins checks with you first, so a whole-inventory catalogue is never a
 surprise waiting at the printer.
 
 **Use the Print / Save as PDF button** to print the catalogue. Because the document is read a page
@@ -76,7 +76,7 @@ at a time, the button first loads *every* remaining page — you'll see its prog
 the complete catalogue. That is what makes the printed document trustworthy: what comes out is
 always the whole catalogue, never the page you happened to be on.
 
-If you print straight from your browser instead (Ctrl+P, or the browser's own menu), Gubbins prints
+If you print straight from your browser instead (Ctrl+P, or the browser's own menu), itemGubbins prints
 a **summary** — one line per section with its item count and subtotal, plus the totals — headed
 *"Summary — section subtotals only"*. It's a useful short document in its own right, and it can
 never be mistaken for the full catalogue.

@@ -8,7 +8,7 @@ and collects everything you scan, so you can act on the whole batch at once.
 
 ## Scanning a batch
 
-In continuous mode, Gubbins keeps decoding without stopping after each hit — scan one code after
+In continuous mode, itemGubbins keeps decoding without stopping after each hit — scan one code after
 another and each recognised item is added to a running list. You see what you've captured as you
 go.
 
@@ -36,7 +36,7 @@ message appears, the code wasn't read at all: move a little closer, steady your 
 again.
 
 > **ℹ️ Note**
-> Leaving a label sitting in the viewfinder won't add it over and over. Gubbins settles on a code
+> Leaving a label sitting in the viewfinder won't add it over and over. itemGubbins settles on a code
 > for a couple of seconds after reading it, so one sweep past a label counts once — and it isn't
 > re-checked against your inventory in the meantime, which keeps a long batch easy on the battery.
 

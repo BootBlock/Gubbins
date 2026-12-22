@@ -38,9 +38,9 @@ describe('isValidGtin', () => {
     expect(isValidGtin('  4006381333931  ')).toBe(true);
   });
 
-  it('rejects a UUID and other non-numeric strings (never collides with a Gubbins code)', () => {
+  it('rejects a UUID and other non-numeric strings (never collides with an itemGubbins code)', () => {
     expect(isValidGtin('550e8400-e29b-41d4-a716-446655440000')).toBe(false);
-    expect(isValidGtin('gubbins:item:550e8400-e29b-41d4-a716-446655440000')).toBe(false);
+    expect(isValidGtin('itemgubbins:item:550e8400-e29b-41d4-a716-446655440000')).toBe(false);
   });
 });
 

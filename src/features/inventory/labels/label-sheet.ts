@@ -545,7 +545,7 @@ function a4SheetDocument(cellsHtml: string, layout: SheetLayout): string {
   return (
     '<!doctype html>' +
     '<html lang="en-GB"><head><meta charset="utf-8">' +
-    '<title>Gubbins — labels</title>' +
+    '<title>itemGubbins — labels</title>' +
     '<style>' +
     `@page{size:A4;margin:${mm(l.marginTopMm)} ${mm(l.marginSideMm)}}` +
     '*{box-sizing:border-box}' +
@@ -590,7 +590,7 @@ function dieCutDocument(cellsHtml: string, template: LabelTemplate): string {
   return (
     '<!doctype html>' +
     '<html lang="en-GB"><head><meta charset="utf-8">' +
-    '<title>Gubbins — labels</title>' +
+    '<title>itemGubbins — labels</title>' +
     '<style>' +
     `@page{size:${w}mm ${h}mm;margin:0}` +
     '*{box-sizing:border-box}' +

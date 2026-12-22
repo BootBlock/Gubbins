@@ -322,7 +322,7 @@ describe('catalogue CSV round-trip — readable location & category (issue #596)
   });
 
   it('names the second install the place it has never heard of', () => {
-    // The issue's "carry it to another Gubbins install" case: the path is reported as unknown
+    // The issue's "carry it to another itemGubbins install" case: the path is reported as unknown
     // with the value the file gave, so the reviewer can see what to create.
     const csv = buildCatalogCsv([makeItem()], [], new Map(), new Map(), NAMES);
 

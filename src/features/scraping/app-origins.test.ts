@@ -1,5 +1,5 @@
 /**
- * Guards the §9.1 injection surface (issue #493): the extension may only run on the Gubbins
+ * Guards the §9.1 injection surface (issue #493): the extension may only run on the itemGubbins
  * PWA, and the manifest that decides where it runs must stay pinned to the one source of truth.
  *
  * The bug this replaces was not a missing check — it was a check that could not fail. The
@@ -13,9 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { repoPath } from '../../test/repo-path';
 import { DEFAULT_BASE_PATH } from '../../base-path';
 import {
-  GUBBINS_APP_ORIGINS,
-  GUBBINS_APP_URL_PATTERNS,
-  isGubbinsAppUrl,
+  ITEMGUBBINS_APP_ORIGINS,
+  ITEMGUBBINS_APP_URL_PATTERNS,
+  isItemGubbinsAppUrl,
   matchesAppOrigin,
   type AppOrigin,
 } from './app-origins';
@@ -33,7 +33,7 @@ describe('extension content_scripts.matches (§9.1 injection surface)', () => {
   const matches = manifest.content_scripts?.[0]?.matches ?? [];
 
   it('matches the single source of truth exactly', () => {
-    expect(matches).toEqual([...GUBBINS_APP_URL_PATTERNS]);
+    expect(matches).toEqual([...ITEMGUBBINS_APP_URL_PATTERNS]);
   });
 
   it('never injects by host wildcard, and pins each pattern to its origin’s own base path', () => {
@@ -47,7 +47,7 @@ describe('extension content_scripts.matches (§9.1 injection surface)', () => {
     matches.forEach((pattern, i) => {
       expect(pattern).not.toContain('*.');
       expect(pattern).not.toContain('<all_urls>');
-      const origin = GUBBINS_APP_ORIGINS[i];
+      const origin = ITEMGUBBINS_APP_ORIGINS[i];
       expect(origin, `no origin entry for pattern ${pattern}`).toBeDefined();
       expect(pattern).toBe(`${origin!.scheme}://${origin!.host}${origin!.path}*`);
     });
@@ -59,7 +59,7 @@ describe('extension content_scripts.matches (§9.1 injection surface)', () => {
     // itself perfectly well and re-open issue #493. Pinning the whole list makes any widening a
     // deliberate, visible edit. A self-hoster adding their own deployment updates this list too —
     // `extension/README.md` says so, and their entry then reads as the choice it is.
-    expect(GUBBINS_APP_ORIGINS).toEqual([
+    expect(ITEMGUBBINS_APP_ORIGINS).toEqual([
       { scheme: 'https', host: 'bootblock.github.io', path: DEFAULT_BASE_PATH },
       { scheme: 'http', host: 'localhost', path: DEFAULT_BASE_PATH },
       { scheme: 'http', host: '127.0.0.1', path: DEFAULT_BASE_PATH },
@@ -69,7 +69,7 @@ describe('extension content_scripts.matches (§9.1 injection surface)', () => {
   it('injects only the content script, and only on the documented origins', () => {
     expect(manifest.content_scripts).toHaveLength(1);
     expect(manifest.content_scripts?.[0]?.js).toEqual(['content-script.js']);
-    expect(matches).toContain('https://bootblock.github.io/Gubbins/*');
+    expect(matches).toContain('https://bootblock.github.io/itemGubbins/*');
   });
 });
 
@@ -81,7 +81,7 @@ describe('the checks that back the manifest up (§9.1 defence-in-depth)', () => 
 
   it('has the content script refuse to install itself anywhere but the app', () => {
     expect(extensionSource('content-script.ts')).toContain(
-      'if (isGubbinsAppUrl(window.location.href)) install();',
+      'if (isItemGubbinsAppUrl(window.location.href)) install();',
     );
   });
 
@@ -107,80 +107,80 @@ describe('the checks that back the manifest up (§9.1 defence-in-depth)', () => 
   });
 });
 
-describe('isGubbinsAppUrl', () => {
+describe('isItemGubbinsAppUrl', () => {
   it('accepts the hosted deployment and a dev server on any port', () => {
-    expect(isGubbinsAppUrl('https://bootblock.github.io/Gubbins/')).toBe(true);
-    expect(isGubbinsAppUrl('https://bootblock.github.io/Gubbins/items/1?q=x#f')).toBe(true);
-    expect(isGubbinsAppUrl('http://localhost:5173/Gubbins/')).toBe(true);
-    expect(isGubbinsAppUrl('http://127.0.0.1:4173/Gubbins/settings')).toBe(true);
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io/itemGubbins/')).toBe(true);
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io/itemGubbins/items/1?q=x#f')).toBe(true);
+    expect(isItemGubbinsAppUrl('http://localhost:5173/itemGubbins/')).toBe(true);
+    expect(isItemGubbinsAppUrl('http://127.0.0.1:4173/itemGubbins/settings')).toBe(true);
   });
 
   it('rejects another GitHub Pages site — the whole point of issue #493', () => {
-    expect(isGubbinsAppUrl('https://attacker.github.io/anything')).toBe(false);
-    expect(isGubbinsAppUrl('https://attacker.github.io/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('https://github.io/Gubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://attacker.github.io/anything')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://attacker.github.io/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://github.io/itemGubbins/')).toBe(false);
   });
 
   it('rejects another path on an allowed host', () => {
     // A GitHub Pages account serves every one of its projects from one origin, so the path is
-    // the only thing separating Gubbins from a sibling project there.
-    expect(isGubbinsAppUrl('https://bootblock.github.io/')).toBe(false);
-    expect(isGubbinsAppUrl('https://bootblock.github.io/other-project/')).toBe(false);
-    expect(isGubbinsAppUrl('http://localhost:3000/')).toBe(false);
-    expect(isGubbinsAppUrl('http://localhost:3000/some-app/')).toBe(false);
+    // the only thing separating itemGubbins from a sibling project there.
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io/other-project/')).toBe(false);
+    expect(isItemGubbinsAppUrl('http://localhost:3000/')).toBe(false);
+    expect(isItemGubbinsAppUrl('http://localhost:3000/some-app/')).toBe(false);
   });
 
   it('is not fooled by a look-alike host, a userinfo disguise, or a path prefix', () => {
-    expect(isGubbinsAppUrl('https://bootblock.github.io.evil.test/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('https://evil.bootblock.github.io/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('https://bootblock.github.io@evil.test/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('https://user:pw@bootblock.github.io/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('https://bootblock.github.io/Gubbins-evil/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io.evil.test/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://evil.bootblock.github.io/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io@evil.test/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://user:pw@bootblock.github.io/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://bootblock.github.io/itemGubbins-evil/')).toBe(false);
   });
 
   it('requires the scheme each origin is actually served over', () => {
-    expect(isGubbinsAppUrl('http://bootblock.github.io/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('https://localhost:5173/Gubbins/')).toBe(false);
-    expect(isGubbinsAppUrl('file:///Gubbins/index.html')).toBe(false);
-    expect(isGubbinsAppUrl('javascript:alert(1)')).toBe(false);
+    expect(isItemGubbinsAppUrl('http://bootblock.github.io/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://localhost:5173/itemGubbins/')).toBe(false);
+    expect(isItemGubbinsAppUrl('file:///itemGubbins/index.html')).toBe(false);
+    expect(isItemGubbinsAppUrl('javascript:alert(1)')).toBe(false);
   });
 
   it('rejects a missing or unparseable URL rather than throwing', () => {
-    expect(isGubbinsAppUrl(undefined)).toBe(false);
-    expect(isGubbinsAppUrl(null)).toBe(false);
-    expect(isGubbinsAppUrl('')).toBe(false);
-    expect(isGubbinsAppUrl('not a url')).toBe(false);
+    expect(isItemGubbinsAppUrl(undefined)).toBe(false);
+    expect(isItemGubbinsAppUrl(null)).toBe(false);
+    expect(isItemGubbinsAppUrl('')).toBe(false);
+    expect(isItemGubbinsAppUrl('not a url')).toBe(false);
   });
 
   it('accepts every origin the match patterns name, and each pattern names its own path', () => {
-    for (const { scheme, host, path } of GUBBINS_APP_ORIGINS) {
-      expect(isGubbinsAppUrl(`${scheme}://${host}${path}`)).toBe(true);
-      expect(GUBBINS_APP_URL_PATTERNS).toContain(`${scheme}://${host}${path}*`);
+    for (const { scheme, host, path } of ITEMGUBBINS_APP_ORIGINS) {
+      expect(isItemGubbinsAppUrl(`${scheme}://${host}${path}`)).toBe(true);
+      expect(ITEMGUBBINS_APP_URL_PATTERNS).toContain(`${scheme}://${host}${path}*`);
     }
   });
 
   it('normalises a hand-written entry, so a missing slash cannot reopen the prefix hole', () => {
     // Both cases are what a self-hoster following `extension/README.md` plausibly writes. An
-    // un-normalised `/gubbins` would admit `/gubbins-evil/`, and an upper-case host would inject
+    // un-normalised `/itemgubbins` would admit `/itemgubbins-evil/`, and an upper-case host would inject
     // and then fail the predicate — an extension that is loaded and silently inert.
-    const loose: AppOrigin = { scheme: 'https', host: 'Gubbins.Example.Test', path: '/gubbins' };
+    const loose: AppOrigin = { scheme: 'https', host: 'itemGubbins.Example.Test', path: '/itemgubbins' };
     const origins = [loose];
-    expect(matchesAppOrigin('https://gubbins.example.test/gubbins/items/1', origins)).toBe(true);
-    expect(matchesAppOrigin('https://gubbins.example.test/gubbins-evil/', origins)).toBe(false);
+    expect(matchesAppOrigin('https://itemgubbins.example.test/itemgubbins/items/1', origins)).toBe(true);
+    expect(matchesAppOrigin('https://itemgubbins.example.test/itemgubbins-evil/', origins)).toBe(false);
   });
 
   it('carries the base path per origin, so a self-hoster can add one served at the root', () => {
     // The self-hosting recipe in `extension/README.md` turns on this: a Docker deployment serves
-    // the app at the domain root, so an entry that could only ever mean `/Gubbins/` would leave
+    // the app at the domain root, so an entry that could only ever mean `/itemGubbins/` would leave
     // that user with no working edit to make.
-    const selfHosted: AppOrigin = { scheme: 'https', host: 'gubbins.example.test', path: '/' };
-    const origins = [...GUBBINS_APP_ORIGINS, selfHosted];
-    expect(matchesAppOrigin('https://gubbins.example.test/items/1', origins)).toBe(true);
+    const selfHosted: AppOrigin = { scheme: 'https', host: 'itemgubbins.example.test', path: '/' };
+    const origins = [...ITEMGUBBINS_APP_ORIGINS, selfHosted];
+    expect(matchesAppOrigin('https://itemgubbins.example.test/items/1', origins)).toBe(true);
     // Their entry admits their deployment and nothing else — not a neighbouring host, and not a
     // sibling project on one of the shipped origins.
     expect(matchesAppOrigin('https://other.example.test/items/1', origins)).toBe(false);
     expect(matchesAppOrigin('https://bootblock.github.io/other-project/', origins)).toBe(false);
     // And it is absent from the shipped list, so the shipped build still refuses it.
-    expect(isGubbinsAppUrl('https://gubbins.example.test/items/1')).toBe(false);
+    expect(isItemGubbinsAppUrl('https://itemgubbins.example.test/items/1')).toBe(false);
   });
 });

@@ -167,7 +167,7 @@ describe('RoutePermissionGuard', () => {
   });
 
   /**
-   * `/deep-link` is the `web+gubbins:` protocol-handler landing. It has no nav row and no palette
+   * `/deep-link` is the `web+itemgubbins:` protocol-handler landing. It has no nav row and no palette
    * entry, so nothing hides it — and it opens an item's full detail dialog, which is the record
    * `/inventory` shows. A URL arriving from outside the app is exactly the door a hidden nav row
    * does not close.

@@ -63,7 +63,7 @@ computed over **every** row, not just the ones on screen.
 ## How reports load
 
 The Reports screen is long, and several panels on it are a fresh pass over your whole catalogue.
-Rather than compute all of them the moment the screen opens, Gubbins works out the ones further
+Rather than compute all of them the moment the screen opens, itemGubbins works out the ones further
 down **as you scroll to them**. The headline cards, the valuation breakdown, consumption and dead
 stock are ready immediately; stock movement, the advanced analytics, data hygiene, spend and sales
 fill in just before they reach the screen. On a large inventory that is the difference between a
@@ -95,7 +95,7 @@ counts every one of those movements.
 
 It is reported **one line per unit of measure**, never as a single figure. Filament weighed in
 grams, resin measured in millilitres and screws counted one by one are different kinds of thing,
-and Gubbins holds no way to convert between them, so adding them together would produce a number
+and itemGubbins holds no way to convert between them, so adding them together would produce a number
 that means nothing. Each unit gets its own total and its own daily rate; items that simply count
 things (no unit of measure set) are gathered into one **units** line.
 
@@ -105,7 +105,7 @@ CSV export carries a `unit` column so every figure stays labelled in a spreadshe
 
 > **ℹ️ Note**
 > This is the same principle as the [[valuation reports|Valuation-and-Spend]] declining to convert
-> a foreign-currency price: Gubbins would rather show you two honest figures than one invented one.
+> a foreign-currency price: itemGubbins would rather show you two honest figures than one invented one.
 
 ## Exporting
 

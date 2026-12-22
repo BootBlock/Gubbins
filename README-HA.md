@@ -1,6 +1,6 @@
-# **🎙️ Home Assistant & Gubbins Voice Inventory Setup Guide**
+# **🎙️ Home Assistant & itemGubbins Voice Inventory Setup Guide**
 
-This guide details the complete process of linking a local **Gubbins** inventory server to Home Assistant's conversation engine. By following these steps, you will build a robust, grammatically aware voice bridge that allows you to ask Google Home where an item is located, bypassing several known Home Assistant core bugs (such as IP string truncation and synchronous template crashes).
+This guide details the complete process of linking a local **itemGubbins** inventory server to Home Assistant's conversation engine. By following these steps, you will build a robust, grammatically aware voice bridge that allows you to ask Google Home where an item is located, bypassing several known Home Assistant core bugs (such as IP string truncation and synchronous template crashes).
 
 ## **📑 Table of Contents**
 
@@ -21,8 +21,8 @@ This guide details the complete process of linking a local **Gubbins** inventory
 Before you begin, ensure you have the following ready:
 
 * **Home Assistant:** Running via Home Assistant OS or Core.  
-* **Gubbins Server:** Running locally or on the same network subnet.  
-* **API Bearer Token:** A static Authorisation token generated from your Gubbins instance.  
+* **itemGubbins Server:** Running locally or on the same network subnet.  
+* **API Bearer Token:** A static Authorisation token generated from your itemGubbins instance.  
 * **Google Home Routine:** The Google Home app installed on your smartphone to create the voice bridge.
 
 💡 **A Note on Editing Files in Home Assistant**  
@@ -33,14 +33,14 @@ Throughout this guide, you will be asked to edit configuration files. You can do
 
 ## **Step 1: Configure the Shell Command**
 
-Home Assistant's native rest\_command integration can sometimes suffer from string truncation bugs when handling custom port numbers alongside dynamic variables. To guarantee reliable behaviour, we will use a native Linux curl shell command hitting the modern Gubbins v1 API.
+Home Assistant's native rest\_command integration can sometimes suffer from string truncation bugs when handling custom port numbers alongside dynamic variables. To guarantee reliable behaviour, we will use a native Linux curl shell command hitting the modern itemGubbins v1 API.
 
 1. Open your configuration.yaml file using your preferred editor.  
 2. Paste the following block at the bottom of the file.
 
-⚠️ **Important:** Replace the YOUR\_TOKEN\_HERE string with your actual Gubbins authorisation token. If your Gubbins server is *not* running on the exact same machine as Home Assistant, change 127.0.0.1 to the server's correct IP address.  
+⚠️ **Important:** Replace the YOUR\_TOKEN\_HERE string with your actual itemGubbins authorisation token. If your itemGubbins server is *not* running on the exact same machine as Home Assistant, change 127.0.0.1 to the server's correct IP address.  
 shell\_command:  
-  query\_gubbins\_local: \>  
+  query\_itemgubbins\_local: \>  
     curl \-s \-X GET "http://127.0.0.1:8787/api/v1/search?q={{ query | urlencode }}" \-H "Authorization: Bearer YOUR\_TOKEN\_HERE"
 
 3. **Save the file.**
@@ -66,15 +66,15 @@ We must isolate the JSON parsing within a dedicated Home Assistant script. This 
 
 1. Open your scripts.yaml file and paste the following definition at the bottom:
 
-query\_gubbins\_inventory:  
-  alias: "Query Gubbins Inventory"  
+query\_itemgubbins\_inventory:  
+  alias: "Query itemGubbins Inventory"  
   mode: single  
   fields:  
     item\_to\_find:  
       description: "The dynamic entity the user is searching for"  
       example: "nailer"  
   sequence:  
-    \- service: shell\_command.query\_gubbins\_local  
+    \- service: shell\_command.query\_itemgubbins\_local  
       data:  
         query: "{{ item\_to\_find }}"  
       response\_variable: cmd\_output  
@@ -148,8 +148,8 @@ We have included a wide variety of natural trigger phrases. Words inside square 
 
 1. Open your automations.yaml file and paste this block at the bottom:
 
-\- id: 'gubbins\_voice\_inventory\_search'  
-  alias: "Gubbins Voice Inventory Search"  
+\- id: 'itemgubbins\_voice\_inventory\_search'  
+  alias: "itemGubbins Voice Inventory Search"  
   mode: single  
   trigger:  
     \- platform: conversation  
@@ -170,7 +170,7 @@ We have included a wide variety of natural trigger phrases. Words inside square 
         \- "search for \[the\] {item\_to\_find}"  
         \- "look for \[the\] {item\_to\_find}"  
   action:  
-    \- service: script.query\_gubbins\_inventory  
+    \- service: script.query\_itemgubbins\_inventory  
       data:  
         item\_to\_find: "{{ trigger.slots.item\_to\_find | trim }}"  
       response\_variable: script\_result  
@@ -178,23 +178,23 @@ We have included a wide variety of natural trigger phrases. Words inside square 
 
 ## **Step 4: Patching Legacy Custom Components (SSH Required)**
 
-🛑 **Note:** This step is only required if you previously installed an older version of the Gubbins integration into your custom\_components directory, and it is generating AttributeError or ImportError warnings in your system logs on startup.  
+🛑 **Note:** This step is only required if you previously installed an older version of the itemGubbins integration into your custom\_components directory, and it is generating AttributeError or ImportError warnings in your system logs on startup.  
 Older components use synchronous functions that crash the modern Home Assistant intent engine. You must use SSH to patch the Python files to modern asynchronous coroutines.
 
 1. SSH into your Home Assistant host machine.  
-2. Open the intent file: nano /path/to/homeassistant/custom\_components/gubbins/intent.py  
+2. Open the intent file: nano /path/to/homeassistant/custom\_components/itemgubbins/intent.py  
 3. Change the function definition to include the async keyword and update the register call:  
    \# OLD:  
    \# def async\_register\_intent(hass):  
-   \#     intent.async\_register\_intent(hass, GubbinsIntentHandler())
+   \#     intent.async\_register\_intent(hass, ItemGubbinsIntentHandler())
 
    \# NEW (Change to this):  
    async def async\_setup\_intents(hass):  
        \# ... keep the existing logic in the middle ...  
-       intent.async\_register(hass, GubbinsIntentHandler())
+       intent.async\_register(hass, ItemGubbinsIntentHandler())
 
 4. Save and exit (Ctrl+O, Enter, Ctrl+X).  
-5. Open the initialisation file: nano /path/to/homeassistant/custom\_components/gubbins/\_\_init\_\_.py  
+5. Open the initialisation file: nano /path/to/homeassistant/custom\_components/itemgubbins/\_\_init\_\_.py  
 6. Update the import statement and await the new function:  
    \# OLD:  
    \# from .intent import async\_register\_intent  
@@ -237,6 +237,6 @@ Walk up to your Google smart speaker and follow this flow:
 ## **🔧 Troubleshooting**
 
 * **Always getting "I could not find..."?**  
-  Run curl \-s \-X GET "http://127.0.0.1:8787/api/v1/search?q=test" \-H "Authorization: Bearer YOUR\_TOKEN" from your terminal. If it returns {"error": "Unauthorized"}, your Bearer token has likely expired or changed in the Gubbins web UI.  
+  Run curl \-s \-X GET "http://127.0.0.1:8787/api/v1/search?q=test" \-H "Authorization: Bearer YOUR\_TOKEN" from your terminal. If it returns {"error": "Unauthorized"}, your Bearer token has likely expired or changed in the itemGubbins web UI.  
 * **Connection Refused / Hanging?**  
-  Ensure your shell\_command IP address matches your setup. If Gubbins is running in a separate Docker container or on a different Raspberry Pi entirely, 127.0.0.1 will fail. Update it to the correct static IP (e.g., 192.168.0.5).
+  Ensure your shell\_command IP address matches your setup. If itemGubbins is running in a separate Docker container or on a different Raspberry Pi entirely, 127.0.0.1 will fail. Update it to the correct static IP (e.g., 192.168.0.5).

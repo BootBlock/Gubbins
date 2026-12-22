@@ -14,7 +14,7 @@ import type { DbError, DbErrorCode } from '@/db/errors';
 import type { DbLossRecord } from '@/db/db-presence';
 
 /** The public project home, linked from the boot-screen footer. */
-const REPO_URL = 'https://github.com/BootBlock/Gubbins';
+const REPO_URL = 'https://github.com/BootBlock/itemGubbins';
 
 type Accent = 'brand' | 'warning' | 'danger';
 
@@ -71,7 +71,7 @@ function BootShell({
         rel="noreferrer"
         className="relative rounded-sm text-xs text-muted-foreground/60 underline-offset-4 outline-none transition-colors hover:text-muted-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        Gubbins · local-first inventory
+        itemGubbins · local-first inventory
       </a>
     </div>
   );
@@ -82,7 +82,7 @@ export function StartingScreen() {
     <BootShell
       accent="brand"
       icon={<BrandMark className="size-9" />}
-      title="Gubbins"
+      title="itemGubbins"
       subtitle="Local-first inventory tracking"
     >
       <div className="flex items-center justify-center gap-3 text-sm text-muted-foreground">
@@ -189,7 +189,7 @@ function technicalReport(diagnosis: SupportDiagnosis): string {
 }
 
 /**
- * Shown when Gubbins cannot claim the storage it needs (§2.2.6, §3).
+ * Shown when itemGubbins cannot claim the storage it needs (§2.2.6, §3).
  *
  * The name is historical: this is *not* automatically a "browser not supported" screen. A capable,
  * up-to-date browser lands here whenever something in the environment withholds those capabilities —
@@ -337,9 +337,9 @@ export function MultiTabScreen({
  * Shown when this boot had to *create* the database on a device that already had one (issue #505).
  *
  * The app underneath is perfectly usable — that is exactly the problem this screen exists for. A
- * browser storage wipe leaves the settings behind, so Gubbins comes back past the first-run
+ * browser storage wipe leaves the settings behind, so itemGubbins comes back past the first-run
  * wizard, in the user's own theme, with an empty inventory and no explanation; the natural
- * reading is that Gubbins lost the data, and the natural response is to start re-entering it,
+ * reading is that itemGubbins lost the data, and the natural response is to start re-entering it,
  * which turns a clean restore into a merge. So the notice blocks the way in *once*, says what
  * happened, and puts a restore one click away — then lets the user carry on. The choice is
  * recorded (see `db-presence.ts`), so closing the tab on it does not quietly bury the news.
@@ -422,7 +422,7 @@ export function BootErrorScreen({ error }: { error: DbError }) {
       accent="danger"
       icon={<CriticalIcon />}
       title="Couldn't start the database"
-      subtitle={ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting Gubbins.'}
+      subtitle={ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting itemGubbins.'}
     >
       {simulated ? (
         <div
@@ -434,18 +434,18 @@ export function BootErrorScreen({ error }: { error: DbError }) {
           <p className="mt-2 text-muted-foreground">
             The “pretend the local database is from a newer version” switch on the hidden lab screen is on.
             Your database was never opened and is completely unaffected. Turn the switch off — or clear this
-            browser’s storage for Gubbins — and the app starts normally again. The purge action is hidden here
+            browser’s storage for itemGubbins — and the app starts normally again. The purge action is hidden here
             for that reason.
           </p>
         </div>
       ) : null}
       {isSchemaMismatch && !simulated ? (
         <div className="mb-4 rounded-xl border border-border bg-secondary/40 p-4 text-left text-sm text-muted-foreground">
-          <p className="font-medium text-foreground">Why is Gubbins asking to reset your data?</p>
+          <p className="font-medium text-foreground">Why is itemGubbins asking to reset your data?</p>
           <p className="mt-2">
-            Gubbins is still in early, rapid development (before version 1.0). As new features land, the shape
+            itemGubbins is still in early, rapid development (before version 1.0). As new features land, the shape
             of the local database changes — and while it's this young, those changes aren't migrated
-            automatically. When one arrives, existing data can't be carried forward, so Gubbins has to start
+            automatically. When one arrives, existing data can't be carried forward, so itemGubbins has to start
             fresh.
           </p>
           <p className="mt-2">
@@ -453,7 +453,7 @@ export function BootErrorScreen({ error }: { error: DbError }) {
             data, take the <span className="font-medium text-foreground">Back up everything (.zip)</span> copy
             below <span className="font-medium text-foreground">before</span> resetting — that is the one you
             can restore afterwards, from Sync → Backup &amp; restore using{' '}
-            <span className="font-medium text-foreground">Merge</span>. Then reset to continue. Once Gubbins
+            <span className="font-medium text-foreground">Merge</span>. Then reset to continue. Once itemGubbins
             reaches 1.0, updates will preserve your data.
           </p>
         </div>

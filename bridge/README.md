@@ -1,12 +1,12 @@
-# Gubbins Bridge
+# itemGubbins Bridge
 
 An **optional, local-first companion service** that lets external applications — first of
-all a Home Assistant voice assistant — ask **read-only** questions about your Gubbins
+all a Home Assistant voice assistant — ask **read-only** questions about your itemGubbins
 inventory ("Where are my M3 screws?").
 
-Gubbins itself is a serverless, in-browser PWA; it cannot host a LAN endpoint. The bridge
+itemGubbins itself is a serverless, in-browser PWA; it cannot host a LAN endpoint. The bridge
 closes that gap **without** breaking the local-first promise: it watches the
-`gubbins-sync.json` snapshot the PWA already writes to a shared folder (the FS-Access
+`itemgubbins-sync.json` snapshot the PWA already writes to a shared folder (the FS-Access
 sync), hydrates it into a headless SQLite database **on your own hardware**, and runs the
 app's *own* search code over it. Nothing is sent to any cloud.
 
@@ -32,7 +32,7 @@ and says so plainly rather than failing on a type annotation.
 >   [syndication feeds + a Prometheus `/metrics`](#feeds--metrics) endpoint. The same read-only
 >   core is also offered over an [MCP stdio server](#mcp-server-for-llmagent-tools) for LLM/agent
 >   tools (read-only unless writes are opted in).
-> - **Opt-in, off by default (each its own `GUBBINS_BRIDGE_*` flag):**
+> - **Opt-in, off by default (each its own `ITEMGUBBINS_BRIDGE_*` flag):**
 >   [limited stock and loan writes](#limited-writes-opt-in), [snapshot push](#snapshot-push-opt-in),
 >   [outbound webhooks + an SSE event stream](#events-webhooks--sse-opt-in),
 >   [outbound MQTT publishing + Home Assistant MQTT discovery](#mqtt-publishing-opt-in), and
@@ -57,13 +57,13 @@ checkout of this repository. From the **repository root**:
 npm install                       # once — the bridge borrows the root toolchain, no deps of its own
 
 cp bridge/.env.example bridge/.env   # then edit bridge/.env (it is git-ignored)
-#  - point GUBBINS_SNAPSHOT_PATH at your synced gubbins-sync.json
+#  - point ITEMGUBBINS_SNAPSHOT_PATH at your synced itemgubbins-sync.json
 #  (there is NO token setting — tokens are minted in the app, see below)
 
 node bridge/serve.mjs             # starts the read-only HTTP server (loopback by default)
 ```
 
-**Mint a token in the app.** There is no shared token in the environment any more. In Gubbins,
+**Mint a token in the app.** There is no shared token in the environment any more. In itemGubbins,
 go to **Users → the account the integration should act as → API tokens → New token**. The
 plaintext token is shown **once**; copy it then, because only a hash is stored and it cannot be
 shown again. It reaches the bridge through the snapshot the bridge already watches, so no restart
@@ -108,7 +108,7 @@ Three consequences worth internalising before you configure anything:
   reads, which previously answered before a snapshot existed) returns `503` with a `Retry-After`.
   Failing closed is the only safe direction when the question is *who is this*.
 - **The env capability flags remain the outer bound.** Permissions only ever *narrow* what the
-  operator enabled. A route disabled by `GUBBINS_BRIDGE_ALLOW_WRITES` (or `_ALLOW_PUSH`,
+  operator enabled. A route disabled by `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` (or `_ALLOW_PUSH`,
   `_EVENTS`, `_WEBHOOKS`, `_HA`, …) is still a `404` for everyone, however permissive their role.
   There is no role that can switch a capability on.
 
@@ -167,16 +167,16 @@ twin needs — `/api/v1/odata` is never the cheaper door.
 ## Data sources: JSON snapshot or raw `.sqlite`
 
 The bridge can hydrate its headless database from **either** of the two paths the PWA already
-exports the data through — point `GUBBINS_SNAPSHOT_PATH` at whichever you have, and the bridge
+exports the data through — point `ITEMGUBBINS_SNAPSHOT_PATH` at whichever you have, and the bridge
 auto-detects which it is (by file extension, with a SQLite magic-byte sniff for an ambiguous
 name):
 
 | Source | What it is | When to use it |
 | --- | --- | --- |
-| **JSON snapshot** (`gubbins-sync.json`) | The versioned-JSON the Phase 7 FS-Access **sync** writes to a shared folder — cross-device by design. | The default and recommended source: it is the sync channel the PWA reads back, so it also supports the opt-in [limited writes](#limited-writes-opt-in) and [snapshot push](#snapshot-push-opt-in). |
+| **JSON snapshot** (`itemgubbins-sync.json`) | The versioned-JSON the Phase 7 FS-Access **sync** writes to a shared folder — cross-device by design. | The default and recommended source: it is the sync channel the PWA reads back, so it also supports the opt-in [limited writes](#limited-writes-opt-in) and [snapshot push](#snapshot-push-opt-in). |
 | **Raw `.sqlite` export** (`*.sqlite` / `*.db`) | The whole database file, written by the app's raw DB export (Safe-Mode rescue / "export database"). | For a user who exports the raw DB rather than enabling FS-Access sync. **Read-only** — see below. |
 
-> **Browser note.** The "Local folder" sync that writes `gubbins-sync.json` relies on the
+> **Browser note.** The "Local folder" sync that writes `itemgubbins-sync.json` relies on the
 > File System Access API, which is **Chromium-only** (Chrome / Edge / Opera). On **Firefox** or
 > **Safari** folder sync is unavailable — use the [snapshot push](#snapshot-push-opt-in) flow,
 > or point the bridge at a raw `.sqlite` export instead.
@@ -197,19 +197,19 @@ How the raw `.sqlite` path works (and why it is safe):
   export predates them) — exactly as the PWA does when it opens the database.
 - **An export the bridge cannot read is refused, not served.** Two cases: one from a **newer** build
   than the bridge understands (mirroring the JSON path's version guard), and one built from a
-  **different revision of the pre-release baseline**. While Gubbins is pre-release, every schema
+  **different revision of the pre-release baseline**. While itemGubbins is pre-release, every schema
   change is folded into the baseline rather than added as a new schema version, so the version
   number alone cannot tell two revisions apart — the bridge compares the baseline fingerprint the
   database itself records, exactly as the app does when it opens yours. Either way it stops with a
-  message telling you to re-export from the matching version of Gubbins, or update the bridge,
+  message telling you to re-export from the matching version of itemGubbins, or update the bridge,
   rather than starting up and then failing request by request.
 - **The watcher re-hydrates a `.sqlite` source by re-copying** when the file changes, with the
   same atomic swap (build the new driver to completion, swap, then discard the old copy).
 - **Writes are refused for a raw `.sqlite` source.** The opt-in [limited writes](#limited-writes-opt-in)
-  round-trip a change back through the PWA's sync channel by rewriting `gubbins-sync.json`. A raw
+  round-trip a change back through the PWA's sync channel by rewriting `itemgubbins-sync.json`. A raw
   `.sqlite` export has no such channel (the PWA never reads the exported `.sqlite` back), so a
   write there would silently drift or be lost. With a `.sqlite` source the write endpoints stay
-  `404` **even if `GUBBINS_BRIDGE_ALLOW_WRITES=on`** (logged at startup); use a JSON sync snapshot
+  `404` **even if `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`** (logged at startup); use a JSON sync snapshot
   to enable writes.
 - **Images are irrelevant to the read path.** Full-resolution image bytes are OPFS *files* pointed
   to by `item_images.full_res_opfs_path`; they are in neither the JSON snapshot nor the raw
@@ -278,14 +278,14 @@ follow the bridge instead.
 
 Where it comes from, in order:
 
-1. **`GUBBINS_BRIDGE_ID`**, if you set one. Pin it when the identity has to survive a move to
+1. **`ITEMGUBBINS_BRIDGE_ID`**, if you set one. Pin it when the identity has to survive a move to
    different hardware.
-2. The **`bridge-id` file** in the bridge's working directory (`GUBBINS_BRIDGE_ID_FILE` to relocate
+2. The **`bridge-id` file** in the bridge's working directory (`ITEMGUBBINS_BRIDGE_ID_FILE` to relocate
    it) — written on first start and read on every start after that. This is the ordinary case and
    needs no configuration.
 3. If that file cannot be written (a read-only filesystem), a value **derived from the machine's
    name and port**, with a warning saying so. It is stable across restarts — which is the property
-   that matters — but it moves with the machine, so pin `GUBBINS_BRIDGE_ID` if that matters to you.
+   that matters — but it moves with the machine, so pin `ITEMGUBBINS_BRIDGE_ID` if that matters to you.
 
 The same value is advertised as the `id=` [TXT entry](#mdns--zeroconf-discovery), because a
 discovering consumer has no token yet and so cannot ask `/health` anything.
@@ -295,8 +295,8 @@ discovering consumer has no token yet and so cannot ask `/health` anything.
 > with no identity to report answers `bridgeId: null`, and a consumer falls back to its address.
 
 The two **shipped deployment recipes already point it somewhere writable and persistent**, because
-neither could otherwise save it: [`gubbins-bridge.service`](gubbins-bridge.service) uses
-`StateDirectory=` (`/var/lib/gubbins-bridge/bridge-id`) since `ProtectSystem=strict` makes the
+neither could otherwise save it: [`itemgubbins-bridge.service`](itemgubbins-bridge.service) uses
+`StateDirectory=` (`/var/lib/itemgubbins-bridge/bridge-id`) since `ProtectSystem=strict` makes the
 checkout read-only, and the [`Dockerfile`](Dockerfile) uses `/state/bridge-id` since the image's
 source is root-owned and the bridge runs unprivileged. **Mount a volume at `/state`** (as
 `docker-compose.yml` does) so a *recreated* container keeps its identity — without one it mints a
@@ -321,14 +321,14 @@ the bridge can be answering from data that is out of date, so `/health` says so:
 The status stays `200` — the bridge is up and this is a successful health *report*. (A bridge
 that has never loaded a snapshot at all still answers `503`.) A single failure is normal — a
 snapshot is not written atomically, so catching one mid-write happens and self-heals — which is
-why the verdict needs a few in a row. The threshold is `GUBBINS_BRIDGE_STALE_AFTER_FAILURES`
+why the verdict needs a few in a row. The threshold is `ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES`
 (default `3`); set it to `0` to keep the counters but never flip `ok`.
 
 Consumers that poll `/health` — a Home Assistant availability template, a dashboard, a monitor
 — should key off `ok` so they degrade to *unavailable* rather than displaying confidently stale
 stock levels.
 
-The same verdict rides every **authenticated** response as an `X-Gubbins-Snapshot-Stale: true|false`
+The same verdict rides every **authenticated** response as an `X-ItemGubbins-Snapshot-Stale: true|false`
 header, so a consumer of `/search`, `/where`, `/metrics` or any `/api/v1` read learns the data is
 stale at the point it reads it — no separate `/health` poll needed. The header carries the boolean
 only; the counters above stay on `/health`. It is stamped only *after* the auth/permission gates (so
@@ -386,7 +386,7 @@ every endpoint is a **`GET`** (or [`HEAD`](#head-requests)) and strictly read-on
 | `GET /api/v1/$metadata` | `301` to `/api/v1/odata/$metadata` (the CSDL moved with the service). |
 | `GET /api/v1/items/$count` | The count of matching items as a bare `text/plain` integer (honours `$filter`/`$search`). |
 | `GET /api/v1/items.csv` | A spreadsheet-friendly CSV of the matching items (refreshable pull for Excel/Power BI). See [CSV export](#csv-export). |
-| `GET /api/v1/calendar.ics` | A read-only iCalendar feed of Gubbins' time-bearing facts (loan due-backs, bookings, maintenance, warranty) that any calendar app can **subscribe** to. See [Calendar subscription](#calendar-subscription). |
+| `GET /api/v1/calendar.ics` | A read-only iCalendar feed of itemGubbins' time-bearing facts (loan due-backs, bookings, maintenance, warranty) that any calendar app can **subscribe** to. See [Calendar subscription](#calendar-subscription). |
 | `GET /api/v1/activity.rss` (`.atom`, `.json`) | A read-only syndication feed of the recent activity log (RSS 2.0 / Atom 1.0 / JSON Feed 1.1) any feed reader can **subscribe** to. See [Feeds & metrics](#feeds--metrics). |
 | `GET /metrics` | A Prometheus/OpenMetrics text exposition of the aggregate inventory counts (root path, not under `/api/v1`). See [Feeds & metrics](#feeds--metrics). |
 | `GET /api/v1/health` | `{ ok, itemCount, snapshotGeneratedAt, … }` (alias of `/health`; see [snapshot freshness](#snapshot-freshness-and-health)). |
@@ -400,8 +400,8 @@ every endpoint is a **`GET`** (or [`HEAD`](#head-requests)) and strictly read-on
 | `GET /api/v1/categories?limit=&offset=` | Paginated categories with field counts (`CategorySummary`). |
 | `GET /api/v1/categories/{id}` | One category with its custom-field schema (`CategoryDetail`); `404` if unknown. |
 | `GET /api/v1/capabilities?limit=&offset=` | The distinct, queryable capability vocabulary (`CapabilityKey`) — the keys you can filter on with `cap:<key>`. |
-| `GET /api/v1/events` | **Opt-in** read-only SSE stream of change events (`GUBBINS_BRIDGE_EVENTS=on`); `404` when off. See [Events, webhooks & SSE](#events-webhooks--sse-opt-in). |
-| `GET /api/v1/webhooks/deliveries?since=&limit=` | **Opt-in** read-only log of recent webhook delivery outcomes (`GUBBINS_BRIDGE_WEBHOOKS=on`); `404` when off. See [the delivery log](#get-apiv1webhooksdeliveries--the-delivery-log). |
+| `GET /api/v1/events` | **Opt-in** read-only SSE stream of change events (`ITEMGUBBINS_BRIDGE_EVENTS=on`); `404` when off. See [Events, webhooks & SSE](#events-webhooks--sse-opt-in). |
+| `GET /api/v1/webhooks/deliveries?since=&limit=` | **Opt-in** read-only log of recent webhook delivery outcomes (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`); `404` when off. See [the delivery log](#get-apiv1webhooksdeliveries--the-delivery-log). |
 
 Search is the **relevance** endpoint (top-N, capped at 25 for voice safety); to **browse all
 items** with pagination use `GET /api/v1/items`. Every read flows through the app's own
@@ -464,7 +464,7 @@ owner lacks one gets a `403` for that route and keeps working for the rest.
 
 The item endpoints (`/search`, `/items`, `/items/{id}`) let a caller **shape the response** with
 two optional, composable query parameters — so an integration fetches *exactly* the data it needs
-and nothing more. Both are also available on the MCP `gubbins_search` and `gubbins_get_item`
+and nothing more. Both are also available on the MCP `itemgubbins_search` and `itemgubbins_get_item`
 [tools](#tools).
 
 | Parameter | Meaning | Example |
@@ -524,7 +524,7 @@ curl -H "Authorization: Bearer $TOKEN" "$BASE/items?fields=id,name,quantity"
 
 ### Tags (`include=tags`)
 
-Gubbins lets you tag items freely (`fragile`, `workshop`, `expo-2026`). Those tags come back as a
+itemGubbins lets you tag items freely (`fragile`, `workshop`, `expo-2026`). Those tags come back as a
 flat array of **names** on the item endpoints, ordered by name:
 
 ```bash
@@ -548,7 +548,7 @@ item reports `[]`, never a missing field.
 
 ### Custom-field values (`include=fields`)
 
-Gubbins lets you define your own **custom fields** in the app and record values for them against
+itemGubbins lets you define your own **custom fields** in the app and record values for them against
 items *and* locations — a supplier reference, a datasheet URL, a shelf's label code, the entity id
 of the light above a bin. `include=fields` exposes those values over the API, **read-only**, so an
 integration can act on metadata you maintain in the app rather than in a parallel table of its own.
@@ -643,7 +643,7 @@ semantics and has no injection surface — it is **never** bespoke SQL). Support
 - boolean composition with `and`, `or`, `not`, and parentheses
 - literals: single-quoted strings (`''` escapes a quote), numbers, `true`/`false`
 - filterable fields: **every scalar field the app's own search can filter on**, plus tags — so no
-  *column* you can search on in Gubbins is unreachable here. (The app's `cap:<key>` and
+  *column* you can search on in itemGubbins is unreachable here. (The app's `cap:<key>` and
   `field:<name>` predicates, over parametric capabilities and custom fields, have no `$filter`
   spelling; read those with `include=capabilities` / `include=fields` instead.) Field names are
   case-insensitive, and each is accepted by the app's short name *and* the camel-cased property
@@ -854,7 +854,7 @@ Like the calendar and the syndication feeds, it is answered
 snapshot is unchanged. That is what makes a workbook set to refresh on
 open cheap to serve.
 
-> The Gubbins **app** already exports far richer CSVs (a round-trippable catalogue with custom-field
+> The itemGubbins **app** already exports far richer CSVs (a round-trippable catalogue with custom-field
 > columns, plus ten analytics reports) from its **Export Wizard** — use that for a one-off download.
 > This endpoint exists for the one thing the app can't do: a **refreshable** pull over HTTP.
 
@@ -868,7 +868,7 @@ curl -H "Authorization: Bearer $TOKEN" "$BASE/items.csv?\$filter=quantity gt 0&\
 
 ### Calendar subscription
 
-`GET /api/v1/calendar.ics` is a read-only **iCalendar** (RFC 5545) feed of Gubbins' time-bearing
+`GET /api/v1/calendar.ics` is a read-only **iCalendar** (RFC 5545) feed of itemGubbins' time-bearing
 facts. Point any calendar app — Google Calendar, Apple Calendar, Outlook, Thunderbird, Home
 Assistant — at the URL as a **subscribed** calendar and its events appear alongside your own,
 refreshing whenever the client refetches.
@@ -925,7 +925,7 @@ local day may appear shifted by one day — a documented limitation of a timezon
 
 **Home Assistant.** Add the **Remote Calendar** integration (Settings → Devices & Services → Add
 Integration → *Remote Calendar*) and paste the subscribe URL above (including `?token=…`) as the
-calendar URL. HA then exposes a `calendar.gubbins` entity you can use in automations and on
+calendar URL. HA then exposes a `calendar.itemgubbins` entity you can use in automations and on
 dashboards.
 
 ### Feeds & metrics
@@ -933,7 +933,7 @@ dashboards.
 Two cheap, standards-based **read** surfaces for the same self-hosted audience: a human "what
 changed" feed for any reader, and machine metrics for a Prometheus/Grafana home-lab. Both are
 **read-only pulls** (like `calendar.ics` / `items.csv`), so — like those — they carry **no
-`GUBBINS_BRIDGE_*` flag**; they are always available, gated by the caller's
+`ITEMGUBBINS_BRIDGE_*` flag**; they are always available, gated by the caller's
 [token and permissions](#identities--permissions) — `items:read` for `/metrics`, `audit:view`
 for the activity feeds. Both are polled, so both answer
 [conditional requests](#conditional-requests-etag--304).
@@ -941,7 +941,7 @@ for the activity feeds. Both are polled, so both answer
 **Syndication feeds.** `GET /api/v1/activity.rss` (plus `.atom` and `.json`) render the recent
 cross-item **activity log** — the same `item_history` projection the app's Activity screen shows —
 newest first, in RSS 2.0, Atom 1.0, or [JSON Feed 1.1](https://jsonfeed.org). Each entry carries a
-stable, host-free URN id (`urn:gubbins:activity:<ledger-id>`) so a reader updates it in place rather
+stable, host-free URN id (`urn:itemgubbins:activity:<ledger-id>`) so a reader updates it in place rather
 than duplicating on refetch, and the same stable dotted `type` the [event stream](#events-webhooks--sse-opt-in)
 uses for that row. Like the calendar, a feed reader can't send an `Authorization` header, so these
 paths **also** accept the token as a `?token=` query parameter (the same deliberately weaker
@@ -965,16 +965,16 @@ integration) at the subscribe-by-URL form.
 
 | Metric | Type | Meaning |
 | --- | --- | --- |
-| `gubbins_items_total` | gauge | Total active items. |
-| `gubbins_low_stock_items` | gauge | Active items at/below their low-stock threshold. |
-| `gubbins_out_of_stock_items` | gauge | Active items fully depleted (counted independently of low-stock, **not** a subset of it — a depleted item with no reorder point is out of stock without ever being "low"). |
-| `gubbins_locations_total` | gauge | User-defined locations (system buckets excluded). |
-| `gubbins_location_items{location_id,location}` | gauge | Item count per location. |
-| `gubbins_location_capacity{location_id,location}` | gauge | Configured capacity (only when set). |
-| `gubbins_location_fullness_ratio{location_id,location}` | gauge | `items / capacity` (only when a capacity is set). |
+| `itemgubbins_items_total` | gauge | Total active items. |
+| `itemgubbins_low_stock_items` | gauge | Active items at/below their low-stock threshold. |
+| `itemgubbins_out_of_stock_items` | gauge | Active items fully depleted (counted independently of low-stock, **not** a subset of it — a depleted item with no reorder point is out of stock without ever being "low"). |
+| `itemgubbins_locations_total` | gauge | User-defined locations (system buckets excluded). |
+| `itemgubbins_location_items{location_id,location}` | gauge | Item count per location. |
+| `itemgubbins_location_capacity{location_id,location}` | gauge | Configured capacity (only when set). |
+| `itemgubbins_location_fullness_ratio{location_id,location}` | gauge | `items / capacity` (only when a capacity is set). |
 
 The low/out-of-stock counts reuse the **same seams** as the event stream and MQTT publishing, so a
-scraped count can never drift from an `item.low_stock` event or the `gubbins/summary` MQTT topic.
+scraped count can never drift from an `item.low_stock` event or the `itemgubbins/summary` MQTT topic.
 Every read flows through the app's own repositories — no bespoke SQL. Unlike the feeds, `/metrics`
 is **header-only** (no `?token=`): a Prometheus scrape config sends the token via an `Authorization`
 header or a `bearer_token_file`. On a trusted loopback you can also run the scrape job beside the
@@ -983,11 +983,11 @@ bridge and share the token through its own config.
 ```yaml
 # prometheus.yml — scrape the bridge on loopback
 scrape_configs:
-  - job_name: gubbins
+  - job_name: itemgubbins
     metrics_path: /metrics
     authorization:
       type: Bearer
-      credentials: "<YOUR_TOKEN>"   # or credentials_file: /etc/prometheus/gubbins.token
+      credentials: "<YOUR_TOKEN>"   # or credentials_file: /etc/prometheus/itemgubbins.token
     static_configs:
       - targets: ["127.0.0.1:8787"]
 ```
@@ -1064,7 +1064,7 @@ API. It wraps the *same* read-only core (the query core, the shared item-detail 
 the app's repositories), so an agent gets exactly the answers the HTTP API and the PWA give.
 
 It is **read-only by default**: an agent can only read unless you opt in. Setting
-**`GUBBINS_BRIDGE_ALLOW_WRITES=on`** — the *same* flag the HTTP endpoints use — additionally
+**`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`** — the *same* flag the HTTP endpoints use — additionally
 exposes the five [stock and loan tools](#write-tools-opt-in), which round-trip through the
 identical sync merge. With the flag off those tools are not built at all, so they are absent
 from `tools/list` **and** uncallable.
@@ -1073,12 +1073,12 @@ Run it directly (it speaks JSON-RPC on stdin/stdout, so a human won't interact w
 MCP client launches it):
 
 ```bash
-GUBBINS_SNAPSHOT_PATH=/path/to/your/synced/gubbins-sync.json node bridge/mcp.mjs
+ITEMGUBBINS_SNAPSHOT_PATH=/path/to/your/synced/itemgubbins-sync.json node bridge/mcp.mjs
 ```
 
 It reuses the same atomic snapshot watcher, so it answers from fresh data as the snapshot
 changes. **Transport posture:** stdio is the launched process's own pipe — its trust boundary
-is the OS process, so it carries **no credential at all** (only `GUBBINS_SNAPSHOT_PATH` is
+is the OS process, so it carries **no credential at all** (only `ITEMGUBBINS_SNAPSHOT_PATH` is
 required): there is no API token to present, no user to resolve, and therefore no permission
 check. Anything it writes is attributed to the **System** user. All diagnostic logging goes to
 **stderr**; stdout carries only the protocol.
@@ -1093,18 +1093,18 @@ equivalent object:
 ```json
 {
   "mcpServers": {
-    "gubbins": {
+    "itemgubbins": {
       "command": "node",
-      "args": ["/path/to/gubbins/bridge/mcp.mjs"],
-      "env": { "GUBBINS_SNAPSHOT_PATH": "/path/to/your/synced/gubbins-sync.json" }
+      "args": ["/path/to/itemgubbins/bridge/mcp.mjs"],
+      "env": { "ITEMGUBBINS_SNAPSHOT_PATH": "/path/to/your/synced/itemgubbins-sync.json" }
     }
   }
 }
 ```
 
 Use absolute paths — the client launches `node` with no particular working directory. On
-Windows the two paths look like `C:\\Users\\<you>\\Gubbins\\bridge\\mcp.mjs` and
-`C:\\Users\\<you>\\Gubbins\\gubbins-sync.json` (JSON needs the backslashes doubled; forward
+Windows the two paths look like `C:\\Users\\<you>\\itemGubbins\\bridge\\mcp.mjs` and
+`C:\\Users\\<you>\\itemGubbins\\itemgubbins-sync.json` (JSON needs the backslashes doubled; forward
 slashes also work).
 
 > Needs **Node ≥ 24** (or **22.18+ LTS**) on `PATH` — for built-in TypeScript type-stripping
@@ -1121,18 +1121,18 @@ Add the bridge with `claude mcp add`, passing the snapshot path as an `-e` env e
 launch command after `--`:
 
 ```bash
-claude mcp add gubbins -s local \
-  -e GUBBINS_SNAPSHOT_PATH="/path/to/your/synced/gubbins-sync.json" \
-  -- node "/path/to/gubbins/bridge/mcp.mjs"
+claude mcp add itemgubbins -s local \
+  -e ITEMGUBBINS_SNAPSHOT_PATH="/path/to/your/synced/itemgubbins-sync.json" \
+  -- node "/path/to/itemgubbins/bridge/mcp.mjs"
 ```
 
 On Windows the same command uses Windows paths (no backslash-doubling needed here — this is a
 shell argument, not JSON):
 
 ```powershell
-claude mcp add gubbins -s local `
-  -e GUBBINS_SNAPSHOT_PATH="C:\Users\<you>\Gubbins\gubbins-sync.json" `
-  -- node "C:\Users\<you>\Gubbins\bridge\mcp.mjs"
+claude mcp add itemgubbins -s local `
+  -e ITEMGUBBINS_SNAPSHOT_PATH="C:\Users\<you>\itemGubbins\itemgubbins-sync.json" `
+  -- node "C:\Users\<you>\itemGubbins\bridge\mcp.mjs"
 ```
 
 What the flags do:
@@ -1142,44 +1142,44 @@ What the flags do:
   public repo. (`-s project` would write a shared `.mcp.json` in the tree; don't use it here —
   an absolute path from one machine must not be committed.)
 - **`-e KEY="value"`** sets an environment variable for the launched server — this is how the
-  bridge receives `GUBBINS_SNAPSHOT_PATH`.
+  bridge receives `ITEMGUBBINS_SNAPSHOT_PATH`.
 - **Everything after `--`** is the launch command and its arguments, run verbatim: `node`
   followed by the absolute path to `mcp.mjs`.
 
 MCP servers are launched when the client starts, so after adding it **restart (or reload) the
-Claude Code session**; the six `gubbins_*` tools then appear. `claude mcp list` shows each
-configured server with a health status — you want `gubbins` to report `Connected`.
+Claude Code session**; the six `itemgubbins_*` tools then appear. `claude mcp list` shows each
+configured server with a health status — you want `itemgubbins` to report `Connected`.
 
 ### Verify it works
 
 Because the server just speaks JSON-RPC on stdin/stdout, you can smoke-test it with no MCP
 client at all — pipe a couple of requests in and read the responses. Send `initialize`, then
-`tools/list` (and, if you like, a `tools/call` of `gubbins_search`):
+`tools/list` (and, if you like, a `tools/call` of `itemgubbins_search`):
 
 ```bash
-export GUBBINS_SNAPSHOT_PATH=/path/to/your/synced/gubbins-sync.json
+export ITEMGUBBINS_SNAPSHOT_PATH=/path/to/your/synced/itemgubbins-sync.json
 printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
-  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gubbins_search","arguments":{"q":"cable"}}}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"itemgubbins_search","arguments":{"q":"cable"}}}' \
   | node bridge/mcp.mjs
 ```
 
 On Windows/PowerShell set the env var first, then pipe the same requests in:
 
 ```powershell
-$env:GUBBINS_SNAPSHOT_PATH = "C:\Users\<you>\Gubbins\gubbins-sync.json"
+$env:ITEMGUBBINS_SNAPSHOT_PATH = "C:\Users\<you>\itemGubbins\itemgubbins-sync.json"
 '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}',
 '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | node bridge/mcp.mjs
 ```
 
 You should see JSON-RPC responses on stdout: the `initialize` reply advertises a `serverInfo`
-of **`gubbins-bridge-mcp`**, and `tools/list` returns the **six `gubbins_*` tools** below. On
-stderr you'll see `Gubbins MCP server ready on stdio (read-only).` — or `(reads + limited
+of **`itemgubbins-bridge-mcp`**, and `tools/list` returns the **six `itemgubbins_*` tools** below. On
+stderr you'll see `itemGubbins MCP server ready on stdio (read-only).` — or `(reads + limited
 writes)` when the write opt-in is on. A missing snapshot file is
 **non-fatal** — the server still starts and the tools return an "Inventory snapshot is not
 loaded yet" message until the file appears, so you can wire everything up before the first
-sync has written `gubbins-sync.json`.
+sync has written `itemgubbins-sync.json`.
 
 ### Protocol revisions
 
@@ -1201,14 +1201,14 @@ content and a machine-usable `structuredContent`:
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `gubbins_search` | `q` (required), `limit?`, `fields?`, `include?` | Relevance-ranked compact matches (top-N, max 25). Accepts a casual phrase or the power-user grammar (`cap:key>n`, `AND`/`OR`, …). `fields`/`include` [shape the result](#field-selection--extended-fields). |
-| `gubbins_where_is` | `q` (required), `limit?` | The top matches with their per-location breakdown plus one spoken British-English sentence. |
-| `gubbins_get_item` | `id` (required), `fields?`, `include?` | One item with `placements`, `capabilities` and `tags`; `{ found: false }` if unknown. `fields`/`include` [shape the result](#field-selection--extended-fields); `include=fields` adds its [custom-field values](#custom-field-values-includefields). |
-| `gubbins_list_locations` | `limit?`, `offset?`, `fields?`, `include?` | Paginated locations with live item counts. `include=fields` adds each location's [custom-field values](#custom-field-values-includefields). |
-| `gubbins_list_categories` | `limit?`, `offset?` | Paginated categories with field counts. |
-| `gubbins_list_capabilities` | `limit?`, `offset?` | The distinct `cap:` vocabulary you can filter on. |
+| `itemgubbins_search` | `q` (required), `limit?`, `fields?`, `include?` | Relevance-ranked compact matches (top-N, max 25). Accepts a casual phrase or the power-user grammar (`cap:key>n`, `AND`/`OR`, …). `fields`/`include` [shape the result](#field-selection--extended-fields). |
+| `itemgubbins_where_is` | `q` (required), `limit?` | The top matches with their per-location breakdown plus one spoken British-English sentence. |
+| `itemgubbins_get_item` | `id` (required), `fields?`, `include?` | One item with `placements`, `capabilities` and `tags`; `{ found: false }` if unknown. `fields`/`include` [shape the result](#field-selection--extended-fields); `include=fields` adds its [custom-field values](#custom-field-values-includefields). |
+| `itemgubbins_list_locations` | `limit?`, `offset?`, `fields?`, `include?` | Paginated locations with live item counts. `include=fields` adds each location's [custom-field values](#custom-field-values-includefields). |
+| `itemgubbins_list_categories` | `limit?`, `offset?` | Paginated categories with field counts. |
+| `itemgubbins_list_capabilities` | `limit?`, `offset?` | The distinct `cap:` vocabulary you can filter on. |
 
-The list tools clamp `limit` to `[1, 100]` (default 50); `gubbins_search`/`gubbins_where_is`
+The list tools clamp `limit` to `[1, 100]` (default 50); `itemgubbins_search`/`itemgubbins_where_is`
 cap results at 25 (default 5) for safety. Tool ids/keys (e.g. `item-esp32`, `voltage`) in
 examples are from the synthetic test fixture.
 
@@ -1221,22 +1221,22 @@ assistant doesn't present out-of-date figures as authoritative, a tool result ru
 (its own `text` content block, ahead of the data) noting the data may be out of date, how many
 reloads have failed and when it was last read successfully. The `structuredContent` is left
 untouched — the staleness is metadata about the answer, not part of it — and a healthy call is
-never annotated. The threshold is the shared `GUBBINS_BRIDGE_STALE_AFTER_FAILURES` (default `3`;
+never annotated. The threshold is the shared `ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES` (default `3`;
 `0` disables the caveat), so MCP trips at the same point `/health` flips `ok`.
 
 ### Write tools (opt-in)
 
-Set **`GUBBINS_BRIDGE_ALLOW_WRITES=on`** and five more tools join the six above, letting an
+Set **`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`** and five more tools join the six above, letting an
 agent change the inventory as well as read it ("I've used two of those" → the count drops;
 "Sam's borrowed the multimeter" → it goes out on loan):
 
 | Tool | Arguments | Effect |
 | --- | --- | --- |
-| `gubbins_adjust_quantity` | `id`, `delta` (required), `note?` | Adjust a **DISCRETE** item's home-location stock by a signed whole number (negative = take some out). |
-| `gubbins_adjust_gauge` | `id`, `delta` (required), `note?` | Adjust a **CONSUMABLE_GAUGE** item's net value by a signed amount (clamped to `[0, capacity]`). |
-| `gubbins_check_out` | `id` (required), one of `contactId` / `contactName` / `projectId` / `locationId`, `quantity?`, `dueDate?`, `fromLocationId?`, `note?` | Lend the item out. An unmatched `contactName` creates the contact; `dueDate` is a calendar day, `yyyy-MM-dd`. Returns the loan. |
-| `gubbins_check_in` | `id` (required), `checkoutId?`, `note?` | Take the item back. `checkoutId` is only needed once the item has more than one open loan. |
-| `gubbins_transfer_stock` | `id`, `fromLocationId`, `toLocationId`, `quantity` (all required) | Move units between two locations, leaving the item's total unchanged. |
+| `itemgubbins_adjust_quantity` | `id`, `delta` (required), `note?` | Adjust a **DISCRETE** item's home-location stock by a signed whole number (negative = take some out). |
+| `itemgubbins_adjust_gauge` | `id`, `delta` (required), `note?` | Adjust a **CONSUMABLE_GAUGE** item's net value by a signed amount (clamped to `[0, capacity]`). |
+| `itemgubbins_check_out` | `id` (required), one of `contactId` / `contactName` / `projectId` / `locationId`, `quantity?`, `dueDate?`, `fromLocationId?`, `note?` | Lend the item out. An unmatched `contactName` creates the contact; `dueDate` is a calendar day, `yyyy-MM-dd`. Returns the loan. |
+| `itemgubbins_check_in` | `id` (required), `checkoutId?`, `note?` | Take the item back. `checkoutId` is only needed once the item has more than one open loan. |
+| `itemgubbins_transfer_stock` | `id`, `fromLocationId`, `toLocationId`, `quantity` (all required) | Move units between two locations, leaving the item's total unchanged. |
 
 Each maps 1:1 to the HTTP [write endpoints](#limited-writes-opt-in) and shares their machinery
 exactly — the same single-flight executor, the same round-trip through the app's own mutation
@@ -1274,7 +1274,7 @@ out and take it back, move stock between locations — so an automation or voice
 enabled.
 
 > **Why it's safe under sync.** The bridge does **not** own the database — the PWA does, and the
-> two reconcile through the synced `gubbins-sync.json` using the app's §7.3 Last-Write-Wins /
+> two reconcile through the synced `itemgubbins-sync.json` using the app's §7.3 Last-Write-Wins /
 > Delta-CRDT merge. A naive `UPDATE` on the bridge's copy would be silently overwritten on the
 > next sync (or cause drift). So a write here is **not** a bespoke SQL statement. Instead the
 > bridge acts as **just another sync device**: it reads the latest snapshot, applies the change
@@ -1289,14 +1289,14 @@ enabled.
 > and under folder sync the app writes it directly. So the publish is **conditional**: the bridge
 > records which file it read and refuses to replace anything else, re-reading and re-applying the
 > change instead. A change made by someone else in that window is never quietly discarded
-> ([#549](https://github.com/BootBlock/Gubbins/issues/549)). A publish refused because another
+> ([#549](https://github.com/BootBlock/itemGubbins/issues/549)). A publish refused because another
 > reader had the file open (Node opens without `FILE_SHARE_DELETE`, so a `rename` over a file being
 > read fails `EPERM` on Windows) retries the same way. If the retries keep losing, the call returns
 > `409` (`conflict`) having changed nothing, rather than overwriting.
 
 ### Enabling it
 
-Set **`GUBBINS_BRIDGE_ALLOW_WRITES=on`**. When off, the write paths return `404` (the feature is
+Set **`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`**. When off, the write paths return `404` (the feature is
 invisible). When on, writes use the **same tokens and rate limit** as reads, and the server
 logs a clear "Writes ENABLED" line at startup. Keeping the bridge on the `127.0.0.1` default is
 the safest posture; enabling writes **and** binding `0.0.0.0` is a deliberate double opt-in.
@@ -1331,7 +1331,7 @@ The **stock** endpoints answer with the updated item — the same `ItemDetail` s
 `GET /api/v1/items/{id}`. The **loan** endpoints answer with
 `{ "item": ItemDetail, "checkout": Checkout }`: a caller that has just lent something out needs the
 loan's `id` to check it back in later. It is the same id the [calendar feed](#calendar-subscription)
-embeds in a loan event's `UID` (`loan-<id>@gubbins.invalid` — strip the prefix and the suffix), so a
+embeds in a loan event's `UID` (`loan-<id>@itemgubbins.invalid` — strip the prefix and the suffix), so a
 calendar-driven automation can close the very loan it was reminded about.
 
 > **ℹ️ A check-out by name may create a contact.** `contactName` resolves an existing contact or
@@ -1424,13 +1424,13 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/jso
   "$BASE/items/item-esp32/transfer-stock"
 ```
 
-The change lands in the synced `gubbins-sync.json`; the PWA applies it on its next sync. The same
+The change lands in the synced `itemgubbins-sync.json`; the PWA applies it on its next sync. The same
 flag also exposes the equivalent [MCP write tools](#write-tools-opt-in), which share this exact
 machinery — so enabling writes enables them on **both** surfaces.
 
 ## Snapshot push (opt-in)
 
-The bridge normally **reads** `gubbins-sync.json` from a shared folder (the FS-Access sync). For a
+The bridge normally **reads** `itemgubbins-sync.json` from a shared folder (the FS-Access sync). For a
 user who does **not** use folder sync — no NAS, no synced drive — the PWA can instead **push** its
 whole dataset straight to the bridge over HTTP, so no shared folder is needed at all. This is
 **off by default** and a **separate** opt-in from the [limited writes](#limited-writes-opt-in)
@@ -1451,25 +1451,25 @@ above — but **not a lesser one**.
 > any *caller-supplied* SQL — like the [limited writes](#limited-writes-opt-in), a push is treated
 > as just another sync peer and **merged** into the served snapshot through the app's **own** §7.3
 > reconcile (LWW / Delta-CRDT), so a change the bridge itself made in the meantime is not silently
-> clobbered ([#154](https://github.com/BootBlock/Gubbins/issues/154)). The merged result is written
+> clobbered ([#154](https://github.com/BootBlock/itemGubbins/issues/154)). The merged result is written
 > back **atomically** (temp file + rename) and the unchanged watcher re-hydrates it. Only when there
 > is nothing to merge into — a first push, or an unreadable served snapshot — is the pushed body
 > placed verbatim. As with a write, the publish is **conditional** on the served snapshot still
 > being the one that was merged into, so a writer outside this process — the MCP server, or the
 > app's own folder sync — cannot have its change replaced by the push
-> ([#549](https://github.com/BootBlock/Gubbins/issues/549)); a lost race re-merges, and a push that
+> ([#549](https://github.com/BootBlock/itemGubbins/issues/549)); a lost race re-merges, and a push that
 > keeps losing returns `409` (`conflict`) having changed nothing.
 
 ### Enabling it
 
-Set **`GUBBINS_BRIDGE_ALLOW_PUSH=on`**. When off, `POST /api/v1/snapshot` returns `404` (the
+Set **`ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on`**. When off, `POST /api/v1/snapshot` returns `404` (the
 feature is invisible). When on, push uses the **same tokens and rate limit** as reads — and needs
 `bridge:write` + `sync:write`, replacing the whole snapshot being a sync operation rather than a
 stock edit — and the server logs a clear "Snapshot push ENABLED" line at startup. Like writes, push requires a
 **JSON snapshot** source — it is **refused for a raw `.sqlite` source** (which is not the PWA sync
 channel), so the path stays `404` there even with this set.
 
-The body is capped at **`GUBBINS_BRIDGE_MAX_PUSH_BYTES`** (default **64 MiB**); it is streamed to a
+The body is capped at **`ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES`** (default **64 MiB**); it is streamed to a
 temp file as it arrives, so an over-large upload is rejected (`413`) before it is all on disk. Lower
 the cap on a constrained host (a Pi/NAS on an SD card).
 
@@ -1484,7 +1484,7 @@ token), `403` (the owner's role lacks `bridge:write` or `sync:write`),
 `404` (push disabled, or a `.sqlite` source), `409` (`conflict` — another writer kept replacing the
 snapshot mid-merge, or holding it open; nothing was changed, so retry), `413` (`payload_too_large`
 — body over the cap),
-`422` (`unprocessable` — a snapshot from a newer Gubbins build), `429` (rate-limited). The
+`422` (`unprocessable` — a snapshot from a newer itemGubbins build), `429` (rate-limited). The
 `/api/v1` index reports `"pushable": true|false`.
 
 ### From the PWA
@@ -1552,7 +1552,7 @@ if the cap is exceeded), so a downstream sink can't be flooded.
 
 ### Outbound webhooks
 
-Set **`GUBBINS_BRIDGE_WEBHOOKS=on`**. Targets then come from **two sources, merged** — they are not
+Set **`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`**. Targets then come from **two sources, merged** — they are not
 alternatives, and a bridge configured with both honours both:
 
 1. **Subscriptions configured in the app.** The Webhooks screen in the PWA writes them to a synced
@@ -1561,7 +1561,7 @@ alternatives, and a bridge configured with both honours both:
    event-type list, a filter, a payload template and extra headers.
 2. **The operator's file / env list**, which predates the app-configured source and **stays
    supported**. Copy [`webhooks.example.json`](webhooks.example.json) → a **git-ignored**
-   `webhooks.json`, or set the whole list inline via `GUBBINS_BRIDGE_WEBHOOKS_TARGETS` (which wins
+   `webhooks.json`, or set the whole list inline via `ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS` (which wins
    over the file). Each target is `{ "url", "secret", "events"? }` — omit `events` (or use `"*"`)
    to receive everything. These are always `POST`, always enabled, and always send the default
    envelope, so an existing receiver keeps seeing byte-identical bodies.
@@ -1577,9 +1577,9 @@ Each event is POSTed as JSON with:
 
 | Header | Value |
 | --- | --- |
-| `X-Gubbins-Signature` | `sha256=<hex>` — HMAC-SHA256 of the **raw body** under the target's `secret` (the GitHub/Stripe pattern). |
-| `X-Gubbins-Delivery` | A unique delivery id (make your handler idempotent and dedupe on it). |
-| `X-Gubbins-Event` | The event `type`. |
+| `X-ItemGubbins-Signature` | `sha256=<hex>` — HMAC-SHA256 of the **raw body** under the target's `secret` (the GitHub/Stripe pattern). |
+| `X-ItemGubbins-Delivery` | A unique delivery id (make your handler idempotent and dedupe on it). |
+| `X-ItemGubbins-Event` | The event `type`. |
 
 Delivery is **at-least-once** with bounded exponential backoff; each target has its **own FIFO
 queue and failure circuit**, so one dead URL can neither stall the others nor retry forever.
@@ -1590,7 +1590,7 @@ queue and failure circuit**, so one dead URL can neither stall the others nor re
 import { createHmac, timingSafeEqual } from 'node:crypto';
 // `rawBody` must be the exact bytes received (do not re-serialise the parsed JSON).
 const expected = 'sha256=' + createHmac('sha256', SECRET).update(rawBody).digest('hex');
-const got = req.headers['x-gubbins-signature'];
+const got = req.headers['x-itemgubbins-signature'];
 const ok = got && got.length === expected.length &&
   timingSafeEqual(Buffer.from(got), Buffer.from(expected));
 ```
@@ -1608,7 +1608,7 @@ channel's incoming-webhook relay) at the URL, verify the signature above, then b
 An app-configured subscription signs with **either** a secret stored in its own row **or** a
 `secret_ref`, which stores only a **name**. `secret_ref` is the recommended option, and the one the
 app steers to: the value lives here on the bridge — in the `"secrets"` block of your git-ignored
-`webhooks.json`, or inline via `GUBBINS_BRIDGE_WEBHOOKS_SECRETS` (merged over the file) — and
+`webhooks.json`, or inline via `ITEMGUBBINS_BRIDGE_WEBHOOKS_SECRETS` (merged over the file) — and
 **never enters the database, the sync artefact or a backup**. An in-row secret, by contrast,
 travels with synced data, which typically means a NAS or a cloud drive.
 
@@ -1647,7 +1647,7 @@ override to be nervous about.** A Home Assistant instance at `homeassistant.loca
 Node-RED flow on `localhost`, needs:
 
 ```bash
-GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on
+ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on
 ```
 
 Be clear about what that opens: with it on, **any** subscription that reaches this bridge may
@@ -1664,8 +1664,8 @@ A subscription can attach static extra headers. Two families are **refused** and
 - **Credentials** — `authorization`, `proxy-authorization`, `cookie`, `set-cookie`. A subscription
   that could set these would be a way to aim *your* bridge at a third-party host carrying a header
   someone else chose: request forgery dressed as configuration.
-- **Headers the deliverer computes** — the whole `X-Gubbins-*` family (letting a subscription set
-  `X-Gubbins-Signature` would let it forge its own signature), plus `host`, `content-type`,
+- **Headers the deliverer computes** — the whole `X-ItemGubbins-*` family (letting a subscription set
+  `X-ItemGubbins-Signature` would let it forge its own signature), plus `host`, `content-type`,
   `content-length`, `transfer-encoding` and `connection`.
 
 The rule lives in [`../src/features/webhooks/headers.ts`](../src/features/webhooks/headers.ts) and
@@ -1742,8 +1742,8 @@ filter excluded the synthetic event). Three failure codes mean genuinely differe
 
 `GET /api/v1/events` holds the connection open and writes each event as a `data: <json>\n\n` frame
 (with an `id:` line for resumption and periodic `: heartbeat` comments), using the **same tokens
-+ rate limit** as every endpoint (`bridge:read`). Enable it with **`GUBBINS_BRIDGE_EVENTS=on`** — and it is
-also implied by `GUBBINS_BRIDGE_WEBHOOKS=on` (the two share one pipeline). When neither is on the
++ rate limit** as every endpoint (`bridge:read`). Enable it with **`ITEMGUBBINS_BRIDGE_EVENTS=on`** — and it is
+also implied by `ITEMGUBBINS_BRIDGE_WEBHOOKS=on` (the two share one pipeline). When neither is on the
 path is a `404`.
 
 > **One caveat on revocation.** The caller is identified when the request arrives, which is the
@@ -1771,9 +1771,9 @@ concurrent-stream count is capped (a `429` past the cap).
 > nothing was written. That is the point: an automation can react to the *question* (light the
 > shelf the answer names, wake a display, log the request). It also means the event **publishes
 > the search text**, which is why it has its own flag and is never implied by
-> `GUBBINS_BRIDGE_EVENTS`.
+> `ITEMGUBBINS_BRIDGE_EVENTS`.
 
-Set **`GUBBINS_BRIDGE_LOOKUP_EVENTS=on`** (default `off`). It rides the sinks you already have —
+Set **`ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on`** (default `off`). It rides the sinks you already have —
 SSE, webhooks, MQTT — so a lookup event reaches them exactly like any other; with no sink enabled
 there is nowhere to publish and nothing is sent. Enabling the SSE stream, webhooks or MQTT does
 **not** turn it on, and turning it on does **not** enable the SSE stream.
@@ -1824,7 +1824,7 @@ produces the same id — so deduping on `id` behaves exactly as it does for chan
 
 **Debouncing.** Voice assistants retry and people rephrase, so repeated **equivalent** lookups — the
 same normalised query resolving to the same items in the same locations — emit **once** per window
-(default **3 s**, set by `GUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS`; `0` disables it). The window is
+(default **3 s**, set by `ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS`; `0` disables it). The window is
 anchored at the emission that opened it, so a stream of retries cannot keep pushing it back. A
 different question, or the same wording now resolving somewhere else, emits immediately.
 
@@ -1836,33 +1836,33 @@ different question, or the same wording now resolving somewhere else, emits imme
 
 The bridge can **publish out** to your MQTT broker (Mosquitto, EMQX, the Home Assistant add-on, …),
 so a home-automation stack (Node-RED, Zigbee2MQTT-style pipelines, and especially **Home
-Assistant**) can react to Gubbins state and change events. The bridge is an MQTT **client** dialling
+Assistant**) can react to itemGubbins state and change events. The bridge is an MQTT **client** dialling
 *out* — it opens **no inbound port**, so this doesn't widen the bridge's attack surface. It is
 **off by default** and best-effort: a broker that is down, unreachable or rejects the credentials
 only logs a secret-free warning and retries with backoff — the HTTP API is unaffected.
 
-Enable it with **`GUBBINS_BRIDGE_MQTT=on`** and point `GUBBINS_BRIDGE_MQTT_URL` at your broker:
+Enable it with **`ITEMGUBBINS_BRIDGE_MQTT=on`** and point `ITEMGUBBINS_BRIDGE_MQTT_URL` at your broker:
 
 ```bash
 # in the git-ignored bridge/.env
-GUBBINS_BRIDGE_MQTT=on
-GUBBINS_BRIDGE_MQTT_URL=mqtt://127.0.0.1:1883        # or mqtts:// for TLS
-GUBBINS_BRIDGE_MQTT_USERNAME=<YOUR_MQTT_USERNAME>    # optional
-GUBBINS_BRIDGE_MQTT_PASSWORD=<YOUR_MQTT_PASSWORD>    # optional; .env only, never logged
+ITEMGUBBINS_BRIDGE_MQTT=on
+ITEMGUBBINS_BRIDGE_MQTT_URL=mqtt://127.0.0.1:1883        # or mqtts:// for TLS
+ITEMGUBBINS_BRIDGE_MQTT_USERNAME=<YOUR_MQTT_USERNAME>    # optional
+ITEMGUBBINS_BRIDGE_MQTT_PASSWORD=<YOUR_MQTT_PASSWORD>    # optional; .env only, never logged
 ```
 
 ### Topics
 
-Everything hangs under the prefix (default `gubbins`, override with `GUBBINS_BRIDGE_MQTT_PREFIX`):
+Everything hangs under the prefix (default `itemgubbins`, override with `ITEMGUBBINS_BRIDGE_MQTT_PREFIX`):
 
 | Topic | Retained? | Payload |
 | --- | --- | --- |
-| `gubbins/status` | yes | `online` / `offline` — the availability topic (also the MQTT Last-Will, so an ungraceful death flips it to `offline` automatically). Tracks **connection liveness** only: it stays `online` while the bridge keeps serving its last good data. |
-| `gubbins/summary/state` | yes | `{ itemsTotal, lowStockItems, outOfStockItems, locationsTotal, generatedAt }` — refreshed on every snapshot change. |
-| `gubbins/snapshot/state` | yes | `{ stale, reloadFailures, lastReloadAt, lastReloadError, lastReloadErrorAt }` — the [snapshot-freshness](#snapshot-freshness-and-health) verdict, the MQTT sibling of `/health`. Unlike the topics above it is **also published from the reload *failure* path**, so it still updates when the summary/location topics have frozen at their last good values. |
-| `gubbins/location/<id>/state` | yes | `{ id, name, itemCount, attributes }` — one per **user** location (the built-in `Unassigned` / `In Transit` buckets are omitted). See [location attributes](#location-attributes-your-custom-fields) below. |
-| `gubbins/event/<type>` | no | The EI-1 change event (the [same shape](#the-event-shape) the webhooks/SSE emit), e.g. `gubbins/event/item.low_stock`. Transient — a late subscriber doesn't replay history. |
-| `gubbins/locate` | **no** | The resolved answer to a "where is X?" lookup. Needs `GUBBINS_BRIDGE_LOOKUP_EVENTS=on` — see [the locate topic](#the-locate-topic-where-is-x-for-automations) below. Transient, deliberately. |
+| `itemgubbins/status` | yes | `online` / `offline` — the availability topic (also the MQTT Last-Will, so an ungraceful death flips it to `offline` automatically). Tracks **connection liveness** only: it stays `online` while the bridge keeps serving its last good data. |
+| `itemgubbins/summary/state` | yes | `{ itemsTotal, lowStockItems, outOfStockItems, locationsTotal, generatedAt }` — refreshed on every snapshot change. |
+| `itemgubbins/snapshot/state` | yes | `{ stale, reloadFailures, lastReloadAt, lastReloadError, lastReloadErrorAt }` — the [snapshot-freshness](#snapshot-freshness-and-health) verdict, the MQTT sibling of `/health`. Unlike the topics above it is **also published from the reload *failure* path**, so it still updates when the summary/location topics have frozen at their last good values. |
+| `itemgubbins/location/<id>/state` | yes | `{ id, name, itemCount, attributes }` — one per **user** location (the built-in `Unassigned` / `In Transit` buckets are omitted). See [location attributes](#location-attributes-your-custom-fields) below. |
+| `itemgubbins/event/<type>` | no | The EI-1 change event (the [same shape](#the-event-shape) the webhooks/SSE emit), e.g. `itemgubbins/event/item.low_stock`. Transient — a late subscriber doesn't replay history. |
+| `itemgubbins/locate` | **no** | The resolved answer to a "where is X?" lookup. Needs `ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on` — see [the locate topic](#the-locate-topic-where-is-x-for-automations) below. Transient, deliberately. |
 
 State is **retained** so a subscriber (or Home Assistant) that connects after the bridge sees the
 last-known values immediately. The low-stock / out-of-stock counts use the exact same rule as the
@@ -1888,8 +1888,8 @@ item count for a shelf that no longer exists.
 That has to work across a restart too: delete a location while the bridge is stopped and, on the
 next start, it is the *broker* that still holds the retained topic. The bridge cannot ask (it only
 publishes, it never subscribes), so it keeps a small file of what it last published —
-`mqtt-retained.json` in the working directory, or wherever `GUBBINS_BRIDGE_MQTT_STATE_FILE` points —
-and clears the difference on its first publish. Changing `GUBBINS_BRIDGE_MQTT_PREFIX` or the
+`mqtt-retained.json` in the working directory, or wherever `ITEMGUBBINS_BRIDGE_MQTT_STATE_FILE` points —
+and clears the difference on its first publish. Changing `ITEMGUBBINS_BRIDGE_MQTT_PREFIX` or the
 discovery prefix abandons a tree under the old one, so what it left there is blanked at start too.
 
 > **ℹ️ Note** The file holds location ids and topic prefixes: no secret, nothing that isn't already
@@ -1920,7 +1920,7 @@ field names normalise to the same key the first (by field name) wins.
 
 > **⚠️ Upgrading an existing MQTT setup?** Location attributes ride on the state topic whenever
 > MQTT publishing is on — there is **no separate flag** for them. So if you were already running
-> with `GUBBINS_BRIDGE_MQTT=on` before this existed, your locations' custom-field values begin
+> with `ITEMGUBBINS_BRIDGE_MQTT=on` before this existed, your locations' custom-field values begin
 > reaching your broker as soon as you upgrade, without you changing any configuration.
 >
 > That is the point of the feature, and a broker you run yourself is exactly where this data is
@@ -1935,20 +1935,20 @@ field names normalise to the same key the first (by field name) wins.
 > readable over HTTP unless a caller explicitly asks for it.
 
 With [discovery](#home-assistant-mqtt-discovery-no-custom-component) on, these arrive as **entity
-attributes** on `sensor.gubbins_location_<id>`, so an automation reads them directly:
+attributes** on `sensor.itemgubbins_location_<id>`, so an automation reads them directly:
 
 ```yaml
 # turn on whichever light the location's "HA Entity" field names
 service: light.turn_on
 target:
-  entity_id: "{{ state_attr('sensor.gubbins_location_bin_42', 'ha_entity') }}"
+  entity_id: "{{ state_attr('sensor.itemgubbins_location_bin_42', 'ha_entity') }}"
 ```
 
 ### The locate topic: "where is X?" for automations
 
-With **`GUBBINS_BRIDGE_LOOKUP_EVENTS=on`** (the same flag as
+With **`ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on`** (the same flag as
 [lookup events](#lookup-events--read-triggered-opt-in-separate-flag) — there is no separate one), a
-resolved "where is X?" lookup is also published to a single fixed topic, `gubbins/locate`, with the
+resolved "where is X?" lookup is also published to a single fixed topic, `itemgubbins/locate`, with the
 answer flattened to the top level:
 
 ```json
@@ -1969,51 +1969,51 @@ answer flattened to the top level:
 ```
 
 Combined with the location attributes above, that is a complete "ask where it is, light that bin"
-path in **Node-RED or a plain MQTT trigger, with no `custom_components/gubbins` installed**: trigger
-on `gubbins/locate`, read `locationIds[0]`, and look up that location's `ha_entity` attribute.
-(The event also still appears on `gubbins/event/lookup.resolved` in its untouched event shape, for
+path in **Node-RED or a plain MQTT trigger, with no `custom_components/itemgubbins` installed**: trigger
+on `itemgubbins/locate`, read `locationIds[0]`, and look up that location's `ha_entity` attribute.
+(The event also still appears on `itemgubbins/event/lookup.resolved` in its untouched event shape, for
 anything consuming the event stream generically.)
 
-> **⚠️ Transient, not retained — deliberately.** Unlike the state topics, `gubbins/locate` is
+> **⚠️ Transient, not retained — deliberately.** Unlike the state topics, `itemgubbins/locate` is
 > published **without** the retain flag, and never will be. A retained locate message would be
 > re-delivered to every client that connects later, so restarting Home Assistant at midnight would
 > light a bin over a question somebody asked at lunchtime. It answers a question asked *now*, so it
 > exists only for whoever is listening now.
 
-With the flag off — its default — nothing is ever published to `gubbins/locate`.
+With the flag off — its default — nothing is ever published to `itemgubbins/locate`.
 
 ### Home Assistant MQTT discovery (no custom component)
 
-Set **`GUBBINS_BRIDGE_MQTT_DISCOVERY=on`** to *also* publish Home Assistant
+Set **`ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY=on`** to *also* publish Home Assistant
 [MQTT-discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery) configs
-(retained, under the `homeassistant/` prefix — override with `GUBBINS_BRIDGE_MQTT_DISCOVERY_PREFIX`).
-Home Assistant then **auto-creates** the entities with **no `custom_components/gubbins` at all** —
+(retained, under the `homeassistant/` prefix — override with `ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY_PREFIX`).
+Home Assistant then **auto-creates** the entities with **no `custom_components/itemgubbins` at all** —
 this is an *alternative* to the [custom component](../homeassistant/README.md); pick one. It creates,
-under a single "Gubbins" device: `sensor.gubbins_items_total`, `sensor.gubbins_low_stock_items`,
-`sensor.gubbins_out_of_stock_items`, `sensor.gubbins_locations_total`, a
-`binary_sensor.gubbins_low_stock` (problem class, `on` when anything is low), a
-`binary_sensor.gubbins_snapshot_stale` (problem class, `on` when the bridge is knowingly serving
+under a single "itemGubbins" device: `sensor.itemgubbins_items_total`, `sensor.itemgubbins_low_stock_items`,
+`sensor.itemgubbins_out_of_stock_items`, `sensor.itemgubbins_locations_total`, a
+`binary_sensor.itemgubbins_low_stock` (problem class, `on` when anything is low), a
+`binary_sensor.itemgubbins_snapshot_stale` (problem class, `on` when the bridge is knowingly serving
 [out-of-date data](#snapshot-freshness-and-health), with the reload counters as entity attributes),
-and one `sensor.gubbins_location_<id>` per user location — each carrying that location's
+and one `sensor.itemgubbins_location_<id>` per user location — each carrying that location's
 [custom fields as entity attributes](#location-attributes-your-custom-fields). The discovery layout is re-published whenever a
 location is added/removed/renamed and on every reconnect (so a broker that restarted without
 persistence re-learns it). Entity names are **device-relative** — Home Assistant prefixes the
-"Gubbins" device name itself, so they display as *Gubbins*, *Gubbins Low stock items*, *Gubbins
+"itemGubbins" device name itself, so they display as *itemGubbins*, *itemGubbins Low stock items*, *itemGubbins
 Location Store Room* and so on, never doubled up.
 
 ```bash
 # verify the bridge is publishing (subscribe to everything under the prefix)
-mosquitto_sub -h 127.0.0.1 -t 'gubbins/#' -v
+mosquitto_sub -h 127.0.0.1 -t 'itemgubbins/#' -v
 ```
 
 ## Home Assistant reads (opt-in)
 
-Everything else here flows *outward* — Gubbins publishes inventory state to Home Assistant. This
+Everything else here flows *outward* — itemGubbins publishes inventory state to Home Assistant. This
 is the one capability that flows the other way: it lets the app's **"Count by weight"** screen read
 a live weight off a Home Assistant **scale entity**, instead of you reading the scale and typing
 the figure in.
 
-**Off by default.** With `GUBBINS_BRIDGE_HA` unset, `/api/v1/scale/*` is a `404` and the app shows
+**Off by default.** With `ITEMGUBBINS_BRIDGE_HA` unset, `/api/v1/scale/*` is a `404` and the app shows
 no scale controls at all — manual entry is, and remains, the default path.
 
 ### Why the bridge, and not the app directly
@@ -2027,9 +2027,9 @@ browser storage — the app never sees it, only the resulting weight.
 ### Enabling it
 
 ```bash
-GUBBINS_BRIDGE_HA=on
-GUBBINS_BRIDGE_HA_URL=http://homeassistant.local:8123
-GUBBINS_BRIDGE_HA_TOKEN=<YOUR_HOME_ASSISTANT_TOKEN>
+ITEMGUBBINS_BRIDGE_HA=on
+ITEMGUBBINS_BRIDGE_HA_URL=http://homeassistant.local:8123
+ITEMGUBBINS_BRIDGE_HA_TOKEN=<YOUR_HOME_ASSISTANT_TOKEN>
 ```
 
 Create the token in Home Assistant under **Profile → Security → Long-lived access tokens**.
@@ -2041,14 +2041,14 @@ Create the token in Home Assistant under **Profile → Security → Long-lived a
 ### Finding Home Assistant instead of typing its URL (opt-in)
 
 The bridge already advertises *itself* over mDNS (see [mDNS / zeroconf discovery](#mdns--zeroconf-discovery))
-so Home Assistant can find it. This is the reverse: rather than typing `GUBBINS_BRIDGE_HA_URL` and
+so Home Assistant can find it. This is the reverse: rather than typing `ITEMGUBBINS_BRIDGE_HA_URL` and
 finding out at startup that you mistyped it, let the bridge ask the LAN where Home Assistant is.
 
 ```bash
-GUBBINS_BRIDGE_HA=on
-GUBBINS_BRIDGE_HA_DISCOVERY=on
-GUBBINS_BRIDGE_HA_TOKEN=<YOUR_HOME_ASSISTANT_TOKEN>
-# GUBBINS_BRIDGE_HA_URL left unset — the bridge fills it in
+ITEMGUBBINS_BRIDGE_HA=on
+ITEMGUBBINS_BRIDGE_HA_DISCOVERY=on
+ITEMGUBBINS_BRIDGE_HA_TOKEN=<YOUR_HOME_ASSISTANT_TOKEN>
+# ITEMGUBBINS_BRIDGE_HA_URL left unset — the bridge fills it in
 ```
 
 ```text
@@ -2058,7 +2058,7 @@ Home Assistant discovered on the LAN: "Home" at http://homeassistant.local:8123.
 
 **Off by default**, like everything else that touches the network. Three things to know:
 
-- **An explicit URL always wins.** Set `GUBBINS_BRIDGE_HA_URL` and discovery is skipped entirely —
+- **An explicit URL always wins.** Set `ITEMGUBBINS_BRIDGE_HA_URL` and discovery is skipped entirely —
   it only ever supplies a *default* for a value you left unset.
 - **It finds an address, not a credential.** A discovered instance is a suggestion, not a trust
   decision: your long-lived access token is still required, and the bridge still cannot call a Home
@@ -2079,8 +2079,8 @@ rather than the first time someone opens **Count by weight**:
 
 ```text
 Home Assistant reachable at http://homeassistant.local:8123 and the access token was accepted.
-Home Assistant at http://homeassistant.local:8123 REJECTED the access token — check GUBBINS_BRIDGE_HA_TOKEN …
-Home Assistant at http://homeassistant.local:8123 could not be reached — check GUBBINS_BRIDGE_HA_URL …
+Home Assistant at http://homeassistant.local:8123 REJECTED the access token — check ITEMGUBBINS_BRIDGE_HA_TOKEN …
+Home Assistant at http://homeassistant.local:8123 could not be reached — check ITEMGUBBINS_BRIDGE_HA_URL …
 ```
 
 The check **never blocks or fails startup**: it runs after the bridge is already listening, so a
@@ -2160,7 +2160,7 @@ capability, so the endpoint must not double as a way to probe the rest of your h
 thermostat or a presence sensor is indistinguishable from an entity that was never there — the
 bridge never reports its state, its unit, or when it last changed.
 
-Gubbins stores mass canonically in grams; a scale reports whatever unit its integration chose. The
+itemGubbins stores mass canonically in grams; a scale reports whatever unit its integration chose. The
 bridge converts `mg`, `g`, `kg`, `oz`, `lb` and `st` — and treats anything else as **not a scale**
 (so, a `404`) rather than guessing. That strictness is deliberate: a mis-read unit would not
 produce a slightly-wrong number, it would multiply the resulting stock count by a factor of a
@@ -2176,7 +2176,7 @@ A **genuine** scale that can't be read right now is a `409`, never a `200` with 
 
 ### Using it in the app
 
-In Gubbins, open an item → **Count by weight**. When a bridge with this capability is configured
+In itemGubbins, open an item → **Count by weight**. When a bridge with this capability is configured
 (Settings → the same bridge URL and token used for "push to bridge"), the dialog gains a **scale
 picker** and a **Read the scale** button; the reading lands in the "Weight on scale" field, in
 your chosen weight unit, and everything after that — the tare, the count, the confidence band —
@@ -2187,7 +2187,7 @@ works exactly as it does for a typed figure.
 This is the **single authoritative list** of what the bridge can do and how you turn each
 capability on. There are **two independent gates**, and both must let a request through:
 
-1. **What the operator enabled** — the `GUBBINS_BRIDGE_*` capability flags, set in the
+1. **What the operator enabled** — the `ITEMGUBBINS_BRIDGE_*` capability flags, set in the
    environment where the bridge runs. The design rule is **read-only by default,
    per-capability opt-in**: with **no capability flag set**, the bridge only ever *reads* your
    snapshot and *serves* read endpoints — it never writes your inventory and never connects out.
@@ -2223,13 +2223,13 @@ parameter — see their sections):
 capability can change your stock (always via the app's own §7.3 sync merge — never bespoke SQL);
 "Direction" is whether the capability serves *in*, sends *out*, or advertises on the LAN:
 
-| Flag (`GUBBINS_BRIDGE_…`) | Turns on | Direction | Writes inventory? | Caller must also hold / secrets |
+| Flag (`ITEMGUBBINS_BRIDGE_…`) | Turns on | Direction | Writes inventory? | Caller must also hold / secrets |
 | --- | --- | --- | --- | --- |
 | `ALLOW_WRITES` | [Limited stock and loan writes](#limited-writes-opt-in) — `POST /api/v1/items/{id}/adjust-quantity` \| `/adjust-gauge` \| `/check-out` \| `/check-in` \| `/transfer-stock`, plus the matching [MCP write tools](#write-tools-opt-in) (JSON source only). | inbound (HTTP + MCP stdio) | **Yes** — quantity/gauge adjust, lend & return, and moving stock between locations, round-tripped through the sync merge, attributed over HTTP to the token's owner. A check-out naming an unknown contact also creates that contact. | `bridge:write` + `stock:write` over HTTP (`checkouts:write` instead, for `check-out` / `check-in`) — the flag opens the route, the role decides who may use it. The MCP tools have **no credential and no permission check** (stdio's boundary is the OS process), so enabling this trusts whoever can launch the server. No new operator secret. |
 | `ALLOW_PUSH` | [Snapshot push](#snapshot-push-opt-in) — `POST /api/v1/snapshot` (the PWA "push to bridge"; JSON source only). | inbound (HTTP) | **Yes — wider than `ALLOW_WRITES`.** Merges a caller-supplied snapshot into the **whole** served dataset through the app's §7.3 reconcile (no *bespoke* SQL), so it can reshape **any** row — not just a bounded stock delta. | `bridge:write` + `sync:write`. No new operator secret. |
 | `EVENTS` | [SSE event stream](#events-webhooks--sse-opt-in) — `GET /api/v1/events`. | outbound (pull) | No — read-only change events. | `bridge:read`. No new operator secret. |
-| `LOOKUP_EVENTS` | [Read-triggered lookup events](#lookup-events--read-triggered-opt-in-separate-flag) — one `lookup.resolved` per resolved "where is X?" lookup, published to whichever sinks you enabled; with MQTT on, also to the transient [`gubbins/locate`](#the-locate-topic-where-is-x-for-automations) topic. | outbound (push) | No — it is a read; nothing is written. | Nothing beyond the lookup itself — but it publishes the **search text**, so it is deliberately **not** implied by `EVENTS`. |
-| `WEBHOOKS` | [Outbound signed webhooks](#events-webhooks--sse-opt-in) (also implies `EVENTS`). Targets are the webhooks configured **in the app** (read from the snapshot the bridge already hydrates) merged with the operator's file/env list. Adds the read-only `GET /api/v1/webhooks/deliveries` log and `POST /api/v1/webhooks/test` (fires a synthetic event at one subscription through the real delivery path). | outbound (push) | No — an event never mutates inventory. | `bridge:read` + `settings:read` for the delivery log; `bridge:write` + `settings:write` to fire a test. Signing secrets in the **git-ignored** `webhooks.json` / `GUBBINS_BRIDGE_WEBHOOKS_TARGETS` / `GUBBINS_BRIDGE_WEBHOOKS_SECRETS` / `.env` only. An app-configured webhook may name a secret held here (`secret_ref`) so its value never enters the database; an **unresolvable** ref drops that subscription rather than delivering it unsigned. Delivery to loopback/private/metadata addresses is **refused** unless `GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on`. |
+| `LOOKUP_EVENTS` | [Read-triggered lookup events](#lookup-events--read-triggered-opt-in-separate-flag) — one `lookup.resolved` per resolved "where is X?" lookup, published to whichever sinks you enabled; with MQTT on, also to the transient [`itemgubbins/locate`](#the-locate-topic-where-is-x-for-automations) topic. | outbound (push) | No — it is a read; nothing is written. | Nothing beyond the lookup itself — but it publishes the **search text**, so it is deliberately **not** implied by `EVENTS`. |
+| `WEBHOOKS` | [Outbound signed webhooks](#events-webhooks--sse-opt-in) (also implies `EVENTS`). Targets are the webhooks configured **in the app** (read from the snapshot the bridge already hydrates) merged with the operator's file/env list. Adds the read-only `GET /api/v1/webhooks/deliveries` log and `POST /api/v1/webhooks/test` (fires a synthetic event at one subscription through the real delivery path). | outbound (push) | No — an event never mutates inventory. | `bridge:read` + `settings:read` for the delivery log; `bridge:write` + `settings:write` to fire a test. Signing secrets in the **git-ignored** `webhooks.json` / `ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS` / `ITEMGUBBINS_BRIDGE_WEBHOOKS_SECRETS` / `.env` only. An app-configured webhook may name a secret held here (`secret_ref`) so its value never enters the database; an **unresolvable** ref drops that subscription rather than delivering it unsigned. Delivery to loopback/private/metadata addresses is **refused** unless `ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on`. |
 | `MQTT` | [Outbound MQTT publishing](#mqtt-publishing-opt-in) — state + events to your broker (a *client* dialling out; no inbound port). Location state includes that location's [custom-field values as attributes](#location-attributes-your-custom-fields) — **all of them, automatically, with no separate flag**, so enabling `MQTT` is what consents to publishing them. | outbound (push) | No — publishes read-only facts only. | Broker `…_MQTT_USERNAME` / `…_MQTT_PASSWORD` in `.env` only; **never logged**. |
 | `MQTT_DISCOVERY` | [Home Assistant MQTT discovery](#home-assistant-mqtt-discovery-no-custom-component) configs (sub-flag of `MQTT`), including the location attributes above. | outbound (push) | No. | None new (uses the MQTT connection above). |
 | `HA` | [Home Assistant reads](#home-assistant-reads-opt-in) — `GET /api/v1/scale/{entities,state,stream}`, so "count by weight" can read a scale entity, or watch one live. | outbound (pull) | No — reads a weight; the resulting stock change is the user's own action in the app. | `bridge:read`. Home Assistant `…_HA_TOKEN` in `.env` only; **never logged, never sent to the app**. |
@@ -2244,10 +2244,10 @@ Notes that apply across the table:
   live only in the git-ignored `.env` / `webhooks.json`; `.env.example` and `webhooks.example.json`
   hold placeholders only. API tokens and item data are never written to the logs, and the bridge
   stores only a **hash** of each token, never the token itself.
-- **Enabling an outbound/write capability and binding the LAN (`GUBBINS_BRIDGE_HOST=0.0.0.0`) is a
+- **Enabling an outbound/write capability and binding the LAN (`ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`) is a
   deliberate double opt-in.** The safest posture keeps the bridge on the `127.0.0.1` default.
 - **Access is granted and withdrawn in the app, not here.** No flag in this table mints, widens or
-  revokes a caller's access — that is a token and a role, both managed in Gubbins, both taking
+  revokes a caller's access — that is a token and a role, both managed in itemGubbins, both taking
   effect as soon as the change reaches this bridge's snapshot.
 
 The full environment-variable reference (including the non-capability tuning knobs — host, port,
@@ -2267,43 +2267,43 @@ the ambient process environment (so systemd/Docker can supply the values instead
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `GUBBINS_SNAPSHOT_PATH` | **yes** | — | Absolute path to the data source: either the synced `gubbins-sync.json` the PWA writes, **or** a raw exported `.sqlite` database. The kind is auto-detected (extension + magic bytes) — see [Data sources](#data-sources-json-snapshot-or-raw-sqlite). |
-| `GUBBINS_BRIDGE_HOST` | no | `127.0.0.1` | Bind address. `127.0.0.1` = loopback only. Set `0.0.0.0` to **deliberately** expose on the LAN (logged as a warning). |
-| `GUBBINS_BRIDGE_PORT` | no | `8787` | TCP port. |
-| `GUBBINS_BRIDGE_RATE_CAPACITY` | no | `60` | Per-client burst (requests back-to-back). `0` disables the rate limiter entirely. |
-| `GUBBINS_BRIDGE_RATE_REFILL` | no | `1` | Per-client sustained rate (requests/second) once the burst is spent. |
-| `GUBBINS_BRIDGE_ALLOWED_ORIGINS` | no | *(hosted app)* | Comma-separated list of **browser origins** allowed to read a bridge response cross-origin (CORS). Defaults to the hosted app origin `https://bootblock.github.io`; **loopback origins (a dev server) are always allowed on top**. Add your own PWA origin here if you self-host the app on another domain and use "push to bridge" from the browser. Set to `*` to restore the old permissive wildcard. Only browsers are affected — a non-browser client (Home Assistant, `curl`, a scrape) sends no `Origin` and is unaffected. See [Cross-origin (CORS) policy](#cross-origin-cors-policy). |
-| `GUBBINS_BRIDGE_MDNS` | no | `off` | Advertise over mDNS so Home Assistant can auto-discover the bridge. `on` to enable. Carries **no secret**; only meaningful when LAN-exposed (auto-skipped on the loopback default). See [mDNS / zeroconf discovery](#mdns--zeroconf-discovery). |
-| `GUBBINS_BRIDGE_MDNS_NAME` | no | `Gubbins Bridge` | Service instance name shown in a discovery browser. |
-| `GUBBINS_BRIDGE_ID` | no | *(self-minted)* | Pin this bridge's [stable identity](#the-bridges-stable-identity) — how a consumer recognises the same bridge again after its address changes. Normally left unset: the bridge mints one on first start and remembers it. **Not a secret** (it authorises nothing, and is advertised over mDNS by design). Set it to carry the identity across a move to different hardware. |
-| `GUBBINS_BRIDGE_ID_FILE` | no | `bridge-id` | Where that self-minted id is remembered, relative to the working directory. The shipped systemd unit and Docker image already set it to a writable path (`/var/lib/gubbins-bridge/bridge-id` and `/state/bridge-id`); mount a volume at `/state` so a **recreated** container keeps its identity. |
-| `GUBBINS_BRIDGE_ALLOW_WRITES` | no | `off` | Enable the opt-in [limited write endpoints](#limited-writes-opt-in) (quantity/gauge adjust, check out & in, move stock between locations) **and the matching [MCP write tools](#write-tools-opt-in)**. **Off by default — the bridge is read-only unless this (or `GUBBINS_BRIDGE_ALLOW_PUSH`) is `on`.** HTTP writes additionally need the caller to hold `bridge:write` + `stock:write` (or `checkouts:write` for the two loan endpoints); the MCP tools are gated by process launch alone (stdio carries no credential). |
-| `GUBBINS_BRIDGE_ALLOW_PUSH` | no | `off` | Enable the opt-in [snapshot-ingest endpoint](#snapshot-push-opt-in) (`POST /api/v1/snapshot`, the PWA "push to bridge"). **Off by default**; a **separate** opt-in from writes but a **strictly wider privilege** — a push merges caller-supplied content into the **whole** dataset, not a bounded stock delta, so treat it as at least as sensitive as writes. JSON source only. Same rate limit; the caller needs `bridge:write` + `sync:write`. |
-| `GUBBINS_BRIDGE_MAX_PUSH_BYTES` | no | `67108864` | Hard cap (bytes) on a pushed snapshot; default 64 MiB. An over-large push is rejected with `413`. Lower it on a constrained host. |
-| `GUBBINS_BRIDGE_STALE_AFTER_FAILURES` | no | `3` | Consecutive failed snapshot reloads before [`/health`](#snapshot-freshness-and-health) reports the served data as stale (`ok: false`). `0` keeps the counters but never flips `ok`. |
-| `GUBBINS_BRIDGE_EVENTS` | no | `off` | Enable the opt-in read-only [SSE event stream](#events-webhooks--sse-opt-in) at `GET /api/v1/events`. **Off by default** (the path is `404` when off). Implied by `GUBBINS_BRIDGE_WEBHOOKS`. Same rate limit; the caller needs `bridge:read`. |
-| `GUBBINS_BRIDGE_LOOKUP_EVENTS` | no | `off` | Also emit the **read-triggered** [`lookup.resolved` event](#lookup-events--read-triggered-opt-in-separate-flag) when a "where is X?" lookup resolves. **Off by default and deliberately NOT implied by `GUBBINS_BRIDGE_EVENTS`** — it publishes the search text, so it is its own explicit choice. Needs a sink (SSE / webhooks / MQTT) to reach. |
-| `GUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS` | no | `3000` | Window (ms) in which repeated **equivalent** lookups emit once. Clamped to `[0, 600000]`; `0` disables debouncing. |
-| `GUBBINS_BRIDGE_WEBHOOKS` | no | `off` | Enable opt-in signed [outbound webhooks](#events-webhooks--sse-opt-in). **Off by default**; also lights up the event stream (shared pipeline). A webhook never mutates inventory. |
-| `GUBBINS_BRIDGE_WEBHOOKS_FILE` | no | `webhooks.json` | Path to the **git-ignored** JSON webhook-target list. The target **secrets live only here** — never in a committed file. Point it outside the repo, or keep the name matching `webhooks*.json` — that is the shape the `.gitignore` / `.dockerignore` rules match, so a file called anything else is neither kept out of git nor out of a Docker image. |
-| `GUBBINS_BRIDGE_WEBHOOKS_TARGETS` | no | — | The whole target list inline as JSON (wins over the file). Carries secrets, so keep it in the git-ignored `.env` only. |
-| `GUBBINS_BRIDGE_WEBHOOKS_SECRETS` | no | — | Inline JSON `{ "name": "secret" }` map resolving the secret **name** an app-configured webhook may sign with, so the value never enters the database (and therefore never the sync artefact or a backup). Merged over any `"secrets"` block in the targets file. A webhook naming a secret that is not configured is **not delivered** — never delivered unsigned. Keep it in the git-ignored `.env` only. |
-| `GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE` | no | `off` | Allow webhook delivery to loopback, link-local, private and cloud-metadata addresses. **Off by default** — a webhook URL is user-supplied and arrives over sync, and the bridge sits on the LAN, so this is the feature's primary SSRF control. Turn it on to reach your own Home Assistant / Node-RED on the LAN. |
-| `GUBBINS_BRIDGE_MQTT` | no | `off` | Enable opt-in [outbound MQTT publishing](#mqtt-publishing-opt-in) (state + events to your broker). **Off by default**; outbound-only (no inbound port). Does **not** expose the SSE HTTP endpoint. |
-| `GUBBINS_BRIDGE_MQTT_URL` | when MQTT on | — | Broker URL: `mqtt://host:port` (plaintext, default port 1883) or `mqtts://host:port` (TLS, default 8883). Any `user:pass@` in the URL is ignored — use the vars below. |
-| `GUBBINS_BRIDGE_MQTT_USERNAME` | no | — | Broker username. Keep it in the git-ignored `.env`. |
-| `GUBBINS_BRIDGE_MQTT_PASSWORD` | no | — | Broker password. `.env` only; **never logged**. |
-| `GUBBINS_BRIDGE_MQTT_PREFIX` | no | `gubbins` | Topic prefix every published topic hangs under. |
-| `GUBBINS_BRIDGE_MQTT_CLIENT_ID` | no | `gubbins-bridge` | The MQTT client identifier. |
-| `GUBBINS_BRIDGE_MQTT_DISCOVERY` | no | `off` | Also publish [Home Assistant MQTT-discovery](#home-assistant-mqtt-discovery-no-custom-component) configs so HA auto-creates entities with no custom component. Only meaningful when MQTT is on. |
-| `GUBBINS_BRIDGE_MQTT_DISCOVERY_PREFIX` | no | `homeassistant` | HA discovery prefix (match HA's `discovery_prefix` if you changed it). |
-| `GUBBINS_BRIDGE_MQTT_STATE_FILE` | no | `mqtt-retained.json` | Where the bridge remembers which retained topics it has published, so a location deleted **while the bridge was stopped** is still cleared off the broker (and its HA entity removed). Relative to the working directory; the shipped systemd unit and Docker image point it at a writable path. Holds location ids and topic prefixes only — no secret. |
-| `GUBBINS_BRIDGE_HA` | no | `off` | Enable opt-in [Home Assistant reads](#home-assistant-reads-opt-in) so "Count by weight" can read a scale entity. **Off by default** (`/api/v1/scale/*` is `404` when off). Outbound-only and read-only — the bridge cannot call a service. |
-| `GUBBINS_BRIDGE_HA_URL` | when HA on¹ | — | Base URL of your Home Assistant instance, e.g. `http://homeassistant.local:8123`. |
-| `GUBBINS_BRIDGE_HA_TOKEN` | when HA on | — | Home Assistant long-lived access token. `.env` only; **never logged** and never sent to the app. |
-| `GUBBINS_BRIDGE_HA_DISCOVERY` | no | `off` | Find Home Assistant on the LAN over mDNS and use its advertised address when `GUBBINS_BRIDGE_HA_URL` is unset. **Off by default**; an explicit URL always wins. Supplies an **address only** — the token above is still required. See [Finding Home Assistant](#finding-home-assistant-instead-of-typing-its-url-opt-in). |
+| `ITEMGUBBINS_SNAPSHOT_PATH` | **yes** | — | Absolute path to the data source: either the synced `itemgubbins-sync.json` the PWA writes, **or** a raw exported `.sqlite` database. The kind is auto-detected (extension + magic bytes) — see [Data sources](#data-sources-json-snapshot-or-raw-sqlite). |
+| `ITEMGUBBINS_BRIDGE_HOST` | no | `127.0.0.1` | Bind address. `127.0.0.1` = loopback only. Set `0.0.0.0` to **deliberately** expose on the LAN (logged as a warning). |
+| `ITEMGUBBINS_BRIDGE_PORT` | no | `8787` | TCP port. |
+| `ITEMGUBBINS_BRIDGE_RATE_CAPACITY` | no | `60` | Per-client burst (requests back-to-back). `0` disables the rate limiter entirely. |
+| `ITEMGUBBINS_BRIDGE_RATE_REFILL` | no | `1` | Per-client sustained rate (requests/second) once the burst is spent. |
+| `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS` | no | *(hosted app)* | Comma-separated list of **browser origins** allowed to read a bridge response cross-origin (CORS). Defaults to the hosted app origin `https://bootblock.github.io`; **loopback origins (a dev server) are always allowed on top**. Add your own PWA origin here if you self-host the app on another domain and use "push to bridge" from the browser. Set to `*` to restore the old permissive wildcard. Only browsers are affected — a non-browser client (Home Assistant, `curl`, a scrape) sends no `Origin` and is unaffected. See [Cross-origin (CORS) policy](#cross-origin-cors-policy). |
+| `ITEMGUBBINS_BRIDGE_MDNS` | no | `off` | Advertise over mDNS so Home Assistant can auto-discover the bridge. `on` to enable. Carries **no secret**; only meaningful when LAN-exposed (auto-skipped on the loopback default). See [mDNS / zeroconf discovery](#mdns--zeroconf-discovery). |
+| `ITEMGUBBINS_BRIDGE_MDNS_NAME` | no | `itemGubbins Bridge` | Service instance name shown in a discovery browser. |
+| `ITEMGUBBINS_BRIDGE_ID` | no | *(self-minted)* | Pin this bridge's [stable identity](#the-bridges-stable-identity) — how a consumer recognises the same bridge again after its address changes. Normally left unset: the bridge mints one on first start and remembers it. **Not a secret** (it authorises nothing, and is advertised over mDNS by design). Set it to carry the identity across a move to different hardware. |
+| `ITEMGUBBINS_BRIDGE_ID_FILE` | no | `bridge-id` | Where that self-minted id is remembered, relative to the working directory. The shipped systemd unit and Docker image already set it to a writable path (`/var/lib/itemgubbins-bridge/bridge-id` and `/state/bridge-id`); mount a volume at `/state` so a **recreated** container keeps its identity. |
+| `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` | no | `off` | Enable the opt-in [limited write endpoints](#limited-writes-opt-in) (quantity/gauge adjust, check out & in, move stock between locations) **and the matching [MCP write tools](#write-tools-opt-in)**. **Off by default — the bridge is read-only unless this (or `ITEMGUBBINS_BRIDGE_ALLOW_PUSH`) is `on`.** HTTP writes additionally need the caller to hold `bridge:write` + `stock:write` (or `checkouts:write` for the two loan endpoints); the MCP tools are gated by process launch alone (stdio carries no credential). |
+| `ITEMGUBBINS_BRIDGE_ALLOW_PUSH` | no | `off` | Enable the opt-in [snapshot-ingest endpoint](#snapshot-push-opt-in) (`POST /api/v1/snapshot`, the PWA "push to bridge"). **Off by default**; a **separate** opt-in from writes but a **strictly wider privilege** — a push merges caller-supplied content into the **whole** dataset, not a bounded stock delta, so treat it as at least as sensitive as writes. JSON source only. Same rate limit; the caller needs `bridge:write` + `sync:write`. |
+| `ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES` | no | `67108864` | Hard cap (bytes) on a pushed snapshot; default 64 MiB. An over-large push is rejected with `413`. Lower it on a constrained host. |
+| `ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES` | no | `3` | Consecutive failed snapshot reloads before [`/health`](#snapshot-freshness-and-health) reports the served data as stale (`ok: false`). `0` keeps the counters but never flips `ok`. |
+| `ITEMGUBBINS_BRIDGE_EVENTS` | no | `off` | Enable the opt-in read-only [SSE event stream](#events-webhooks--sse-opt-in) at `GET /api/v1/events`. **Off by default** (the path is `404` when off). Implied by `ITEMGUBBINS_BRIDGE_WEBHOOKS`. Same rate limit; the caller needs `bridge:read`. |
+| `ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS` | no | `off` | Also emit the **read-triggered** [`lookup.resolved` event](#lookup-events--read-triggered-opt-in-separate-flag) when a "where is X?" lookup resolves. **Off by default and deliberately NOT implied by `ITEMGUBBINS_BRIDGE_EVENTS`** — it publishes the search text, so it is its own explicit choice. Needs a sink (SSE / webhooks / MQTT) to reach. |
+| `ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS` | no | `3000` | Window (ms) in which repeated **equivalent** lookups emit once. Clamped to `[0, 600000]`; `0` disables debouncing. |
+| `ITEMGUBBINS_BRIDGE_WEBHOOKS` | no | `off` | Enable opt-in signed [outbound webhooks](#events-webhooks--sse-opt-in). **Off by default**; also lights up the event stream (shared pipeline). A webhook never mutates inventory. |
+| `ITEMGUBBINS_BRIDGE_WEBHOOKS_FILE` | no | `webhooks.json` | Path to the **git-ignored** JSON webhook-target list. The target **secrets live only here** — never in a committed file. Point it outside the repo, or keep the name matching `webhooks*.json` — that is the shape the `.gitignore` / `.dockerignore` rules match, so a file called anything else is neither kept out of git nor out of a Docker image. |
+| `ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS` | no | — | The whole target list inline as JSON (wins over the file). Carries secrets, so keep it in the git-ignored `.env` only. |
+| `ITEMGUBBINS_BRIDGE_WEBHOOKS_SECRETS` | no | — | Inline JSON `{ "name": "secret" }` map resolving the secret **name** an app-configured webhook may sign with, so the value never enters the database (and therefore never the sync artefact or a backup). Merged over any `"secrets"` block in the targets file. A webhook naming a secret that is not configured is **not delivered** — never delivered unsigned. Keep it in the git-ignored `.env` only. |
+| `ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE` | no | `off` | Allow webhook delivery to loopback, link-local, private and cloud-metadata addresses. **Off by default** — a webhook URL is user-supplied and arrives over sync, and the bridge sits on the LAN, so this is the feature's primary SSRF control. Turn it on to reach your own Home Assistant / Node-RED on the LAN. |
+| `ITEMGUBBINS_BRIDGE_MQTT` | no | `off` | Enable opt-in [outbound MQTT publishing](#mqtt-publishing-opt-in) (state + events to your broker). **Off by default**; outbound-only (no inbound port). Does **not** expose the SSE HTTP endpoint. |
+| `ITEMGUBBINS_BRIDGE_MQTT_URL` | when MQTT on | — | Broker URL: `mqtt://host:port` (plaintext, default port 1883) or `mqtts://host:port` (TLS, default 8883). Any `user:pass@` in the URL is ignored — use the vars below. |
+| `ITEMGUBBINS_BRIDGE_MQTT_USERNAME` | no | — | Broker username. Keep it in the git-ignored `.env`. |
+| `ITEMGUBBINS_BRIDGE_MQTT_PASSWORD` | no | — | Broker password. `.env` only; **never logged**. |
+| `ITEMGUBBINS_BRIDGE_MQTT_PREFIX` | no | `itemgubbins` | Topic prefix every published topic hangs under. |
+| `ITEMGUBBINS_BRIDGE_MQTT_CLIENT_ID` | no | `itemgubbins-bridge` | The MQTT client identifier. |
+| `ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY` | no | `off` | Also publish [Home Assistant MQTT-discovery](#home-assistant-mqtt-discovery-no-custom-component) configs so HA auto-creates entities with no custom component. Only meaningful when MQTT is on. |
+| `ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY_PREFIX` | no | `homeassistant` | HA discovery prefix (match HA's `discovery_prefix` if you changed it). |
+| `ITEMGUBBINS_BRIDGE_MQTT_STATE_FILE` | no | `mqtt-retained.json` | Where the bridge remembers which retained topics it has published, so a location deleted **while the bridge was stopped** is still cleared off the broker (and its HA entity removed). Relative to the working directory; the shipped systemd unit and Docker image point it at a writable path. Holds location ids and topic prefixes only — no secret. |
+| `ITEMGUBBINS_BRIDGE_HA` | no | `off` | Enable opt-in [Home Assistant reads](#home-assistant-reads-opt-in) so "Count by weight" can read a scale entity. **Off by default** (`/api/v1/scale/*` is `404` when off). Outbound-only and read-only — the bridge cannot call a service. |
+| `ITEMGUBBINS_BRIDGE_HA_URL` | when HA on¹ | — | Base URL of your Home Assistant instance, e.g. `http://homeassistant.local:8123`. |
+| `ITEMGUBBINS_BRIDGE_HA_TOKEN` | when HA on | — | Home Assistant long-lived access token. `.env` only; **never logged** and never sent to the app. |
+| `ITEMGUBBINS_BRIDGE_HA_DISCOVERY` | no | `off` | Find Home Assistant on the LAN over mDNS and use its advertised address when `ITEMGUBBINS_BRIDGE_HA_URL` is unset. **Off by default**; an explicit URL always wins. Supplies an **address only** — the token above is still required. See [Finding Home Assistant](#finding-home-assistant-instead-of-typing-its-url-opt-in). |
 
-¹ Unless `GUBBINS_BRIDGE_HA_DISCOVERY=on`, in which case the bridge fills it in from the LAN.
+¹ Unless `ITEMGUBBINS_BRIDGE_HA_DISCOVERY=on`, in which case the bridge fills it in from the LAN.
 
 A missing required value, an out-of-range port, or a non-numeric rate setting makes the
 bridge **fail loudly at startup** (with a secret-free message) rather than serve
@@ -2319,20 +2319,20 @@ and Chromecasts use). It is **opt-in and off by default**, **stdlib-only** (a ti
 hand-rolled responder over `node:dgram` — no new dependency), and **read-only**: it only
 sends a small announcement describing the already-running HTTP service.
 
-Enable it by setting **`GUBBINS_BRIDGE_MDNS=on`**. It is only meaningful when the bridge is
-**LAN-exposed** (`GUBBINS_BRIDGE_HOST=0.0.0.0`) — advertising a loopback-only bind to the
+Enable it by setting **`ITEMGUBBINS_BRIDGE_MDNS=on`**. It is only meaningful when the bridge is
+**LAN-exposed** (`ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`) — advertising a loopback-only bind to the
 LAN is pointless, so on the `127.0.0.1` default it is **auto-skipped** (logged, not an
 error). The advertiser starts and stops with the HTTP server.
 
-What is advertised (service type **`_gubbins._tcp.local`**):
+What is advertised (service type **`_itemgubbins._tcp.local`**):
 
 | Record | Value |
 | --- | --- |
-| Instance name | `Gubbins Bridge` (override with `GUBBINS_BRIDGE_MDNS_NAME`). |
+| Instance name | `itemGubbins Bridge` (override with `ITEMGUBBINS_BRIDGE_MDNS_NAME`). |
 | Port | the bridge's HTTP port. |
-| TXT | `server=gubbins-bridge`, `api=v1`, `path=/api/v1`, `version=<Gubbins version>`, `id=<`[stable identity](#the-bridges-stable-identity)`>`. |
+| TXT | `server=itemgubbins-bridge`, `api=v1`, `path=/api/v1`, `version=<itemGubbins version>`, `id=<`[stable identity](#the-bridges-stable-identity)`>`. |
 
-The `version=` value is the **Gubbins release the checkout is on** (e.g. `0.3.0`) — the bridge
+The `version=` value is the **itemGubbins release the checkout is on** (e.g. `0.3.0`) — the bridge
 has no version of its own to advertise. See [Updating the bridge](#updating-the-bridge).
 
 > **No secret is ever advertised.** The TXT record carries only the API path/version and the
@@ -2351,7 +2351,7 @@ you can still add the integration manually.
 
 The single most important design choice for the bridge is **how it reuses the app's pure
 search/DB code without forking it** — above all `parseASTtoSQL`, the one SQL translator
-that defines Gubbins' search semantics. A fork would let bridge answers silently drift
+that defines itemGubbins' search semantics. A fork would let bridge answers silently drift
 from the app's. So the bridge **imports** these modules from `../src`; it never copies
 them.
 
@@ -2368,7 +2368,7 @@ Concretely there are two halves:
 
 Why this over the alternatives the plan floated:
 
-- **vs. an npm workspace + `@gubbins/core` export map** — the app's source uses `@/…`
+- **vs. an npm workspace + `@itemgubbins/core` export map** — the app's source uses `@/…`
   aliases *internally* everywhere, so a package boundary alone wouldn't make it
   Node-resolvable; we'd still need alias resolution. The loader is simpler and touches no
   root config (important while another agent works on the PWA concurrently).
@@ -2395,7 +2395,7 @@ imported.
   1. **Built-in TypeScript type-stripping**, because the bridge has no build step and imports
      `.ts` directly. It existed behind `--experimental-strip-types` from Node 22.6, and became
      the default — no flag — in **Node 22.18.0** and **Node 23.6.0** (and every Node 24+).
-  2. **`node:sqlite` with FTS5 support**, which Gubbins' schema requires
+  2. **`node:sqlite` with FTS5 support**, which itemGubbins' schema requires
      (`CREATE VIRTUAL TABLE … USING fts5`). FTS5 shipped in `node:sqlite` via
      [nodejs/node#57621](https://github.com/nodejs/node/pull/57621), which landed in
      **Node 22.16.0** and **Node 24.0.0** — but was **never backported to the v23.x line**, so
@@ -2432,7 +2432,7 @@ app:
 node bridge/cli.mjs bridge/src/fixtures/synthetic-snapshot.json
 
 # Against a real exported snapshot (point it at your synced folder):
-node bridge/cli.mjs /path/to/your/gubbins-sync.json
+node bridge/cli.mjs /path/to/your/itemgubbins-sync.json
 ```
 
 Expected output (fixture):
@@ -2473,7 +2473,7 @@ npx tsc --noEmit -p bridge/tsconfig.json
 The bridge is designed to be safe by construction; this is the checklist it satisfies.
 
 - **Read-only by default; every mutation is opt-in and gated.** With **both**
-  `GUBBINS_BRIDGE_ALLOW_WRITES` **and** `GUBBINS_BRIDGE_ALLOW_PUSH` unset (the default), hydration
+  `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` **and** `ITEMGUBBINS_BRIDGE_ALLOW_PUSH` unset (the default), hydration
   into a *private, in-memory* `node:sqlite` DB is the only write and the snapshot file on disk is
   only ever read — no endpoint mutates anything. The opt-in
   [limited write endpoints](#limited-writes-opt-in) never string-build SQL: they apply a bounded,
@@ -2502,17 +2502,17 @@ The bridge is designed to be safe by construction; this is the checklist it sati
 - **Capability flags bound what permissions can reach.** A route the operator disabled is a `404`
   for every caller, whatever their role; permissions only ever narrow the operator's choices.
 - **Local-bind by default.** The server binds `127.0.0.1` unless you set
-  `GUBBINS_BRIDGE_HOST=0.0.0.0`, which it logs as a deliberate LAN-exposure choice.
+  `ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`, which it logs as a deliberate LAN-exposure choice.
 - **Plaintext HTTP transport — no TLS, so keep it loopback or trusted-LAN.** The bridge speaks
   `http` only: it has no certificate handling and takes no TLS option. On the loopback default that
-  is moot — nothing leaves the host. But once you set `GUBBINS_BRIDGE_HOST=0.0.0.0` to expose it on
+  is moot — nothing leaves the host. But once you set `ITEMGUBBINS_BRIDGE_HOST=0.0.0.0` to expose it on
   the LAN, **every request crosses the network in cleartext**, including the `Authorization: Bearer`
   token — and, on the [calendar](#calendar-subscription) and [feed](#feeds--metrics) paths, the
   `?token=` in the URL. A passive observer or an ARP-spoofing peer on the same segment can capture
   that token and replay it for whatever the owning account may do (read, and — if enabled — write
   and push). The **outbound** Home Assistant call has the same exposure the other way: since
-  `GUBBINS_BRIDGE_HA_URL` accepts an `http://` address it will put the long-lived HA token on the
-  wire in cleartext, and the [Home Assistant custom component](../custom_components/gubbins/api.py)
+  `ITEMGUBBINS_BRIDGE_HA_URL` accepts an `http://` address it will put the long-lived HA token on the
+  wire in cleartext, and the [Home Assistant custom component](../custom_components/itemgubbins/api.py)
   likewise reaches the bridge over plain HTTP. So keep the default loopback bind, or confine any
   wider bind to a network you actually trust; to reach the bridge across an untrusted network, front
   it with a **TLS-terminating reverse proxy** (nginx, Caddy, a tunnel) — the bridge stays plain HTTP
@@ -2526,7 +2526,7 @@ The bridge is designed to be safe by construction; this is the checklist it sati
 - **Rate-limited.** See [below](#rate-limiting).
 - **No secrets or real data in the repo.** Only [`.env.example`](.env.example) (placeholders)
   is committed; [`.gitignore`](.gitignore) and the repo-root [`.dockerignore`](../.dockerignore)
-  block any real `.env`, `webhooks.json`, snapshot, `.sqlite`/`.db`, or `gubbins-sync.json`.
+  block any real `.env`, `webhooks.json`, snapshot, `.sqlite`/`.db`, or `itemgubbins-sync.json`.
   A unit test (`src/lib/docker-context-ignore.test.ts`) checks every rule in both `.gitignore`
   files against `.dockerignore`, so a file that git refuses to track cannot be copied into an
   image layer. Keep local test
@@ -2542,12 +2542,12 @@ The bridge is designed to be safe by construction; this is the checklist it sati
 
 Each request is charged against a small **per-client (per-IP) token bucket** before any
 work, including the token check, so a runaway query loop — a misbehaving automation, a stuck
-voice device — can't peg the host. A client may **burst** up to `GUBBINS_BRIDGE_RATE_CAPACITY`
-requests (default 60), then is held to `GUBBINS_BRIDGE_RATE_REFILL` requests/second (default
+voice device — can't peg the host. A client may **burst** up to `ITEMGUBBINS_BRIDGE_RATE_CAPACITY`
+requests (default 60), then is held to `ITEMGUBBINS_BRIDGE_RATE_REFILL` requests/second (default
 1) as the bucket refills. An exhausted client gets `429 Too Many Requests` with a
 `Retry-After` header. The key is the socket's source IP — client-supplied
 `X-Forwarded-For` is deliberately **not** trusted, so the limit can't be forged away. Set
-`GUBBINS_BRIDGE_RATE_CAPACITY=0` to disable it and rely solely on the LAN/firewall. This is
+`ITEMGUBBINS_BRIDGE_RATE_CAPACITY=0` to disable it and rely solely on the LAN/firewall. This is
 a backstop, not the security boundary — the identity check and the loopback default are.
 
 ### Cross-origin (CORS) policy
@@ -2570,9 +2570,9 @@ CORS only to an **allow-list** of browser origins:
 - **Non-browser clients are unaffected.** Home Assistant, a Prometheus scrape, `curl` and the MCP
   server send no `Origin` header, so CORS never applies to them.
 
-If you serve the Gubbins PWA from your own domain **and** use "push to bridge" from the browser,
-add that origin to `GUBBINS_BRIDGE_ALLOWED_ORIGINS` (comma-separated, e.g.
-`https://gubbins.example.com`). To deliberately restore the old permissive behaviour, set it to
+If you serve the itemGubbins PWA from your own domain **and** use "push to bridge" from the browser,
+add that origin to `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS` (comma-separated, e.g.
+`https://itemgubbins.example.com`). To deliberately restore the old permissive behaviour, set it to
 `*`. The active policy is printed at startup.
 
 ## Layout
@@ -2587,7 +2587,7 @@ bridge/
   serve.mjs             # bare-node bootstrap: register loader, load .env, import src/serve.ts
   mcp.mjs               # bare-node bootstrap: register loader, load .env, import src/mcp/serve.ts
   Dockerfile            # thin, build-free node:slim image (context = repo root)
-  gubbins-bridge.service # example systemd unit (hardened, runs as an unprivileged user)
+  itemgubbins-bridge.service # example systemd unit (hardened, runs as an unprivileged user)
   openapi.yaml          # committed OpenAPI 3 spec for /api/v1 (generated from src/openapi.ts)
   scripts/
     emit-openapi-yaml.mjs # regenerate openapi.yaml from the typed spec (run after editing src/openapi.ts)
@@ -2623,7 +2623,7 @@ bridge/
       publisher.ts      # orchestrator: EventSink + per-generation retained state + availability
       packet.test.ts / topics.test.ts / discovery.test.ts / state.test.ts / client.test.ts / publisher.test.ts
     mcp/
-      tools.ts          # the six read-only gubbins_* MCP tools + the five opt-in write tools
+      tools.ts          # the six read-only itemgubbins_* MCP tools + the five opt-in write tools
       dispatcher.ts     # stdlib JSON-RPC dispatcher (initialize/tools.list/tools.call/ping)
       stdio.ts          # newline-delimited JSON-RPC over stdin/stdout
       serve.ts          # MCP composition root: watcher → stdio server (logs to stderr)
@@ -2679,13 +2679,13 @@ reports — see [Updating the bridge](#updating-the-bridge)):
 
 ```bash
 # from the repo root
-docker build -f bridge/Dockerfile -t gubbins-bridge .
+docker build -f bridge/Dockerfile -t itemgubbins-bridge .
 
 docker run --rm \
   -p 127.0.0.1:8787:8787 \
-  -e GUBBINS_SNAPSHOT_PATH=/data/gubbins-sync.json \
-  -v /path/to/synced/folder/gubbins-sync.json:/data/gubbins-sync.json:ro \
-  gubbins-bridge
+  -e ITEMGUBBINS_SNAPSHOT_PATH=/data/itemgubbins-sync.json \
+  -v /path/to/synced/folder/itemgubbins-sync.json:/data/itemgubbins-sync.json:ro \
+  itemgubbins-bridge
 ```
 
 Notes:
@@ -2706,15 +2706,15 @@ Notes:
 
 ### Run with systemd
 
-An example unit ships as [`gubbins-bridge.service`](gubbins-bridge.service). In short: put a
-checkout at `/opt/gubbins`, create `/etc/gubbins-bridge.env` (from `.env.example`, `chmod
+An example unit ships as [`itemgubbins-bridge.service`](itemgubbins-bridge.service). In short: put a
+checkout at `/opt/itemgubbins`, create `/etc/itemgubbins-bridge.env` (from `.env.example`, `chmod
 640`, holds the snapshot path and any outbound credentials), copy the unit to
 `/etc/systemd/system/`, then:
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now gubbins-bridge
-journalctl -u gubbins-bridge -f      # logs carry no token and no item data
+sudo systemctl enable --now itemgubbins-bridge
+journalctl -u itemgubbins-bridge -f      # logs carry no token and no item data
 ```
 
 The unit runs as a dedicated unprivileged user with a tight sandbox
@@ -2732,8 +2732,8 @@ Anywhere that can see the synced folder and that Home Assistant can reach over t
   OS is a locked-down appliance; prefer one of the other two options there.)
 - **On a Raspberry Pi.** A Pi that already mounts the synced folder makes a tidy always-on
   host. Use a 64-bit OS and a Node ≥ 24 (or 22.18+ LTS) build (or the Docker image, which is `arm64`-ready
-  via `node:slim`). Expose it with `GUBBINS_BRIDGE_HOST=0.0.0.0` only if HA runs elsewhere.
-- **On a NAS** (Synology, QNAP, etc.). If the NAS is where `gubbins-sync.json` already
+  via `node:slim`). Expose it with `ITEMGUBBINS_BRIDGE_HOST=0.0.0.0` only if HA runs elsewhere.
+- **On a NAS** (Synology, QNAP, etc.). If the NAS is where `itemgubbins-sync.json` already
   lands, run the bridge there in Docker so it reads the snapshot locally with no extra copy.
   Publish the port to the NAS's LAN IP so HA can reach it, and keep the firewall tight.
 
@@ -2755,14 +2755,14 @@ you move the checkout it runs from.
 | You run it as | Update it by |
 | --- | --- |
 | A checkout (`node bridge/serve.mjs`, systemd) | `git pull` in the repository, then restart the process. |
-| The Docker image | `git pull`, then `docker build -f bridge/Dockerfile -t gubbins-bridge .` from the repo root again, then recreate the container. |
+| The Docker image | `git pull`, then `docker build -f bridge/Dockerfile -t itemgubbins-bridge .` from the repo root again, then recreate the container. |
 
 `npm install` is only needed again if the **root** toolchain changed — the bridge itself has no
 dependencies of its own to install.
 
 ### Which build am I running?
 
-The bridge **has no version of its own**. It reports the version of the Gubbins repository the
+The bridge **has no version of its own**. It reports the version of the itemGubbins repository the
 checkout is on — the same number the PWA shows on its About screen — because that is the only
 thing that actually identifies which code is answering. (`bridge/package.json` deliberately
 carries no `version` field: a second, hand-edited number could only ever drift, and did.)
@@ -2775,10 +2775,10 @@ curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8787/api/v1
 
 ```jsonc
 {
-  "name": "Gubbins Bridge API",
+  "name": "itemGubbins Bridge API",
   "version": "1.0.0",          // the API *contract* version — see the note below
   "bridge": {
-    "version": "0.3.0",        // which Gubbins release this bridge's checkout is on
+    "version": "0.3.0",        // which itemGubbins release this bridge's checkout is on
     "schemaVersion": 5         // the data-schema generation it expects
   },
   "openapi": "/api/v1/openapi.json"
@@ -2804,7 +2804,7 @@ that shows up as plausible-looking but wrong answers rather than an error.
 
 ### The app tells you when yours is stale
 
-You don't have to poll this yourself. The Gubbins app compares the `bridge` block against its
+You don't have to poll this yourself. The itemGubbins app compares the `bridge` block against its
 own build and, on the **Sync** screen's bridge section, says so when they differ:
 
 | What the app sees | What it tells you |

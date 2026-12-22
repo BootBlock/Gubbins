@@ -5,7 +5,7 @@
 > asks for. Tier 2 (§6) and tier 3 (§7) are open and unstarted. Of the shared-field-name defect in
 > §3, only the `Colour` conflict was settled (the `Magic: The Gathering cards` field is now
 > `Card colour`), because it gated `Yarn`; the rest is filed as
-> [#715](https://github.com/BootBlock/Gubbins/issues/715) and pinned by the parity test.
+> [#715](https://github.com/BootBlock/itemGubbins/issues/715) and pinned by the parity test.
 >
 > **Extended 2026-08-29 with §§11–14**, which are additions rather than revisions — §§1–10 stand as
 > the record of what was argued on 2026-08-28. §11 works §7's bare tier 3 names up into real
@@ -14,7 +14,7 @@
 > ranking never had, and **contradicts the ranking in four places** — read §14.5 before treating
 > §§5–7 as settled.
 
-Issue [#443](https://github.com/BootBlock/Gubbins/issues/443) asks two things: what *new*
+Issue [#443](https://github.com/BootBlock/itemGubbins/issues/443) asks two things: what *new*
 `Category` presets are worth adding to `CATEGORY_PRESETS`, and what custom fields each one should
 carry. This document answers both, records what the existing library already covers so nothing is
 proposed twice, and states the rules a candidate has to satisfy before it earns a place.
@@ -60,7 +60,7 @@ Two further observations from reading the existing entries:
 
 The existing library sets an implicit bar. Making it explicit, a candidate has to clear all five:
 
-1. **The item is common.** Enough Gubbins users own one that the preset will be picked. A preset
+1. **The item is common.** Enough itemGubbins users own one that the preset will be picked. A preset
    nobody imports still costs picker space and search noise for everyone.
 2. **The preset saves real work.** The value is the field set, not the name. If the item needs
    nothing beyond the built-in facets (name, quantity, location, condition, purchase price), a
@@ -400,7 +400,7 @@ settling first.
 > read them with this first. **The `Colour` bullet is discharged:** tier 1 settled it — the
 > `Magic: The Gathering cards` field is `Card colour` now, all eleven `Colour` declarations are
 > `COLOUR`, and nothing is gated by it any more, `Embroidery floss` included (§11.7). What remains of
-> §3 is [#715](https://github.com/BootBlock/Gubbins/issues/715), and the "other nine names" it
+> §3 is [#715](https://github.com/BootBlock/itemGubbins/issues/715), and the "other nine names" it
 > mentions are fourteen. **The i18n bullet is answered:** the decision it asks for was taken when
 > tier 1 shipped, and `category-presets.ts` now records it in the `CategoryPreset` docblock — `name`
 > and `description` are English registry data by design, "a deliberate exception to the project's
@@ -434,7 +434,7 @@ settling first.
   before starting tier 2 — the section rail and its per-section counts are what keep it navigable,
   and `home-garden` / `vehicle` help by pulling entries out of `household`.
 - **Several candidates would pair with a lookup provider** once
-  [#616](https://github.com/BootBlock/Gubbins/issues/616) reaches phase L3 — a books provider for
+  [#616](https://github.com/BootBlock/itemGubbins/issues/616) reaches phase L3 — a books provider for
   `Book`, a food-database provider for `Food`, a music provider for `Music CD` and
   `Vinyl record`. Adding the preset now and attaching `lookupSources` later is the right order;
   neither change blocks the other.
@@ -459,7 +459,7 @@ a controlled survey. Where the document says a checklist "names" something or a 
 read it as the author's reading of a general picture, not as a result. Anyone revisiting the
 ranking should redo that part rather than inherit it.
 
-Two further limits. None of this is Gubbins' own usage data — the app has no telemetry that would
+Two further limits. None of this is itemGubbins' own usage data — the app has no telemetry that would
 say which presets get imported, so "most useful" is an argued judgement throughout. And the field
 sets are drawn from what each domain conventionally records; they have not been reviewed by a
 practitioner in each one. Expect the first user of `Yarn` or `Vehicle part` to suggest a field this
@@ -625,7 +625,7 @@ argument verbatim: a tennis racket, a kayak and a set of dumbbells share nothing
 useful presets hiding inside it are per-sport, and none of them clears bar 1 on its own.
 
 **Demoted: `Beekeeping`.** Bar 1. What a beekeeper records is inspections — brood, stores, temper,
-queen seen — which is a recurring log against one hive, not an inventory of items. Gubbins can model
+queen seen — which is a recurring log against one hive, not an inventory of items. itemGubbins can model
 the hardware, but the hardware is not what anybody wants to write down.
 
 **Demoted: `Aquarium`.** Bar 2. The half worth having is a water-change schedule, and that is
@@ -861,7 +861,7 @@ place does not.
 ### 11.9 A proposed tier 2b — and it is a judgement, not data
 
 **Read this as an argued ordering, not a measurement.** It carries the same limit §10 records for the
-tier 1 and tier 2 rankings: Gubbins has no telemetry that would say which presets get imported, none
+tier 1 and tier 2 rankings: itemGubbins has no telemetry that would say which presets get imported, none
 of these field sets has been reviewed by a practitioner in its domain, and the demand judgements come
 from the same general reading of home-inventory checklists and hobby write-ups rather than from a
 survey. Somebody revisiting this should redo the reasoning, not inherit the list.
@@ -1150,7 +1150,7 @@ remembers whether the hall takes a GU10 or an E14 while standing in a shop.
 
 The period-after-opening idea §7 flags, made concrete. A cosmetic carries **two** dates and they mean
 different things: a printed expiry that applies to the sealed product, and an open-jar symbol giving
-a number of months from first use. Gubbins cannot derive the second from the first — nothing adds
+a number of months from first use. itemGubbins cannot derive the second from the first — nothing adds
 months to a date — so the user records the PAO figure as a number *and* the date it lands on, and it
 is that date that alerts.
 
@@ -1669,7 +1669,7 @@ This section replaces the uncited demand ranking §10 disclaims. It is an eviden
 survey: it establishes what published checklists, participation studies and comparable tools
 actually say, so the ordering in §5–§7 can be checked against something rather than trusted. It
 settles the *household* half of the ranking reasonably well, the *hobby* half poorly, and nothing at
-all about Gubbins' own users, who remain unobserved.
+all about itemGubbins' own users, who remain unobserved.
 
 All sources were accessed on **2026-08-29**. Every figure is labelled **participation** (how many
 people or households do a thing), **market** (money or units), or **judgement** (an inference, with
@@ -2018,11 +2018,11 @@ redoes the part that can be, and reports that the rest cannot be done from publi
 
 ### 14.8 What still cannot be known
 
-**No source in this section says anything about Gubbins' own users.** The app has no telemetry, so
+**No source in this section says anything about itemGubbins' own users.** The app has no telemetry, so
 there is no record of which presets are imported, which are imported and then deleted, which
 categories users build by hand instead, or which picker searches return nothing. Every statement
 above is about households, hobbyists, or other people's software, used as a proxy for a population it
-does not describe. A UK contents-insurance form is not a Gubbins user, and neither is a US gardening
+does not describe. A UK contents-insurance form is not an itemGubbins user, and neither is a US gardening
 household or a Memento template author.
 
 Three things would settle it, in ascending order of cost and descending order of how soon they could

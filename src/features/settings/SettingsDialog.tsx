@@ -111,7 +111,7 @@ const ANIMATION_LEVEL_OPTIONS = ANIMATION_LEVELS.map((l) => ({ value: l.id, labe
 
 /** Rich-Markdown help for the animation-level control — spells out what each tier calms. */
 const ANIMATION_LEVEL_HINT =
-  'Sets **how visually animated Gubbins is** — from every flourish down to a perfectly still, ' +
+  'Sets **how visually animated itemGubbins is** — from every flourish down to a perfectly still, ' +
   'quiet interface. You’re first asked this when the app starts up; change it any time here.\n\n' +
   ANIMATION_LEVELS.map((l) => `- **${l.label}** — ${l.description}`).join('\n') +
   '\n\nIt never touches anything functional — loading spinners still spin, and the meaning, focus ' +
@@ -130,7 +130,7 @@ const BACKGROUND_EFFECT_OPTIONS = BACKGROUND_EFFECTS.map((e) => ({ value: e.id, 
  * validate anchors, so keep this in sync by eye if that heading is ever reworded.
  */
 const BACKGROUND_EFFECT_WIKI_URL =
-  'https://github.com/BootBlock/Gubbins/wiki/Appearance-and-Theming#motion--decorative-flair';
+  'https://github.com/BootBlock/itemGubbins/wiki/Appearance-and-Theming#motion--decorative-flair';
 
 /** Surface-style choices for the Branding `Select` (solid / soft / sheer), in registry order. */
 const SURFACE_STYLE_OPTIONS = SURFACE_STYLES.map((s) => ({ value: s.id, label: s.label }));
@@ -555,7 +555,7 @@ export default function SettingsDialog({
             label="Default packing efficiency"
             description="How much of a location's raw volume counts as realistically fillable, unless the location sets its own."
             hint={
-              'When Gubbins shows a location’s **space used** by volume (issue #457), it can’t assume ' +
+              'When itemGubbins shows a location’s **space used** by volume (issue #457), it can’t assume ' +
               'a container fills to 100% — rigid items leave gaps. This is the share of a location’s ' +
               'raw internal volume treated as **realistically fillable**, used for any location that ' +
               'doesn’t set its own packing efficiency.\n\n' +
@@ -656,14 +656,14 @@ export default function SettingsDialog({
             stack
             fill
             label="Brand tagline"
-            description="A short label shown next to the Gubbins name in the header and on the home screen."
+            description="A short label shown next to the itemGubbins name in the header and on the home screen."
             hintSize="md"
             hint={
               'A short piece of text — an organisation or family name, a site, a slogan — shown in a ' +
-              'muted tone **next to the Gubbins wordmark** in the top-left of every screen and on the ' +
+              'muted tone **next to the itemGubbins wordmark** in the top-left of every screen and on the ' +
               'home screen, so your copy feels like *yours*.\n\n' +
-              'The **Gubbins** name itself can’t be changed; this sits alongside it (e.g. ' +
-              '“Gubbins · Acme Widgets”). Leave it blank to show just “Gubbins”.'
+              'The **itemGubbins** name itself can’t be changed; this sits alongside it (e.g. ' +
+              '“itemGubbins · Acme Widgets”). Leave it blank to show just “itemGubbins”.'
             }
           >
             <BrandTaglineControl />
@@ -805,7 +805,7 @@ export default function SettingsDialog({
               label="Kiosk mode"
               description="For hardwired tablets/dashboards: keep the screen awake and lock dashboard pinch-zoom and text selection."
               hint={
-                'For a **wall-mounted or always-on tablet**. When on, Gubbins:\n\n' +
+                'For a **wall-mounted or always-on tablet**. When on, itemGubbins:\n\n' +
                 '- keeps the screen **awake** (requests a wake lock), and\n' +
                 '- locks **pinch-zoom** and text selection on the dashboard, so a passer-by cannot knock the layout about.\n\n' +
                 'Leave it **off** for normal phone/desktop use.'
@@ -1253,7 +1253,7 @@ export default function SettingsDialog({
                 description="Allow a barcode lookup to query the open Open Food Facts database over the internet when the companion extension isn’t installed."
                 hintSize="md"
                 hint={
-                  'When you add an item, Gubbins can fill its **name and brand** from a scanned **barcode**. ' +
+                  'When you add an item, itemGubbins can fill its **name and brand** from a scanned **barcode**. ' +
                   'If the companion browser extension is installed it fetches that for you; otherwise the app ' +
                   'can query the open, free **Open Food Facts** database (`openfoodfacts.org`) **directly**.\n\n' +
                   'That direct lookup sends **only the barcode number** over the internet, and only when you ' +
@@ -1383,9 +1383,9 @@ export default function SettingsDialog({
               description="The web address printed QR codes and barcodes point to — an https:// one, or localhost. Leave blank to use whatever address you open this app from."
               hintSize="md"
               hint={
-                'The base web address that **printed QR codes and barcodes** point to. Scanning a label opens that item in Gubbins at this host.\n\n' +
-                'Leave it **blank** to use whatever address you currently open the app from. Set a stable name every device on your network can reach — e.g. `https://gubbins.local` — so labels printed from a dev server or one device keep working when scanned from a phone. The preview below shows the exact link a code will carry.\n\n' +
-                'It must be an **`https://`** address (or `localhost`): browsers only grant Gubbins the storage it needs on a secure one, so a code pointing at a plain `http://` host opens to an error instead of the item. Include the **whole** address — any folder the app is served from too, e.g. `https://example.com/Gubbins/` — because this replaces the address entirely.'
+                'The base web address that **printed QR codes and barcodes** point to. Scanning a label opens that item in itemGubbins at this host.\n\n' +
+                'Leave it **blank** to use whatever address you currently open the app from. Set a stable name every device on your network can reach — e.g. `https://itemgubbins.local` — so labels printed from a dev server or one device keep working when scanned from a phone. The preview below shows the exact link a code will carry.\n\n' +
+                'It must be an **`https://`** address (or `localhost`): browsers only grant itemGubbins the storage it needs on a secure one, so a code pointing at a plain `http://` host opens to an error instead of the item. Include the **whole** address — any folder the app is served from too, e.g. `https://example.com/itemGubbins/` — because this replaces the address entirely.'
               }
             >
               <LabelBaseUrlControl />
@@ -1415,7 +1415,7 @@ export default function SettingsDialog({
               label="Scrape notifications"
               description="How supplier-scrape updates are announced. Either way the change still applies and is logged."
               hint={
-                'How Gubbins tells you when a **supplier-price scrape** finds an update.\n\n' +
+                'How itemGubbins tells you when a **supplier-price scrape** finds an update.\n\n' +
                 '- **Show a toast** — a brief passive notification.\n' +
                 '- **Silent** — no notification.\n\n' +
                 'Either way the scraped change is still applied and recorded in the item’s activity log; this only controls whether you are actively told.'
@@ -1534,10 +1534,10 @@ export default function SettingsDialog({
       content: (
         <SettingsSection icon={<InstallIcon />} title="Application">
           <SettingRow
-            label="Install Gubbins"
+            label="Install itemGubbins"
             description="Install as an app for offline launch and to protect your inventory from automatic browser eviction."
             hint={
-              'Installs Gubbins as a **standalone app** (its own window, launchable offline).\n\n' +
+              'Installs itemGubbins as a **standalone app** (its own window, launchable offline).\n\n' +
               'Beyond convenience, an installed app’s local data is far less likely to be **automatically evicted** by the browser when disk space runs low — worth doing to protect your inventory. If the button is unavailable, use your browser’s own *Install / Add to Home screen* menu.'
             }
           >
@@ -1552,7 +1552,7 @@ export default function SettingsDialog({
                 onClick={() => void install.promptInstall()}
               >
                 <InstallIcon />
-                Install Gubbins
+                Install itemGubbins
               </Button>
             ) : (
               <span className="text-sm text-muted-foreground" data-testid="install-state">
@@ -1603,7 +1603,7 @@ export default function SettingsDialog({
             </SettingRow>
           ) : null}
           <SettingRow
-            label="About Gubbins"
+            label="About itemGubbins"
             description="Version, project &amp; support links, author, licence and disclaimer."
             hint={
               'Opens the **About** screen: version, storage usage, platform capabilities, project and support links, author, licence and disclaimer. Opening this leaves Settings.'
@@ -1649,7 +1649,7 @@ export default function SettingsDialog({
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            {/* A plain text field, as every other Gubbins filter box is: `type="search"` would
+            {/* A plain text field, as every other itemGubbins filter box is: `type="search"` would
                 add the browser's own ✕ beside the Foundry one, giving the box two clear
                 buttons. */}
             <Input
@@ -1748,7 +1748,7 @@ function LabelBaseUrlControl() {
         inputMode="url"
         autoComplete="off"
         spellCheck={false}
-        placeholder="https://gubbins.local"
+        placeholder="https://itemgubbins.local"
         className="h-9 w-full rounded-lg border border-border bg-input/40 px-3 text-sm text-foreground shadow-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -1789,7 +1789,7 @@ function LabelBaseUrlControl() {
 
 /**
  * The custom-accent **hue slider** (Branding). A native range input (fully accessible — arrow keys,
- * AT value announcements) restyled via the `.gubbins-hue-slider` class in `styles/index.css`, with a
+ * AT value announcements) restyled via the `.itemgubbins-hue-slider` class in `styles/index.css`, with a
  * live preview swatch. The swatch simply paints `bg-primary`: while the custom accent is enabled the
  * apply seam sets `--primary` inline on `<html>`, so the swatch reflects the exact live accent in the
  * current mode as the user drags — no duplicate colour maths. The hue is clamped/wrapped on the way in.
@@ -1813,7 +1813,7 @@ function HueSlider({ hue, onChange }: { readonly hue: number; readonly onChange:
         step={1}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="gubbins-hue-slider w-full max-w-xs cursor-pointer"
+        className="itemgubbins-hue-slider w-full max-w-xs cursor-pointer"
       />
       <span className="w-10 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{value}°</span>
     </div>
@@ -1828,7 +1828,7 @@ function HueSlider({ hue, onChange }: { readonly hue: number; readonly onChange:
 const BRAND_TAGLINE_MAX_LENGTH = 48;
 
 /**
- * The **brand tagline** control (Branding). A short free-text label shown beside the fixed "Gubbins"
+ * The **brand tagline** control (Branding). A short free-text label shown beside the fixed "itemGubbins"
  * wordmark. Stored verbatim (no keystroke trimming, so a trailing space can be typed); the preview
  * and the render sites trim at the point of use.
  *
@@ -1873,7 +1873,7 @@ function BrandTaglineControl() {
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground" data-testid="brand-tagline-preview">
-        Shows as <span className="font-medium text-foreground">Gubbins{trimmed ? ` · ${trimmed}` : ''}</span>
+        Shows as <span className="font-medium text-foreground">itemGubbins{trimmed ? ` · ${trimmed}` : ''}</span>
       </p>
     </div>
   );

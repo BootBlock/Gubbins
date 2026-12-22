@@ -33,7 +33,7 @@ export function ContainedErrorBoundary({
     <ErrorBoundary
       fallback={fallback}
       resetKeys={resetKeys}
-      onError={(error, info) => console.error(`[gubbins] ${what} failed to render`, error, info)}
+      onError={(error, info) => console.error(`[itemgubbins] ${what} failed to render`, error, info)}
     >
       {children}
     </ErrorBoundary>

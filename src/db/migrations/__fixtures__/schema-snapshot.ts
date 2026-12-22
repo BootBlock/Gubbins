@@ -20,7 +20,7 @@
  *
  * It was originally the dump of the v1…v24 chain, captured once, so that the squash
  * could be proved equivalent to the chain it replaced. That proof has served its
- * purpose and cannot be carried forward indefinitely: while Gubbins is pre-release,
+ * purpose and cannot be carried forward indefinitely: while itemGubbins is pre-release,
  * schema changes are folded INTO the baseline (see `migrations/index.ts`), and each
  * such fold necessarily moves the schema away from what the historical chain built.
  * The fixture is therefore re-captured whenever the baseline deliberately changes —

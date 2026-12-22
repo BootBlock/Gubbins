@@ -22,7 +22,7 @@ Data hygiene flags records with gaps that undermine other features, such as item
   numbers too, and merging what you find — use [[Deduplicating items|Deduplicating-Items]].
 
 Each check reads as a green tick when everything's healthy, or lists the items that need attention.
-**Click a flagged item** to jump straight to it — Gubbins opens its card in the
+**Click a flagged item** to jump straight to it — itemGubbins opens its card in the
 [[inventory|Items]] so you can fix the gap on the spot, no hunting required.
 
 It's a to-do list for keeping your catalogue trustworthy — work through the flagged items and the

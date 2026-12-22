@@ -356,7 +356,7 @@ export const NAV_GROUP_ORDER: readonly NavGroup[] = ['primary', 'manage', 'syste
  * gated subject's records on screen, or act on them in bulk, so the route guard has to know about
  * them anyway.
  *
- * `/deep-link` is the `web+gubbins:` protocol-handler landing: it loads an item by id and opens
+ * `/deep-link` is the `web+itemgubbins:` protocol-handler landing: it loads an item by id and opens
  * its full detail dialog, which is the same record `/inventory` shows. `/share-target` is the Web
  * Share Target landing, which creates an item from the shared payload. Both are reached by URL
  * from outside the app, which is precisely the door a hidden nav row does not close.

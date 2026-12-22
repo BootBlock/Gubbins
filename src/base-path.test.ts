@@ -18,14 +18,14 @@ describe('resolveBasePath', () => {
   });
 
   it('adds the leading and trailing slashes Vite requires', () => {
-    expect(resolveBasePath('gubbins')).toBe('/gubbins/');
-    expect(resolveBasePath('/gubbins')).toBe('/gubbins/');
-    expect(resolveBasePath('gubbins/')).toBe('/gubbins/');
+    expect(resolveBasePath('itemgubbins')).toBe('/itemgubbins/');
+    expect(resolveBasePath('/itemgubbins')).toBe('/itemgubbins/');
+    expect(resolveBasePath('itemgubbins/')).toBe('/itemgubbins/');
   });
 
   it('leaves an already-normalised path alone, preserving case and nesting', () => {
-    expect(resolveBasePath('/Gubbins/')).toBe('/Gubbins/');
-    expect(resolveBasePath('/apps/Gubbins/')).toBe('/apps/Gubbins/');
+    expect(resolveBasePath('/itemGubbins/')).toBe('/itemGubbins/');
+    expect(resolveBasePath('/apps/itemGubbins/')).toBe('/apps/itemGubbins/');
   });
 
   it('trims surrounding whitespace before normalising', () => {

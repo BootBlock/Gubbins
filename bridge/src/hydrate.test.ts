@@ -1,7 +1,7 @@
 /**
  * Phase HA-1 hydration tests over a SYNTHETIC fixture snapshot (made-up parts,
  * no real or personal data). Proves the snapshot round-trips into a queryable
- * Gubbins database and that the app's real search path answers correctly.
+ * itemGubbins database and that the app's real search path answers correctly.
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

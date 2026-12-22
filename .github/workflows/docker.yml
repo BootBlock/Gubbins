@@ -50,21 +50,21 @@ jobs:
         include:
           - base: /
             prefix: ''
-          - base: /gubbins/
-            prefix: /gubbins
+          - base: /itemgubbins/
+            prefix: /itemgubbins
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build the image
-        run: docker build --build-arg GUBBINS_BASE_PATH=${{ matrix.base }} -t gubbins:ci .
+        run: docker build --build-arg ITEMGUBBINS_BASE_PATH=${{ matrix.base }} -t itemgubbins:ci .
 
       - name: Start the container
         # Published on a DIFFERENT host port to the one nginx listens on, deliberately: with
         # them equal, a redirect that leaks the container's internal port still resolves and
         # the bug hides. 18080 -> 8080 makes any such leak fail.
-        run: docker run -d --name gubbins-ci -p 18080:8080 gubbins:ci
+        run: docker run -d --name itemgubbins-ci -p 18080:8080 itemgubbins:ci
 
       - name: Wait for it to answer
         run: |
@@ -74,13 +74,13 @@ jobs:
             fi
             sleep 1
           done
-          echo "container never became healthy"; docker logs gubbins-ci; exit 1
+          echo "container never became healthy"; docker logs itemgubbins-ci; exit 1
 
       - name: Assert the app shell is served at the configured base path
         run: |
           set -euo pipefail
           body="$(curl -fsS http://127.0.0.1:18080${{ matrix.prefix }}/)"
-          grep -q '<title>Gubbins</title>' <<<"$body"
+          grep -q '<title>itemGubbins</title>' <<<"$body"
 
       - name: Assert the cross-origin isolation headers are present
         run: |
@@ -156,8 +156,8 @@ jobs:
           set -euo pipefail
           # These are git-ignored, so a build that skipped the staging step yields an image
           # whose OCR silently never loads. Check a real file rather than the directory.
-          docker exec gubbins-ci sh -c 'ls /usr/share/nginx/html${{ matrix.prefix }}/ocr/worker.min.js'
-          docker exec gubbins-ci sh -c 'ls /usr/share/nginx/html${{ matrix.prefix }}/ocr/tessdata-fast/eng.traineddata'
+          docker exec itemgubbins-ci sh -c 'ls /usr/share/nginx/html${{ matrix.prefix }}/ocr/worker.min.js'
+          docker exec itemgubbins-ci sh -c 'ls /usr/share/nginx/html${{ matrix.prefix }}/ocr/tessdata-fast/eng.traineddata'
 
       - name: Assert a bare / reaches the app
         run: |
@@ -174,13 +174,13 @@ jobs:
             grep -iq '^location: */' <<<"$headers" || { echo "Location is not relative"; exit 1; }
           fi
           # Following it must land on the app either way.
-          curl -fsSL http://127.0.0.1:18080/ | grep -q '<title>Gubbins</title>'
+          curl -fsSL http://127.0.0.1:18080/ | grep -q '<title>itemGubbins</title>'
 
       - name: Assert deep links fall back to the app shell
         run: |
           set -euo pipefail
           body="$(curl -fsS http://127.0.0.1:18080${{ matrix.prefix }}/items)"
-          grep -q '<title>Gubbins</title>' <<<"$body"
+          grep -q '<title>itemGubbins</title>' <<<"$body"
 
       - name: Assert the web-app manifest matches the configured base path
         run: |
@@ -208,7 +208,7 @@ jobs:
       - name: Assert the container is not running as root
         run: |
           set -euo pipefail
-          uid="$(docker exec gubbins-ci id -u)"
+          uid="$(docker exec itemgubbins-ci id -u)"
           echo "container uid: $uid"
           test "$uid" != "0"
 
@@ -225,8 +225,8 @@ jobs:
 
       - name: Container logs on failure
         if: failure()
-        run: docker logs gubbins-ci
+        run: docker logs itemgubbins-ci
 
       - name: Tear down
         if: always()
-        run: docker rm -f gubbins-ci
+        run: docker rm -f itemgubbins-ci

@@ -15,7 +15,7 @@ import { buildContentSecurityPolicy, policyAllowsConnectOrigin, toCspOrigin, wit
  * turning a hardening feature into the hole it exists to prevent.
  */
 
-const BRIDGE = 'http://gubbins-bridge.test:8787';
+const BRIDGE = 'http://itemgubbins-bridge.test:8787';
 
 describe('toCspOrigin — the one gate a user-supplied value passes through', () => {
   it('reduces a bridge URL to the bare origin a CSP host-source can carry', () => {
@@ -26,7 +26,7 @@ describe('toCspOrigin — the one gate a user-supplied value passes through', ()
     expect(toCspOrigin('http://[::1]:8787')).toBe('http://[::1]:8787');
     // Not DNS-valid, but routine for a container or LAN name — and `lib/bridge-url.ts` accepts
     // it, so rejecting it here would leave the app trying an address the policy never names.
-    expect(toCspOrigin('http://gubbins_bridge:8787')).toBe('http://gubbins_bridge:8787');
+    expect(toCspOrigin('http://itemgubbins_bridge:8787')).toBe('http://itemgubbins_bridge:8787');
   });
 
   it('refuses anything that could end one directive and begin another', () => {
@@ -51,7 +51,7 @@ describe('toCspOrigin — the one gate a user-supplied value passes through', ()
   });
 
   it('drops credentials rather than carrying them into a policy string', () => {
-    expect(toCspOrigin('http://user:secret@gubbins-bridge.test:8787')).toBe(BRIDGE);
+    expect(toCspOrigin('http://user:secret@itemgubbins-bridge.test:8787')).toBe(BRIDGE);
   });
 });
 
@@ -99,7 +99,7 @@ describe('buildContentSecurityPolicy', () => {
 
 describe('withCspMeta — the served shell decides the delivered meta', () => {
   const shell = (content: string) =>
-    `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${content}"><title>Gubbins</title></head><body></body></html>`;
+    `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${content}"><title>itemGubbins</title></head><body></body></html>`;
 
   it('replaces the build-time policy with the one the worker computed', () => {
     const next = buildContentSecurityPolicy({ forMeta: true, bridgeOrigin: BRIDGE });
@@ -109,11 +109,11 @@ describe('withCspMeta — the served shell decides the delivered meta', () => {
     expect(html).toContain(BRIDGE);
     // One tag replaced, nothing else disturbed.
     expect(html.match(/http-equiv="Content-Security-Policy"/g)).toHaveLength(1);
-    expect(html).toContain('<title>Gubbins</title>');
+    expect(html).toContain('<title>itemGubbins</title>');
   });
 
   it('leaves a document with no CSP meta untouched (the dev server injects none)', () => {
-    const html = '<!doctype html><html><head><title>Gubbins</title></head><body></body></html>';
+    const html = '<!doctype html><html><head><title>itemGubbins</title></head><body></body></html>';
     expect(withCspMeta(html, buildContentSecurityPolicy({ forMeta: true }))).toBe(html);
   });
 });
@@ -127,7 +127,7 @@ describe('policyAllowsConnectOrigin — deciding whether to offer a reload', () 
     const policy = buildContentSecurityPolicy({ forMeta: true, bridgeOrigin: BRIDGE });
     expect(policyAllowsConnectOrigin(policy, BRIDGE)).toBe(true);
     // Case-insensitively: hosts are, and the worker and the page normalise separately.
-    expect(policyAllowsConnectOrigin(policy, 'HTTP://GUBBINS-BRIDGE.TEST:8787')).toBe(true);
+    expect(policyAllowsConnectOrigin(policy, 'HTTP://ITEMGUBBINS-BRIDGE.TEST:8787')).toBe(true);
   });
 
   it("counts 'self' only for a bridge sharing the app's own origin", () => {

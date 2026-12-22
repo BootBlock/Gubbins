@@ -23,7 +23,7 @@
  * stay ratios of the raw totals — a fraction is not an amount.
  *
  * **One currency only** (issue #285). Every amount folded in here is assumed to be denominated in
- * the user's base currency; the caller is responsible for excluding anything that is not. Gubbins
+ * the user's base currency; the caller is responsible for excluding anything that is not. itemGubbins
  * holds no exchange rates, so adding a $500 order to a £500 one would produce a £1,000 total that
  * is simply wrong — the same refusal `inBaseCurrencySql` already makes for valuation (issue #284).
  * {@link SpendReport.excludedForeignCurrency} carries the count that was left out, so the omission

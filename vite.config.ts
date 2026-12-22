@@ -45,7 +45,7 @@ const crossOriginIsolationHeaders = {
  */
 function cspMetaPlugin(): Plugin {
   return {
-    name: 'gubbins-csp-meta',
+    name: 'itemgubbins-csp-meta',
     apply: 'build',
     transformIndexHtml() {
       return [
@@ -74,7 +74,7 @@ function cspMetaPlugin(): Plugin {
 function spa404FallbackPlugin(): Plugin {
   let outDir = 'dist';
   return {
-    name: 'gubbins-spa-404',
+    name: 'itemgubbins-spa-404',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
@@ -135,7 +135,7 @@ function readBaselineRevision(): string {
 function versionManifestPlugin(): Plugin {
   let outDir = 'dist';
   return {
-    name: 'gubbins-version-manifest',
+    name: 'itemgubbins-version-manifest',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
@@ -153,17 +153,17 @@ function versionManifestPlugin(): Plugin {
 }
 
 /**
- * The public path this build is served from: `/Gubbins/` for GitHub Pages (spec §1.2),
- * overridable via `GUBBINS_BASE_PATH` so a self-hosted deployment (see Dockerfile) can serve
+ * The public path this build is served from: `/itemGubbins/` for GitHub Pages (spec §1.2),
+ * overridable via `ITEMGUBBINS_BASE_PATH` so a self-hosted deployment (see Dockerfile) can serve
  * from the domain root or a sub-path. See src/base-path.ts.
  *
  * Resolved once, here, because more than one part of the config has to agree on it: Vite's
  * `base` (which drives asset URLs, the router basepath and the precache manifest) *and* the
- * web-app manifest's `id` / `scope` / `start_url`. Those three used to be `/Gubbins/`
+ * web-app manifest's `id` / `scope` / `start_url`. Those three used to be `/itemGubbins/`
  * literals, which made every self-hosted install launch onto the not-found screen and put
  * the share/file/protocol entry points outside the declared scope (issue #648).
  */
-const basePath = resolveBasePath(process.env.GUBBINS_BASE_PATH);
+const basePath = resolveBasePath(process.env.ITEMGUBBINS_BASE_PATH);
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -232,8 +232,8 @@ export default defineConfig({
         // app's identity is stated in the manifest, and it carries the base because it resolves
         // against the *origin* rather than against the manifest URL.
         id: basePath,
-        name: 'Gubbins',
-        short_name: 'Gubbins',
+        name: 'itemGubbins',
+        short_name: 'itemGubbins',
         description:
           'Local-first inventory tracking for electronics, 3D-printing supplies, tools, and general inventory.',
         lang: 'en-GB',
@@ -251,7 +251,7 @@ export default defineConfig({
         // The icon set is generated from a single glyph by scripts/generate-icons.mjs.
         icons: [
           {
-            src: 'icons/gubbins.svg',
+            src: 'icons/itemgubbins.svg',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any',
@@ -279,7 +279,7 @@ export default defineConfig({
         // (src/sw.ts) intercepts the share POST; these members merely declare the surfaces the OS
         // wires up. All three open a *reviewable* flow — a share/deep link never auto-commits.
         //
-        // "Share to Gubbins" from the OS share sheet. Declared as a POST + multipart/form-data so a
+        // "Share to itemGubbins" from the OS share sheet. Declared as a POST + multipart/form-data so a
         // shared image file can arrive; sw.ts captures it, stashes it, and redirects to the
         // share-landing route which opens a pre-filled add-item draft. Paths are relative to the
         // manifest, so they resolve under whatever base the build was made for — which is also
@@ -295,7 +295,7 @@ export default defineConfig({
             files: [{ name: 'image', accept: ['image/*'] }],
           },
         },
-        // Open a Gubbins/CSV/JSON export (or any tabular text) straight into the import dialog via
+        // Open an itemGubbins/CSV/JSON export (or any tabular text) straight into the import dialog via
         // the File Handling API; the `import` route consumes window.launchQueue.
         file_handlers: [
           {
@@ -309,9 +309,9 @@ export default defineConfig({
             },
           },
         ],
-        // Deep links from notes/other apps, e.g. web+gubbins://item/<id>. The `%s` is the full
+        // Deep links from notes/other apps, e.g. web+itemgubbins://item/<id>. The `%s` is the full
         // custom-scheme URL, url-encoded; the `deep-link` route parses it (see features/share).
-        protocol_handlers: [{ protocol: 'web+gubbins', url: 'deep-link?target=%s' }],
+        protocol_handlers: [{ protocol: 'web+itemgubbins', url: 'deep-link?target=%s' }],
       },
       // The Service Worker stays out of the way during local development; OPFS
       // and COI are exercised via the dev-server headers instead.

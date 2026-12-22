@@ -52,9 +52,9 @@ let cachesOpen: ReturnType<typeof vi.fn>;
 let addEventListenerSpy: ReturnType<typeof vi.spyOn>;
 
 /** The bridge-origin cache's name, kept in step with sw.ts (issue #385). */
-const BRIDGE_ORIGIN_CACHE = 'gubbins-bridge-origin-v1';
+const BRIDGE_ORIGIN_CACHE = 'itemgubbins-bridge-origin-v1';
 /** The worker's own state cache, kept in step with sw.ts (issue #499). */
-const SW_STATE_CACHE = 'gubbins-sw-state-v1';
+const SW_STATE_CACHE = 'itemgubbins-sw-state-v1';
 
 /** Stub the worker-global surface sw.ts touches at import time and during `install`. */
 function stubServiceWorkerGlobals(activeWorker: unknown, manifest: readonly PrecacheEntry[] = []) {
@@ -181,7 +181,7 @@ describe('src/sw.ts — an installing build precaches into its own cache, never 
   /** The cache the build described by {@link MANIFEST} owns. */
   const THIS_BUILD = precacheCacheName(MANIFEST);
   /** The constant name every build shared before this fix — now just another superseded cache. */
-  const RETIRED = 'gubbins-precache-v1';
+  const RETIRED = 'itemgubbins-precache-v1';
 
   /** Re-stub `caches` with a fixed key set, collecting every name the worker deletes. */
   function trackDeletes(keys: readonly string[]): string[] {
@@ -244,8 +244,8 @@ describe('src/sw.ts — an installing build precaches into its own cache, never 
   it('sweeps an abandoned update’s precache on install, while leaving the live one alone', async () => {
     // The user ignored the banner, so the build in between was never accepted and its fully
     // populated cache would otherwise linger against the storage quota forever.
-    const LIVE = 'gubbins-precache-1111111122222222';
-    const ABANDONED = 'gubbins-precache-3333333344444444';
+    const LIVE = 'itemgubbins-precache-1111111122222222';
+    const ABANDONED = 'itemgubbins-precache-3333333344444444';
     stubServiceWorkerGlobals({ state: 'activated' }, MANIFEST);
     swStateMatch.mockResolvedValue(new Response(LIVE));
     const deleted = trackDeletes([LIVE, ABANDONED, THIS_BUILD, OCR_ASSET_CACHE, SW_STATE_CACHE]);
@@ -257,7 +257,7 @@ describe('src/sw.ts — an installing build precaches into its own cache, never 
   });
 
   it('deletes nothing on install when no live precache has been recorded', async () => {
-    // The build that ships this fix installs beside a worker still serving `gubbins-precache-v1`,
+    // The build that ships this fix installs beside a worker still serving `itemgubbins-precache-v1`,
     // and no activate has ever recorded a name. Deleting on a guess would blank the running app —
     // offline, it could not even recover — so the sweep waits for the next activate, which drops
     // every superseded cache anyway.
@@ -308,7 +308,7 @@ describe('src/sw.ts — offline fallback (app shell is for navigations only)', (
       new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }),
     );
 
-    const response = await respondOffline(fakeRequest('https://example.test/Gubbins/items', 'navigate'));
+    const response = await respondOffline(fakeRequest('https://example.test/itemGubbins/items', 'navigate'));
 
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toContain('<!doctype html>');
@@ -327,7 +327,7 @@ describe('src/sw.ts — offline fallback (app shell is for navigations only)', (
     );
 
     const response = await respondOffline(
-      fakeRequest('https://example.test/Gubbins/assets/items-abc123.js', 'cors'),
+      fakeRequest('https://example.test/itemGubbins/assets/items-abc123.js', 'cors'),
     );
 
     expect(response.type).toBe('error');
@@ -416,7 +416,7 @@ describe('src/sw.ts — OCR assets are cached at runtime, in their own cache', (
       open: cachesOpen,
       keys: vi
         .fn()
-        .mockResolvedValue(['gubbins-precache-v1', OCR_ASSET_CACHE, 'gubbins-ocr-assets-0.0.0-old']),
+        .mockResolvedValue(['itemgubbins-precache-v1', OCR_ASSET_CACHE, 'itemgubbins-ocr-assets-0.0.0-old']),
       delete: vi.fn((key: string) => {
         deleted.push(key);
         return Promise.resolve(true);
@@ -435,7 +435,7 @@ describe('src/sw.ts — OCR assets are cached at runtime, in their own cache', (
     expect(deleted).not.toContain(OCR_ASSET_CACHE);
     // A superseded generation (an older Tesseract) IS swept, so stale assets never linger against
     // the storage quota — and a mismatched worker is never served to the newly-bundled library.
-    expect(deleted).toContain('gubbins-ocr-assets-0.0.0-old');
+    expect(deleted).toContain('itemgubbins-ocr-assets-0.0.0-old');
   });
 });
 
@@ -451,7 +451,7 @@ describe('src/sw.ts — OCR assets are cached at runtime, in their own cache', (
  * can never edit the policy rather than extend it.
  */
 describe('src/sw.ts — the registered bridge origin reaches both delivered CSP forms', () => {
-  const BRIDGE = 'http://gubbins-bridge.test:8787';
+  const BRIDGE = 'http://itemgubbins-bridge.test:8787';
   const SHELL_META = '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">';
 
   function fakeRequest(url: string, mode: RequestMode): Request {
@@ -472,7 +472,7 @@ describe('src/sw.ts — the registered bridge origin reaches both delivered CSP 
 
     let response: Promise<Response> | undefined;
     fetchHandler!({
-      request: fakeRequest('https://app.example.test/Gubbins/items', 'navigate'),
+      request: fakeRequest('https://app.example.test/itemGubbins/items', 'navigate'),
       respondWith: (r) => {
         response = r;
       },
@@ -560,7 +560,7 @@ describe('src/sw.ts — the registered bridge origin reaches both delivered CSP 
     const deleted: string[] = [];
     vi.stubGlobal('caches', {
       open: cachesOpen,
-      keys: vi.fn().mockResolvedValue(['gubbins-precache-v1', BRIDGE_ORIGIN_CACHE, 'stale']),
+      keys: vi.fn().mockResolvedValue(['itemgubbins-precache-v1', BRIDGE_ORIGIN_CACHE, 'stale']),
       delete: vi.fn((key: string) => {
         deleted.push(key);
         return Promise.resolve(true);

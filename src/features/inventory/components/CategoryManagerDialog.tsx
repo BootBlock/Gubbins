@@ -1751,8 +1751,8 @@ function AddFieldForm({ categoryId }: { categoryId: string }) {
 - **Date** – a calendar date.
 - **Choice** – one of a fixed list you define below.
 - **Colour** – a colour, entered as a hex code, rgb()/hsl()/hsb(), or a colour name; stored as hex and readable back in any of those.
-- **File link** – a path or address pointing at a file kept outside Gubbins.
-- **Image** – a small picture stored in Gubbins itself.`}
+- **File link** – a path or address pointing at a file kept outside itemGubbins.
+- **Image** – a small picture stored in itemGubbins itself.`}
           hintSize="md"
           value={fieldType}
           onChange={(value) => {

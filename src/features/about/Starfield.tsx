@@ -4,7 +4,7 @@ import { useBackdropStore } from '@/state/stores/useBackdropStore';
 
 /**
  * Decorative starfield for the About screen — a lightweight, compositor-only
- * effect (see the `.gubbins-star` / `.gubbins-flare` rules in styles/index.css).
+ * effect (see the `.itemgubbins-star` / `.itemgubbins-flare` rules in styles/index.css).
  *
  * Stars are generated once (memoised) into a small fixed set of absolutely-placed
  * dots that twinkle (opacity) and drift horizontally (transform) at varying
@@ -131,14 +131,14 @@ export function Starfield() {
   );
 
   return (
-    <div aria-hidden className="gubbins-starfield pointer-events-none fixed inset-0 -z-10">
+    <div aria-hidden className="itemgubbins-starfield pointer-events-none fixed inset-0 -z-10">
       {stars.map((star, i) => (
-        <span key={`s${i}`} className="gubbins-star" style={{ ...driftVars(star), ...glyphVars(star) }} />
+        <span key={`s${i}`} className="itemgubbins-star" style={{ ...driftVars(star), ...glyphVars(star) }} />
       ))}
       {flares.map((flare, i) => (
         // Wrapper drifts horizontally; the core owns the glow + scale pulse.
-        <span key={`f${i}`} className="gubbins-flare" style={driftVars(flare) as CSSProperties}>
-          <span className="gubbins-flare-core" style={glyphVars(flare) as CSSProperties} />
+        <span key={`f${i}`} className="itemgubbins-flare" style={driftVars(flare) as CSSProperties}>
+          <span className="itemgubbins-flare-core" style={glyphVars(flare) as CSSProperties} />
         </span>
       ))}
     </div>

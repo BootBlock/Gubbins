@@ -33,14 +33,14 @@ function run(name: string, args: Record<string, unknown>): Promise<unknown> {
 }
 
 describe('the registry', () => {
-  it('exposes exactly the six read-only gubbins_* tools', () => {
+  it('exposes exactly the six read-only itemgubbins_* tools', () => {
     expect(ALL_TOOLS.map((t: McpTool) => t.name)).toEqual([
-      'gubbins_search',
-      'gubbins_where_is',
-      'gubbins_get_item',
-      'gubbins_list_locations',
-      'gubbins_list_categories',
-      'gubbins_list_capabilities',
+      'itemgubbins_search',
+      'itemgubbins_where_is',
+      'itemgubbins_get_item',
+      'itemgubbins_list_locations',
+      'itemgubbins_list_categories',
+      'itemgubbins_list_capabilities',
     ]);
   });
 
@@ -52,9 +52,9 @@ describe('the registry', () => {
   });
 });
 
-describe('gubbins_search', () => {
+describe('itemgubbins_search', () => {
   it('returns compact matches for a hit', async () => {
-    const result = (await run('gubbins_search', { q: 'ESP32 Dev Board' })) as {
+    const result = (await run('itemgubbins_search', { q: 'ESP32 Dev Board' })) as {
       query: string;
       matches: { id: string }[];
     };
@@ -73,28 +73,28 @@ describe('gubbins_search', () => {
   });
 
   it('passes the power-user grammar through unchanged', async () => {
-    const result = (await run('gubbins_search', { q: 'cap:voltage>3' })) as { matches: { id: string }[] };
+    const result = (await run('itemgubbins_search', { q: 'cap:voltage>3' })) as { matches: { id: string }[] };
     expect(result.matches.map((m) => m.id)).toEqual(['item-esp32']);
   });
 
   it('clamps the limit', async () => {
-    const result = (await run('gubbins_search', { q: 'M3', limit: 1 })) as { matches: unknown[] };
+    const result = (await run('itemgubbins_search', { q: 'M3', limit: 1 })) as { matches: unknown[] };
     expect(result.matches).toHaveLength(1);
   });
 
   it('rejects a missing q', async () => {
-    await expect(run('gubbins_search', {})).rejects.toBeInstanceOf(ToolInputError);
+    await expect(run('itemgubbins_search', {})).rejects.toBeInstanceOf(ToolInputError);
   });
 
   it('projects to a sparse fieldset with "fields"', async () => {
-    const result = (await run('gubbins_search', { q: 'ESP32 Dev Board', fields: 'name,quantity' })) as {
+    const result = (await run('itemgubbins_search', { q: 'ESP32 Dev Board', fields: 'name,quantity' })) as {
       matches: Record<string, unknown>[];
     };
     expect(Object.keys(result.matches[0]!).sort()).toEqual(['name', 'quantity']);
   });
 
   it('adds an extended field with "include" (also accepts an array)', async () => {
-    const result = (await run('gubbins_search', { q: 'ESP32', include: ['capabilities'] })) as {
+    const result = (await run('itemgubbins_search', { q: 'ESP32', include: ['capabilities'] })) as {
       matches: { id: string; capabilities: { key: string }[] }[];
     };
     expect(result.matches[0]!.id).toBe('item-esp32');
@@ -102,15 +102,15 @@ describe('gubbins_search', () => {
   });
 
   it('rejects an unknown field with a ToolInputError', async () => {
-    await expect(run('gubbins_search', { q: 'ESP32', fields: 'bogus' })).rejects.toBeInstanceOf(
+    await expect(run('itemgubbins_search', { q: 'ESP32', fields: 'bogus' })).rejects.toBeInstanceOf(
       ToolInputError,
     );
   });
 });
 
-describe('gubbins_where_is', () => {
+describe('itemgubbins_where_is', () => {
   it('returns the per-location breakdown and a spoken sentence', async () => {
-    const result = (await run('gubbins_where_is', { q: 'ESP32' })) as {
+    const result = (await run('itemgubbins_where_is', { q: 'ESP32' })) as {
       matches: { placements: { locationName: string; quantity: number }[] }[];
       spoken: string;
     };
@@ -122,9 +122,9 @@ describe('gubbins_where_is', () => {
   });
 });
 
-describe('gubbins_get_item', () => {
+describe('itemgubbins_get_item', () => {
   it('returns full detail with placements, capabilities and tags for a known id', async () => {
-    const result = (await run('gubbins_get_item', { id: 'item-esp32' })) as {
+    const result = (await run('itemgubbins_get_item', { id: 'item-esp32' })) as {
       found: boolean;
       item: { id: string; placements: unknown[]; capabilities: unknown[]; tags: string[] };
     };
@@ -137,34 +137,34 @@ describe('gubbins_get_item', () => {
   });
 
   it('reports found:false for an unknown id (not an error)', async () => {
-    expect(await run('gubbins_get_item', { id: 'no-such-item' })).toEqual({
+    expect(await run('itemgubbins_get_item', { id: 'no-such-item' })).toEqual({
       found: false,
       id: 'no-such-item',
     });
   });
 
   it('rejects a missing id', async () => {
-    await expect(run('gubbins_get_item', {})).rejects.toBeInstanceOf(ToolInputError);
+    await expect(run('itemgubbins_get_item', {})).rejects.toBeInstanceOf(ToolInputError);
   });
 
   it('projects a sparse fieldset and still reports found:false for an unknown id', async () => {
-    const found = (await run('gubbins_get_item', { id: 'item-esp32', fields: 'name,unitCost' })) as {
+    const found = (await run('itemgubbins_get_item', { id: 'item-esp32', fields: 'name,unitCost' })) as {
       found: boolean;
       item: Record<string, unknown>;
     };
     expect(found.found).toBe(true);
     expect(Object.keys(found.item).sort()).toEqual(['name', 'unitCost']);
 
-    expect(await run('gubbins_get_item', { id: 'no-such-item', fields: 'name' })).toEqual({
+    expect(await run('itemgubbins_get_item', { id: 'no-such-item', fields: 'name' })).toEqual({
       found: false,
       id: 'no-such-item',
     });
   });
 });
 
-describe('gubbins_list_locations', () => {
+describe('itemgubbins_list_locations', () => {
   it('returns a paginated envelope of locations with item counts', async () => {
-    const result = (await run('gubbins_list_locations', {})) as {
+    const result = (await run('itemgubbins_list_locations', {})) as {
       data: { id: string; name: string; itemCount: number }[];
       pagination: { limit: number; offset: number; count: number; hasMore: boolean };
     };
@@ -174,29 +174,29 @@ describe('gubbins_list_locations', () => {
   });
 
   it('honours limit/offset and clamps the page size', async () => {
-    const page1 = (await run('gubbins_list_locations', { limit: 1, offset: 0 })) as {
+    const page1 = (await run('itemgubbins_list_locations', { limit: 1, offset: 0 })) as {
       data: { id: string }[];
       pagination: { limit: number; hasMore: boolean };
     };
     expect(page1.data).toHaveLength(1);
     expect(page1.pagination.limit).toBe(1);
 
-    const page2 = (await run('gubbins_list_locations', { limit: 1, offset: 1 })) as {
+    const page2 = (await run('itemgubbins_list_locations', { limit: 1, offset: 1 })) as {
       data: { id: string }[];
     };
     expect(page2.data[0]!.id).not.toBe(page1.data[0]!.id);
 
     // A wildly large limit is clamped to the API ceiling (100), not honoured verbatim.
-    const big = (await run('gubbins_list_locations', { limit: 9999 })) as {
+    const big = (await run('itemgubbins_list_locations', { limit: 9999 })) as {
       pagination: { limit: number };
     };
     expect(big.pagination.limit).toBe(100);
   });
 });
 
-describe('gubbins_list_categories', () => {
+describe('itemgubbins_list_categories', () => {
   it('returns categories with a field count', async () => {
-    const result = (await run('gubbins_list_categories', {})) as {
+    const result = (await run('itemgubbins_list_categories', {})) as {
       data: { id: string; name: string; fieldCount: number }[];
     };
     expect(result.data.length).toBeGreaterThan(0);
@@ -204,9 +204,9 @@ describe('gubbins_list_categories', () => {
   });
 });
 
-describe('gubbins_list_capabilities', () => {
+describe('itemgubbins_list_capabilities', () => {
   it('returns the queryable cap: vocabulary', async () => {
-    const result = (await run('gubbins_list_capabilities', {})) as {
+    const result = (await run('itemgubbins_list_capabilities', {})) as {
       data: { key: string; itemCount: number; hasNumericValues: boolean }[];
     };
     expect(result.data.length).toBeGreaterThan(0);
@@ -233,7 +233,7 @@ describe('the write tools', () => {
     const file = createVirtualSnapshot(initial);
     // MCP has no credential and therefore no identity, so its writes are System's — the same
     // binding `mcp/serve.ts` makes at the composition root (issue #79).
-    const execute = createWriteExecutor('/virtual/gubbins-sync.json', file.io);
+    const execute = createWriteExecutor('/virtual/itemgubbins-sync.json', file.io);
     const tools = createWriteTools(async (op) => (await execute(op, SYSTEM_USER_ID)).result);
     return { tools, stored: file.read };
   }
@@ -260,11 +260,11 @@ describe('the write tools', () => {
       throw new Error('not called');
     });
     expect(tools.map((t) => t.name)).toEqual([
-      'gubbins_adjust_quantity',
-      'gubbins_adjust_gauge',
-      'gubbins_check_out',
-      'gubbins_check_in',
-      'gubbins_transfer_stock',
+      'itemgubbins_adjust_quantity',
+      'itemgubbins_adjust_gauge',
+      'itemgubbins_check_out',
+      'itemgubbins_check_in',
+      'itemgubbins_transfer_stock',
     ]);
     for (const tool of tools) {
       expect(tool.description.length).toBeGreaterThan(0);
@@ -278,11 +278,11 @@ describe('the write tools', () => {
     // They must only ever reach a caller via createWriteTools (i.e. under the opt-in), so a
     // global lookup must not find them even by name.
     for (const name of [
-      'gubbins_adjust_quantity',
-      'gubbins_adjust_gauge',
-      'gubbins_check_out',
-      'gubbins_check_in',
-      'gubbins_transfer_stock',
+      'itemgubbins_adjust_quantity',
+      'itemgubbins_adjust_gauge',
+      'itemgubbins_check_out',
+      'itemgubbins_check_in',
+      'itemgubbins_transfer_stock',
     ]) {
       expect(findTool(name)).toBeUndefined();
     }
@@ -290,7 +290,7 @@ describe('the write tools', () => {
 
   it('adjusts a DISCRETE quantity and writes the merged snapshot back', async () => {
     const { tools, stored } = withInMemorySnapshot(fixture);
-    const result = (await runWriteTool(tools, 'gubbins_adjust_quantity', {
+    const result = (await runWriteTool(tools, 'itemgubbins_adjust_quantity', {
       id: 'item-m3-bolt',
       delta: -2,
       note: 'Taken to the workshop',
@@ -311,14 +311,14 @@ describe('the write tools', () => {
     // The fixture is all-DISCRETE, so a gauge adjustment is a wrong-tracking-mode rejection
     // (a 422 WriteError) — the model should see the reason, not a generic failure.
     await expect(
-      runWriteTool(tools, 'gubbins_adjust_gauge', { id: 'item-m3-bolt', delta: -10 }),
+      runWriteTool(tools, 'itemgubbins_adjust_gauge', { id: 'item-m3-bolt', delta: -10 }),
     ).rejects.toThrow(ToolInputError);
   });
 
   it('reports an unknown item as a model-visible ToolInputError', async () => {
     const { tools } = withInMemorySnapshot(fixture);
     await expect(
-      runWriteTool(tools, 'gubbins_adjust_quantity', { id: 'item-does-not-exist', delta: 1 }),
+      runWriteTool(tools, 'itemgubbins_adjust_quantity', { id: 'item-does-not-exist', delta: 1 }),
     ).rejects.toThrow(ToolInputError);
   });
 
@@ -333,13 +333,13 @@ describe('the write tools', () => {
     ['an over-long note', { id: 'item-m3-bolt', delta: 1, note: 'x'.repeat(MAX_NOTE_LENGTH + 1) }],
   ])('rejects %s without touching the snapshot', async (_label, args) => {
     const { tools, stored } = withInMemorySnapshot(fixture);
-    await expect(runWriteTool(tools, 'gubbins_adjust_quantity', args)).rejects.toThrow(ToolInputError);
+    await expect(runWriteTool(tools, 'itemgubbins_adjust_quantity', args)).rejects.toThrow(ToolInputError);
     expect(stored()).toBe(fixture); // nothing was written
   });
 
   it('lends an item out and reports the loan back to the model (issue #142)', async () => {
     const { tools, stored } = withInMemorySnapshot(fixture);
-    const result = (await runWriteTool(tools, 'gubbins_check_out', {
+    const result = (await runWriteTool(tools, 'itemgubbins_check_out', {
       id: 'item-m3-bolt',
       contactName: 'Sam Okafor',
       quantity: 2,
@@ -348,7 +348,7 @@ describe('the write tools', () => {
 
     expect(result.updated).toBe(true);
     expect(result.item.quantity).toBe(40);
-    // The id is what a later gubbins_check_in names, so the model has to be able to read it.
+    // The id is what a later itemgubbins_check_in names, so the model has to be able to read it.
     expect(result.checkout.id.length).toBeGreaterThan(0);
     expect(result.checkout.status).toBe('OPEN');
 
@@ -360,8 +360,8 @@ describe('the write tools', () => {
 
   it('returns a lent item without being told which loan, when there is only one', async () => {
     const { tools } = withInMemorySnapshot(fixture);
-    await runWriteTool(tools, 'gubbins_check_out', { id: 'item-m3-bolt', contactName: 'Sam Okafor' });
-    const result = (await runWriteTool(tools, 'gubbins_check_in', { id: 'item-m3-bolt' })) as {
+    await runWriteTool(tools, 'itemgubbins_check_out', { id: 'item-m3-bolt', contactName: 'Sam Okafor' });
+    const result = (await runWriteTool(tools, 'itemgubbins_check_in', { id: 'item-m3-bolt' })) as {
       item: { quantity: number };
       checkout: { status: string };
     };
@@ -372,7 +372,7 @@ describe('the write tools', () => {
   it('moves stock between locations, leaving the total alone', async () => {
     const { tools } = withInMemorySnapshot(fixture);
     // item-esp32 is split 5 at Shelf 2 and 2 at Bin 4 in the fixture.
-    const result = (await runWriteTool(tools, 'gubbins_transfer_stock', {
+    const result = (await runWriteTool(tools, 'itemgubbins_transfer_stock', {
       id: 'item-esp32',
       fromLocationId: 'loc-shelf-2',
       toLocationId: 'loc-bin-4',
@@ -387,7 +387,7 @@ describe('the write tools', () => {
   it('reports a transfer bigger than the source holds as a model-visible error', async () => {
     const { tools, stored } = withInMemorySnapshot(fixture);
     await expect(
-      runWriteTool(tools, 'gubbins_transfer_stock', {
+      runWriteTool(tools, 'itemgubbins_transfer_stock', {
         id: 'item-esp32',
         fromLocationId: 'loc-bin-4',
         toLocationId: 'loc-shelf-2',
@@ -398,17 +398,17 @@ describe('the write tools', () => {
   });
 
   it.each([
-    ['a non-string borrower name', 'gubbins_check_out', { id: 'item-m3-bolt', contactName: 7 }],
+    ['a non-string borrower name', 'itemgubbins_check_out', { id: 'item-m3-bolt', contactName: 7 }],
     [
       'a non-string due date',
-      'gubbins_check_out',
+      'itemgubbins_check_out',
       { id: 'item-m3-bolt', contactName: 'Sam', dueDate: 20260814 },
     ],
-    ['no borrower at all', 'gubbins_check_out', { id: 'item-m3-bolt' }],
-    ['an item that is not on loan', 'gubbins_check_in', { id: 'item-m3-bolt' }],
+    ['no borrower at all', 'itemgubbins_check_out', { id: 'item-m3-bolt' }],
+    ['an item that is not on loan', 'itemgubbins_check_in', { id: 'item-m3-bolt' }],
     [
       'a missing destination',
-      'gubbins_transfer_stock',
+      'itemgubbins_transfer_stock',
       { id: 'item-esp32', fromLocationId: 'loc-bin-4', quantity: 1 },
     ],
   ])('rejects %s without touching the snapshot', async (_label, tool, args) => {
@@ -421,7 +421,7 @@ describe('the write tools', () => {
     const { tools } = withInMemorySnapshot(fixture);
     // It still fails on tracking mode against this all-DISCRETE fixture — but as a domain
     // rejection, proving the fractional value cleared argument validation.
-    const err = await runWriteTool(tools, 'gubbins_adjust_gauge', {
+    const err = await runWriteTool(tools, 'itemgubbins_adjust_gauge', {
       id: 'item-m3-bolt',
       delta: -1.5,
     }).catch((e: unknown) => e);

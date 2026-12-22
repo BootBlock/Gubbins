@@ -19,7 +19,7 @@ function Control({ selected }: { selected: number }) {
       {indicator.geometry ? (
         <span
           data-testid="pill"
-          className={`gubbins-sliding-indicator ${indicator.settled ? 'is-settled' : ''}`}
+          className={`itemgubbins-sliding-indicator ${indicator.settled ? 'is-settled' : ''}`}
           style={{
             width: `${indicator.geometry.width}px`,
             transform: `translateX(${indicator.geometry.left}px)`,
@@ -179,7 +179,7 @@ describe('SegmentedRadioGroup sliding selection', () => {
 
   it('paints the selection on the moving pill, not on the segment', () => {
     const { container } = render(<Group />);
-    const pill = container.querySelector('.gubbins-sliding-indicator');
+    const pill = container.querySelector('.itemgubbins-sliding-indicator');
     expect(pill).toHaveStyle({ transform: 'translateX(0px)', width: '50px' });
     // The selected segment no longer carries the surface itself — the pill does.
     expect(screen.getByRole('radio', { name: 'Small' }).className).not.toContain('bg-card-elevated');
@@ -188,7 +188,7 @@ describe('SegmentedRadioGroup sliding selection', () => {
   it('slides the pill to the segment the user picks', () => {
     const { container } = render(<Group />);
     fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
-    expect(container.querySelector('.gubbins-sliding-indicator')).toHaveStyle({
+    expect(container.querySelector('.itemgubbins-sliding-indicator')).toHaveStyle({
       transform: 'translateX(50px)',
     });
   });
@@ -196,7 +196,7 @@ describe('SegmentedRadioGroup sliding selection', () => {
   it('falls back to painting the selected segment where nothing can be measured', () => {
     restoreSegmentLayout();
     const { container } = render(<Group />);
-    expect(container.querySelector('.gubbins-sliding-indicator')).toBeNull();
+    expect(container.querySelector('.itemgubbins-sliding-indicator')).toBeNull();
     expect(screen.getByRole('radio', { name: 'Small' }).className).toContain('bg-card-elevated');
   });
 });

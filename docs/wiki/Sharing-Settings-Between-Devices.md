@@ -81,7 +81,7 @@ picker, so unticking there is what keeps a setting out of a file you intend to s
 
 - **Check both devices have the group ticked.** Receiving is opt-in just as sending is.
 - **Check both have synced** since the change was made — one sync sends, the other receives.
-- **A setting from a newer version of Gubbins is ignored** rather than applied, so an older device
+- **A setting from a newer version of itemGubbins is ignored** rather than applied, so an older device
   is never left with a value it can't use. Update it and the setting arrives.
 
 ## Related pages

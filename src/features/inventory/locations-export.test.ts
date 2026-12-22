@@ -159,7 +159,7 @@ describe('buildLocationsExport', () => {
 
   it('names the file like every other list export', () => {
     expect(locationsExportFilename('csv', new Date('2026-07-31T12:00:00Z'))).toBe(
-      'gubbins-locations-2026-07-31.csv',
+      'itemgubbins-locations-2026-07-31.csv',
     );
   });
 });

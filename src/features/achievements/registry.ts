@@ -1,8 +1,8 @@
 /**
  * The achievement registry (issue #412) — the single source of truth for every achievement
- * Gubbins can award, in display order.
+ * itemGubbins can award, in display order.
  *
- * Gubbins already celebrated a couple of moments with the milestone burst (visual-flair F4), but
+ * itemGubbins already celebrated a couple of moments with the milestone burst (visual-flair F4), but
  * nothing kept a record: the firework played once and the moment was gone. This registry names
  * those moments, gives each a stable id, and lets {@link useAchievementsStore} keep the record the
  * Achievements screen renders.

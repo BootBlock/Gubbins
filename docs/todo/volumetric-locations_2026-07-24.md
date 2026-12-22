@@ -7,7 +7,7 @@
 > volume-totals read, the `defaultPackingFactor` preference, the Advanced (usable-volume /
 > packing-factor) disclosure, and wired the fullness bar (tree, info card, edit dialog) to cube
 > utilisation with a coverage caption. Grounding analysis for the "why" lives on
-> [issue #457](https://github.com/BootBlock/Gubbins/issues/457).
+> [issue #457](https://github.com/BootBlock/itemGubbins/issues/457).
 
 ## Summary
 

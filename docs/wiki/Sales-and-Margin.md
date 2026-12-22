@@ -1,6 +1,6 @@
 # Sales & margin
 
-If you **sell** any of your stock, Gubbins reports what you sold and the **profit margin** on it —
+If you **sell** any of your stock, itemGubbins reports what you sold and the **profit margin** on it —
 turning [[sales & disposals|Sales-and-Disposals]] records into a clear picture of what's making
 money.
 
@@ -11,9 +11,9 @@ money.
 When you record an item as **sold** (see [[Sales & disposals|Sales-and-Disposals]]), you capture
 what it went for. The **sales & margin** report then compares that against the item's cost to show:
 
-- **Revenue** — what your sales brought in. Every sale counts, whether or not Gubbins knows what
+- **Revenue** — what your sales brought in. Every sale counts, whether or not itemGubbins knows what
   the item cost you.
-- **Margin** — the profit after cost, per item and overall. Only sales Gubbins has a **cost** for
+- **Margin** — the profit after cost, per item and overall. Only sales itemGubbins has a **cost** for
   count towards it (see [below](#where-the-cost-comes-from)).
 
 So you can see which items are worth selling, and which barely cover their cost.
@@ -29,17 +29,17 @@ So you can see which items are worth selling, and which barely cover their cost.
 ## Where the cost comes from
 
 The cost side of the margin is captured **at the moment you record the sale**, and it stays as it
-was — a later price edit never rewrites a sale you've already made. Gubbins takes the item's own
+was — a later price edit never rewrites a sale you've already made. itemGubbins takes the item's own
 **unit cost** if it has one, otherwise the **preferred supplier's** price.
 
 Two things follow from that:
 
 - **Set a unit cost before you sell.** An item with no cost of either kind is kept out of the
   margin **entirely**. Its takings still count towards your revenue — the money really did come in
-  — but Gubbins won't treat a sale it can't cost as pure profit, so neither the takings nor the
+  — but itemGubbins won't treat a sale it can't cost as pure profit, so neither the takings nor the
   missing cost reach the margin. The report says how much it is working from: *"Margin covers the
   … of proceeds from sales with a recorded cost. N sold units have no recorded cost…"*
-- **A supplier price in another currency isn't used.** Gubbins holds no exchange rates and never
+- **A supplier price in another currency isn't used.** itemGubbins holds no exchange rates and never
   converts, so a part quoted in yen can't become a cost in pounds — the sale is counted as one of
   those uncosted units instead of being booked at a wrong figure. The same rule applies to
   [[valuation & spend|Valuation-and-Spend]] and the

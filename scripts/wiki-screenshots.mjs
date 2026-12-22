@@ -2,7 +2,7 @@
  * Wiki screenshot generator (issue #39).
  *
  * Drives the preinstalled Edge via Playwright against a running dev server
- * (http://localhost:5173/Gubbins/ by default — a real cross-origin-isolated OPFS
+ * (http://localhost:5173/itemGubbins/ by default — a real cross-origin-isolated OPFS
  * context, same as `scripts/browser-smoke.mjs`), seeds a small set of **synthetic**
  * demo data (invented items/locations — no real people or data, public-repo hygiene),
  * and captures **cropped** screenshots of the documented surfaces into
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
 
-const BASE = process.env.WIKI_BASE ?? 'http://localhost:5173/Gubbins/';
+const BASE = process.env.WIKI_BASE ?? 'http://localhost:5173/itemGubbins/';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs', 'wiki', 'images');
 
@@ -872,7 +872,7 @@ try {
   // Exact: `getByLabel` matches on substring by default, and "Name" is also a substring of the
   // signing block's "Secret name" — an inexact match would depend on field order to pick right.
   await dialog.getByLabel('Name', { exact: true }).fill(WEBHOOK_NAME);
-  await dialog.getByLabel('URL').fill('https://automation.example.test/gubbins');
+  await dialog.getByLabel('URL').fill('https://automation.example.test/itemgubbins');
   await dialog.getByLabel('Secret name').fill('workshop-hook');
   await shot('webhooks-form', dialog, { settle: 600 });
 
@@ -1083,7 +1083,7 @@ try {
   await signOut.waitFor({ state: 'visible', timeout: 8000 });
   await signOut.click();
   await page
-    .getByRole('heading', { name: /Who’s using Gubbins/ })
+    .getByRole('heading', { name: /Who’s using itemGubbins/ })
     .waitFor({ state: 'visible', timeout: 10000 });
   await shot('sign-in', page.locator('#main-content'), { settle: 700 });
 

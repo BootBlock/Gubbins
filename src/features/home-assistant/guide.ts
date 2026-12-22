@@ -13,7 +13,7 @@ import {
 /**
  * The Home Assistant setup guide — step model (single source of truth).
  *
- * The guide walks a user through linking a local Gubbins bridge to Home Assistant's voice
+ * The guide walks a user through linking a local itemGubbins bridge to Home Assistant's voice
  * assistant. It is deliberately a **linear backbone of steps**, where each step then
  * *branches* internally on the choices the user makes (where the bridge runs, HACS vs
  * manual, discovery vs manual config, …) and on the outcome they got. Keeping the backbone
@@ -67,7 +67,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: 'integration',
     label: 'Install in HA',
-    summary: 'Add the Gubbins integration to Home Assistant (HACS, manual, or no-code).',
+    summary: 'Add the itemGubbins integration to Home Assistant (HACS, manual, or no-code).',
     Icon: ExtensionIcon,
   },
   {

@@ -3,7 +3,7 @@
  *
  * The deterministic, supplier-agnostic strategy: it reads the structured product
  * metadata many distributor pages already expose — Open Graph (`og:*`), schema.org
- * microdata (`[itemprop]`), and a Gubbins convention (`meta[name="gubbins:mpn"]`) —
+ * microdata (`[itemprop]`), and an itemGubbins convention (`meta[name="itemgubbins:mpn"]`) —
  * via the shared {@link readStructuredMetadata} rather than fragile per-vendor layout
  * selectors. This makes it the canonical demonstration of the uniform parser interface
  * and the deterministic target for the §8.5.5 smoke's fixture supplier page. It is the

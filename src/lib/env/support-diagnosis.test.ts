@@ -133,7 +133,7 @@ describe('diagnoseSupport', () => {
     });
 
     it('missing OPFS outranks the isolation questions, which only pick a VFS', () => {
-      // Since #255 an un-isolated browser still runs Gubbins, on the opfs-sahpool VFS — so with
+      // Since #255 an un-isolated browser still runs itemGubbins, on the opfs-sahpool VFS — so with
       // the environment causes ruled out, no OPFS really is the browser, and pointing the reader
       // at COOP/COEP headers would send them after something that would not help.
       expect(
@@ -323,7 +323,7 @@ describe('collectSupportSignals', () => {
       },
     ],
     [
-      // A read-only store passes a read probe but is still useless to Gubbins, which must write.
+      // A read-only store passes a read probe but is still useless to itemGubbins, which must write.
       'reads are allowed but writes are refused',
       {
         getItem: () => null,

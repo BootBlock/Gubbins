@@ -67,7 +67,7 @@ export function withCosting<TBase extends Constructor<ProjectCoreRepository>>(Ba
      *
      * Two kinds of line are taken at face value instead. An **unmatched** line (no `item_id`)
      * has no stock record to check against, so its reservation is the user's own assertion that
-     * the parts are in hand and Gubbins has nothing to contradict it with. And a **closed**
+     * the parts are in hand and itemGubbins has nothing to contradict it with. And a **closed**
      * project's lines were never in the allocation at all — a `COMPLETED`/`ARCHIVED` project has
      * drawn its parts or been put aside — so reading their absence from it as "this claim lost
      * out" would tell the user to re-buy a build that is already done.

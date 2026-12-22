@@ -2,7 +2,7 @@
  * A lean, dependency-free QR Code generator (spec §2.4.3 native/no-bloat, §5).
  *
  * Per the §2.4.3 "native APIs over NPM bloat" mandate we hand-roll a compact
- * encoder instead of pulling in a QR library. It supports exactly what Gubbins
+ * encoder instead of pulling in a QR library. It supports exactly what itemGubbins
  * needs: **byte mode**, error-correction level **M**, automatically choosing the
  * smallest QR version (1–10) that fits the payload — version 10 holds 213 bytes,
  * which comfortably covers an item deep-link even when the "Link host" setting

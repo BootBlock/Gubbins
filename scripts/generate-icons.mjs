@@ -1,4 +1,4 @@
-// Generates the Gubbins app-icon set from a single source-of-truth glyph.
+// Generates the itemGubbins app-icon set from a single source-of-truth glyph.
 //
 // The icon is a Gridfinity-style storage baseplate: a rounded rectangle hugging a 2×2 grid
 // of bins, drawn as a rainbow-"sheen" stroke over a solid-black interior. The area outside
@@ -13,7 +13,7 @@
 //
 //   node scripts/generate-icons.mjs
 //
-// Outputs into public/icons/: gubbins.svg, icon-192.png, icon-512.png,
+// Outputs into public/icons/: itemgubbins.svg, icon-192.png, icon-512.png,
 // maskable-512.png, apple-touch-icon.png.
 
 import { fileURLToPath } from 'node:url';
@@ -83,7 +83,7 @@ function glyph({ x, s }) {
 function iconSvg({ opaque }) {
   const box = opaque ? { x: 86, s: 340 } : { x: 48, s: 416 };
   const backdrop = opaque ? '<rect width="512" height="512" fill="#000000" />' : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Gubbins">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="itemGubbins">
   <defs>${sheenDef(box)}</defs>
   ${backdrop}${glyph(box)}
 </svg>
@@ -126,7 +126,7 @@ async function main() {
   const opaque = iconSvg({ opaque: true });
 
   // Master vector icon (favicon + manifest `any`) — transparent outside the rounded rect.
-  await writeFile(resolve(OUT_DIR, 'gubbins.svg'), transparent, 'utf8');
+  await writeFile(resolve(OUT_DIR, 'itemgubbins.svg'), transparent, 'utf8');
 
   const browser = await launchChromium();
   try {

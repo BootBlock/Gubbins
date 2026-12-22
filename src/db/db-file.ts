@@ -12,4 +12,4 @@
  */
 
 /** The single database file within the OPFS hierarchy. */
-export const DB_FILENAME = '/gubbins.sqlite3';
+export const DB_FILENAME = '/itemgubbins.sqlite3';

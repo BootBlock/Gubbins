@@ -28,7 +28,7 @@ vi.mock('./safe-mode-actions', () => ({
   },
   IncompatibleDatabaseError: class IncompatibleDatabaseError extends Error {
     constructor() {
-      super('That database was made by a different version of Gubbins.');
+      super('That database was made by a different version of itemGubbins.');
       this.name = 'IncompatibleDatabaseError';
     }
   },
@@ -39,7 +39,7 @@ vi.mock('./safe-mode-actions', () => ({
     }
   },
   // Where the restore point goes (issue #502) — pure naming, so the mock keeps it faithful.
-  restorePointFilename: () => 'gubbins-restore-point-20260101-000000.sqlite',
+  restorePointFilename: () => 'itemgubbins-restore-point-20260101-000000.sqlite',
   SQLITE_FILE_KIND: {
     description: 'SQLite database',
     mimeType: 'application/x-sqlite3',
@@ -68,7 +68,7 @@ const { restoreArchive } = await import('@/features/archive/restore-archive');
  */
 const RESTORE_POINT_SAVE = {
   saver: {
-    filename: 'gubbins-restore-point-20260101-000000.sqlite',
+    filename: 'itemgubbins-restore-point-20260101-000000.sqlite',
     save: expect.any(Function),
   },
   confirmUnverified: expect.any(Function),
@@ -77,7 +77,7 @@ const RESTORE_POINT_SAVE = {
 /** A successful rescue backup, with whatever counts / omissions a test needs. */
 function backupResult(overrides: { items?: number; images?: number; skipped?: readonly string[] } = {}) {
   return {
-    filename: 'gubbins-rescue-backup-20260101-000000.zip',
+    filename: 'itemgubbins-rescue-backup-20260101-000000.zip',
     size: 1024,
     skipped: overrides.skipped ?? [],
     manifest: { counts: { items: overrides.items ?? 3, images: overrides.images ?? 0 } },
@@ -285,7 +285,7 @@ describe('RescueActions', () => {
       await user.click(screen.getByTestId('confirm-archive-restore'));
 
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(/made by a different version of Gubbins/i);
+      expect(alert).toHaveTextContent(/made by a different version of itemGubbins/i);
       expect(alert).toHaveTextContent(/nothing has been changed/i);
       // Saying only "no" on a crash screen is what sends a user to the purge; the way across is
       // the `.zip` restored with Merge.
@@ -303,7 +303,7 @@ describe('RescueActions', () => {
       expect(alert).not.toHaveTextContent(/damaged/i);
     });
 
-    it('warns that the override risks a Gubbins that will not start, then forces it', async () => {
+    it('warns that the override risks an itemGubbins that will not start, then forces it', async () => {
       const user = userEvent.setup();
       render(<RescueActions />);
       await chooseSqliteFile(user);
@@ -312,7 +312,7 @@ describe('RescueActions', () => {
       await screen.findByRole('alert');
 
       // The button has to name *this* risk, not the damage report's "may lose records".
-      const override = screen.getByRole('button', { name: /restore anyway — Gubbins may not start/i });
+      const override = screen.getByRole('button', { name: /restore anyway — itemGubbins may not start/i });
       await user.click(override);
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: true,
@@ -380,7 +380,7 @@ describe('RescueActions', () => {
    */
   describe('an archive restore that could not save every image (issue #639)', () => {
     async function restoreArchiveFile(user: ReturnType<typeof userEvent.setup>) {
-      const file = new File(['irrelevant'], 'gubbins-archive.zip', { type: 'application/zip' });
+      const file = new File(['irrelevant'], 'itemgubbins-archive.zip', { type: 'application/zip' });
       await user.upload(screen.getByTestId('restore-archive-input'), file);
       await user.click(screen.getByTestId('confirm-archive-restore'));
     }

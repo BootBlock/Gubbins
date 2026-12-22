@@ -10,7 +10,7 @@ The bridge now reports an identity of its own, and reports it in the two places 
 read it:
 
 * ``GET /health`` carries ``bridgeId`` — read by the manual flow (which has a token by the time it
-  probes), and by ``async_setup_entry`` in :mod:`custom_components.gubbins` to re-key an entry that
+  probes), and by ``async_setup_entry`` in :mod:`custom_components.itemgubbins` to re-key an entry that
   predates this; and
 * the mDNS advertisement carries an ``id`` TXT entry — read by the discovery flow, which has no
   token yet and so cannot ask ``/health`` anything.
@@ -75,7 +75,7 @@ def bridge_id_from_txt(properties: Any) -> str | None:
     existing entry requires knowing that bridge's own identifier, not merely where it listens.
 
     Nothing legitimate is refused. The bridge mints a UUID (``randomUUID``) or derives
-    ``<host label>-<port>``, and neither uses a colon; an operator who pins ``GUBBINS_BRIDGE_ID``
+    ``<host label>-<port>``, and neither uses a colon; an operator who pins ``ITEMGUBBINS_BRIDGE_ID``
     to one is simply not followed across a move over discovery, which is the pre-identity
     behaviour rather than a failure.
     """
@@ -120,4 +120,4 @@ def entry_title(host: str, port: int) -> str:
     entry's identity, so a title carrying it may need updating when the bridge moves — but a name
     the user chose must never be overwritten to do that.
     """
-    return f"Gubbins ({host}:{port})"
+    return f"itemGubbins ({host}:{port})"

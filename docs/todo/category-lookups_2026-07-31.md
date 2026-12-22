@@ -6,7 +6,7 @@
 > feature is user-reachable and complete for films; L3 (Open Library, MusicBrainz, folding in Open
 > Food Facts) and L4 are what remain.
 
-Issue [#616](https://github.com/BootBlock/Gubbins/issues/616) asks for "Get from IMDb" on the
+Issue [#616](https://github.com/BootBlock/itemGubbins/issues/616) asks for "Get from IMDb" on the
 `Movie` category, and correctly identifies why that is awkward: a `Category` is *just a
 collection of custom fields*, with nowhere for behaviour to live. Hard-coding a button that
 knows about the category named "Movie" would be a bodge — it would break the moment a user

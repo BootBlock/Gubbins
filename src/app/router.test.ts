@@ -9,7 +9,7 @@ import { resolveBasepath, resolveDefaultViewTransition, router } from './router'
 
 describe('resolveBasepath', () => {
   it('trims the trailing slash from a sub-path base', () => {
-    expect(resolveBasepath('/Gubbins/')).toBe('/Gubbins');
+    expect(resolveBasepath('/itemGubbins/')).toBe('/itemGubbins');
     expect(resolveBasepath('/foo/bar/')).toBe('/foo/bar');
   });
 
@@ -19,17 +19,17 @@ describe('resolveBasepath', () => {
 });
 
 describe('router basepath matching', () => {
-  it('matches the index route when the app is served under /Gubbins/', async () => {
+  it('matches the index route when the app is served under /itemGubbins/', async () => {
     const router = createRouter({
       routeTree,
-      basepath: '/Gubbins',
-      history: createMemoryHistory({ initialEntries: ['/Gubbins/'] }),
+      basepath: '/itemGubbins',
+      history: createMemoryHistory({ initialEntries: ['/itemGubbins/'] }),
     });
 
     await router.load();
 
     const routeIds = router.state.matches.map((match) => match.routeId);
-    // Regression guard: without a basepath, '/Gubbins/' would fall through to
+    // Regression guard: without a basepath, '/itemGubbins/' would fall through to
     // Not Found instead of resolving the index route ('/').
     expect(routeIds).toContain('/');
   });

@@ -1,6 +1,6 @@
 # Storage triage
 
-Because Gubbins stores everything **on your device**, its data takes up real storage — mostly
+Because itemGubbins stores everything **on your device**, its data takes up real storage — mostly
 images and history. The **storage triage** dashboard shows where the space is going and helps you
 reclaim it safely.
 
@@ -17,7 +17,7 @@ on — so you can see what's actually filling it up before deciding what to do.
 Two cleanups. They differ in one important way — one saves a copy of what it removes, the other
 does not:
 
-- **Prune old history** — trim the [[activity log|Activity-Log]] back. Gubbins saves a
+- **Prune old history** — trim the [[activity log|Activity-Log]] back. itemGubbins saves a
   **cold-storage export** of the history it's about to remove *first*, and deletes nothing until
   that file is safely yours.
 - **Downgrade images** — drop the full-resolution copy of old images while keeping their
@@ -26,7 +26,7 @@ does not:
 
 Each cleanup tells you how much it would affect before you run it — *12 entries affected*,
 *40 images affected* — worked out from your data as it stands, and again whenever you change how
-far back it reaches. If Gubbins cannot work that figure out, it says so and offers a **Try again**
+far back it reaches. If itemGubbins cannot work that figure out, it says so and offers a **Try again**
 rather than showing a number it does not have.
 
 > **💡 Tip**
@@ -42,7 +42,7 @@ rather than showing a number it does not have.
 
 ### The cold-storage export has to land first
 
-Pruned history doesn't come back — not from another device either, because Gubbins remembers where
+Pruned history doesn't come back — not from another device either, because itemGubbins remembers where
 you pruned to and won't re-download entries from before that point. The export is the only copy, so
 it isn't merely offered. It carries every entry whole, including **who** made each change, so the
 file answers the same questions the [[activity log|Activity-Log]] did:
@@ -50,7 +50,7 @@ file answers the same questions the [[activity log|Activity-Log]] did:
 - On browsers that can save a file properly (Chrome, Edge and other Chromium browsers on desktop),
   you're asked **where to put it**, and the entries are removed once it's written. Close that
   dialog and nothing is deleted.
-- Everywhere else — Firefox, Safari, and apps that open web pages inside themselves — Gubbins names
+- Everywhere else — Firefox, Safari, and apps that open web pages inside themselves — itemGubbins names
   the file and asks you to check you have it. Say you haven't and your history is left untouched;
   the app tells you plainly that nothing was deleted.
 
@@ -60,20 +60,20 @@ file answers the same questions the [[activity log|Activity-Log]] did:
 > confirm.
 
 > **ℹ️ Note**
-> Gubbins also tidies up after itself in the background: when a record is deleted, the
+> itemGubbins also tidies up after itself in the background: when a record is deleted, the
 > full-resolution image files it no longer needs are cleared automatically, so they can't quietly
 > pile up and eat into your space. You don't have to do anything for this to happen.
 
 ## When storage is critically full
 
-Gubbins warns you as space runs out, and takes two steps of its own so a full device can't quietly
+itemGubbins warns you as space runs out, and takes two steps of its own so a full device can't quietly
 cost you your data:
 
 - **At 90% full** — new photos are saved as **thumbnails only**. The full-resolution copy is not
   written, which is exactly what **Downgrade images** does to older photos, so the photo still
   appears everywhere it normally would. The photo grid tells you while this is in effect; free some
   space and full-resolution images resume for anything added afterwards.
-- **At 95% full** — Gubbins pauses saving altogether. Only deletions are allowed, so you can always
+- **At 95% full** — itemGubbins pauses saving altogether. Only deletions are allowed, so you can always
   reclaim space and carry on.
 
 The pause covers everything that would add data, not just editing a record:
@@ -86,20 +86,20 @@ worse than one that says no.
 
 Those percentages come from a figure your **browser** reports, and it is an estimate rather than a
 measurement. Browsers deliberately round it, and some pad it; a device whose *own* disk is full can
-still tell Gubbins there is plenty of room. So the percentage is not the last word:
+still tell itemGubbins there is plenty of room. So the percentage is not the last word:
 
-- If a save actually fails for lack of space, Gubbins pauses saving there and then, whatever the
+- If a save actually fails for lack of space, itemGubbins pauses saving there and then, whatever the
   percentage says, and the banner explains the disagreement rather than quoting a figure that
   contradicts it. Storage triage opens from that banner as usual.
 - Saving resumes on its own once space genuinely comes back, and there is nothing to switch back on
   by hand. Reclaiming space **here** always lifts the pause — deleting something, or running one of
   the cleanups above, is enough as soon as it saves. Freeing space on the **device** lifts it too,
-  provided your browser reports a storage figure Gubbins can compare against.
+  provided your browser reports a storage figure itemGubbins can compare against.
 
 > **💡 Tip**
 > If the banner says storage is full but the percentage looks low, the space is being used by
-> something *other* than Gubbins. Free some up on the device itself — empty the trash, clear
-> downloads — and Gubbins picks it up on its own shortly afterwards. If the pause is still there a
+> something *other* than itemGubbins. Free some up on the device itself — empty the trash, clear
+> downloads — and itemGubbins picks it up on its own shortly afterwards. If the pause is still there a
 > few minutes later, your browser isn't reporting a figure that moves; delete or downgrade
 > something here instead and saving resumes from there.
 
@@ -114,7 +114,7 @@ still tell Gubbins there is plenty of room. So the percentage is not the last wo
 > first if the detail matters.
 
 > **ℹ️ Note**
-> [[Install|Installing-Gubbins]] Gubbins and grant **persistent storage** so the browser won't
+> [[Install|Installing-itemGubbins]] itemGubbins and grant **persistent storage** so the browser won't
 > evict your data when the device runs low. Triage helps you *manage* space; persistent storage
 > stops the browser reclaiming it out from under you.
 
@@ -128,5 +128,5 @@ still tell Gubbins there is plenty of room. So the percentage is not the last wo
 - **[[Backup & restore|Backup-and-Restore]]** — a full copy before you prune.
 - **[[How your data is stored|How-Your-Data-Is-Stored]]** — why storage fills up.
 - **[[Activity log|Activity-Log]]** — the history you can prune.
-- **[[Self-hosting with Docker|Self-Hosting-with-Docker]]** — worth knowing that running Gubbins
+- **[[Self-hosting with Docker|Self-Hosting-with-Docker]]** — worth knowing that running itemGubbins
   on your own server does **not** give you more space: the data still lives in your browser.

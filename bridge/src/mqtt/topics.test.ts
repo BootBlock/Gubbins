@@ -71,19 +71,19 @@ describe('sanitizeTopicLevel', () => {
 describe('topicsFor', () => {
   it('hangs everything under the default prefix', () => {
     const t = topicsFor(DEFAULT_TOPIC_PREFIX);
-    expect(t.status).toBe('gubbins/status');
-    expect(t.summaryState).toBe('gubbins/summary/state');
-    expect(t.locationState('loc-store')).toBe('gubbins/location/loc-store/state');
-    expect(t.event('item.low_stock')).toBe('gubbins/event/item.low_stock');
-    expect(t.locate).toBe('gubbins/locate');
-    expect(t.snapshotState).toBe('gubbins/snapshot/state');
+    expect(t.status).toBe('itemgubbins/status');
+    expect(t.summaryState).toBe('itemgubbins/summary/state');
+    expect(t.locationState('loc-store')).toBe('itemgubbins/location/loc-store/state');
+    expect(t.event('item.low_stock')).toBe('itemgubbins/event/item.low_stock');
+    expect(t.locate).toBe('itemgubbins/locate');
+    expect(t.snapshotState).toBe('itemgubbins/snapshot/state');
   });
   it('honours a custom prefix and defaults a blank one', () => {
-    expect(topicsFor('home/gubbins').summaryState).toBe('home/gubbins/summary/state');
-    expect(topicsFor('').base).toBe('gubbins');
+    expect(topicsFor('home/itemgubbins').summaryState).toBe('home/itemgubbins/summary/state');
+    expect(topicsFor('').base).toBe('itemgubbins');
   });
   it('sanitises a wildcard-bearing id in a templated topic', () => {
-    expect(topicsFor('gubbins').locationState('a/b')).toBe('gubbins/location/a_b/state');
+    expect(topicsFor('itemgubbins').locationState('a/b')).toBe('itemgubbins/location/a_b/state');
   });
 });
 
@@ -164,7 +164,7 @@ describe('payloads', () => {
         summarizeSnapshotHealth({
           ...HEALTHY_RELOAD,
           consecutiveFailures: 4,
-          lastError: "ENOENT: no such file or directory, open '/srv/gubbins-sync.json'",
+          lastError: "ENOENT: no such file or directory, open '/srv/itemgubbins-sync.json'",
           lastErrorAt: '2025-06-27T07:40:00.000Z',
           lastSuccessAt: '2025-06-27T07:33:20.000Z',
         }),

@@ -54,7 +54,7 @@ export function buildAlertsExport(
   });
 }
 
-/** Download file name for the alert list, e.g. `gubbins-alerts-2026-07-25.csv`. */
+/** Download file name for the alert list, e.g. `itemgubbins-alerts-2026-07-25.csv`. */
 export function alertsExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('alerts', extension, date);
 }

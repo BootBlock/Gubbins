@@ -35,8 +35,8 @@ let snapshotPath: string;
 
 beforeEach(async () => {
   fixtureText = await readFile(fileURLToPath(FIXTURE_URL), 'utf8');
-  dir = await mkdtemp(path.join(tmpdir(), 'gubbins-push-test-'));
-  snapshotPath = path.join(dir, 'gubbins-sync.json');
+  dir = await mkdtemp(path.join(tmpdir(), 'itemgubbins-push-test-'));
+  snapshotPath = path.join(dir, 'itemgubbins-sync.json');
 });
 
 afterEach(async () => {
@@ -106,7 +106,7 @@ describe('validateSnapshotText', () => {
     }
   });
 
-  it('rejects a snapshot from a newer Gubbins build with a 422 unprocessable (the version guard)', () => {
+  it('rejects a snapshot from a newer itemGubbins build with a 422 unprocessable (the version guard)', () => {
     const future = JSON.stringify({ formatVersion: 9999, generatedAt: 1, tables: {} });
     try {
       validateSnapshotText(future);
@@ -129,7 +129,7 @@ describe('ingestSnapshot', () => {
     });
     expect(summary).toEqual({ formatVersion: 1, generatedAt: 1751000000000 });
     expect(await readFile(snapshotPath, 'utf8')).toBe(fixtureText);
-    expect(await readdir(dir)).toEqual(['gubbins-sync.json']);
+    expect(await readdir(dir)).toEqual(['itemgubbins-sync.json']);
   });
 
   // The heart of issue #154: a push must not bulldoze a change the bridge made that the pushing
@@ -240,7 +240,7 @@ describe('ingestSnapshot', () => {
     const summary = await ingestSnapshot({ snapshotPath, body: bodyOf(fixtureText), maxBytes: 1_000_000 });
     expect(summary).toEqual({ formatVersion: 1, generatedAt: 1751000000000 });
     expect(await readFile(snapshotPath, 'utf8')).toBe(fixtureText);
-    expect(await readdir(dir)).toEqual(['gubbins-sync.json']);
+    expect(await readdir(dir)).toEqual(['itemgubbins-sync.json']);
   });
 
   it('rejects an over-large body with a 413 and leaves the target untouched', async () => {
@@ -250,7 +250,7 @@ describe('ingestSnapshot', () => {
     ).rejects.toMatchObject({ status: 413, code: 'payload_too_large' });
     expect(await readFile(snapshotPath, 'utf8')).toBe('ORIGINAL');
     // The temp file was cleaned up — no orphan left in the directory.
-    expect(await readdir(dir)).toEqual(['gubbins-sync.json']);
+    expect(await readdir(dir)).toEqual(['itemgubbins-sync.json']);
   });
 
   it('rejects a malformed body with a 400 and leaves the target untouched, no temp left', async () => {
@@ -259,7 +259,7 @@ describe('ingestSnapshot', () => {
       ingestSnapshot({ snapshotPath, body: bodyOf('{ not json'), maxBytes: 1_000_000 }),
     ).rejects.toMatchObject({ status: 400, code: 'bad_request' });
     expect(await readFile(snapshotPath, 'utf8')).toBe('ORIGINAL');
-    expect(await readdir(dir)).toEqual(['gubbins-sync.json']);
+    expect(await readdir(dir)).toEqual(['itemgubbins-sync.json']);
   });
 
   // A push and a §7.3 write both read-modify-write the same file; sharing one single-flight makes
@@ -323,7 +323,7 @@ describe('ingestSnapshot', () => {
     const final = await readFile(snapshotPath, 'utf8');
     expect(await quantityIn(final, 'item-esp32')).toBe(10); // the push landed
     expect(await quantityIn(final, 'item-m3-bolt')).toBe(47); // ...and their change survived
-    expect(await readdir(dir)).toEqual(['gubbins-sync.json']); // the retry left no temp behind
+    expect(await readdir(dir)).toEqual(['itemgubbins-sync.json']); // the retry left no temp behind
   });
 
   it('gives up with a 409 rather than overwrite when it keeps losing the race', async () => {
@@ -346,7 +346,7 @@ describe('ingestSnapshot', () => {
     ).rejects.toMatchObject({ status: 409, code: 'conflict' });
 
     expect(round).toBe(SNAPSHOT_PUBLISH_ATTEMPTS);
-    expect(await readdir(dir)).toEqual(['gubbins-sync.json']); // no stray temp from the retries
+    expect(await readdir(dir)).toEqual(['itemgubbins-sync.json']); // no stray temp from the retries
   });
 });
 

@@ -1,6 +1,6 @@
 # Modular UI
 
-Gubbins does a *lot* — but you probably don't need all of it. **Modular UI** lets you **hide the
+itemGubbins does a *lot* — but you probably don't need all of it. **Modular UI** lets you **hide the
 pages and capabilities you don't use**, so the app is exactly as simple (or as powerful) as you
 want. Nothing is deleted; hidden features keep all their data and can come back any time.
 
@@ -45,7 +45,7 @@ these. No preset switches it on — not even **Everything** — so it never arri
 > is withheld from anyone without it.
 
 > **ℹ️ Note**
-> Turning **Users** on puts a [[sign-in screen|Signing-In]] in front of the app, so Gubbins confirms
+> Turning **Users** on puts a [[sign-in screen|Signing-In]] in front of the app, so itemGubbins confirms
 > first that somebody can still get in. Turning it back off loses nothing — accounts, roles and the
 > record of who changed what are all kept.
 
@@ -62,7 +62,7 @@ untouched.
   Contacts); turning one off cascades sensibly, and turning one on offers to enable what it needs.
 
 > **💡 Tip**
-> If Gubbins feels like more than you need, start by hiding whole areas you're sure about
+> If itemGubbins feels like more than you need, start by hiding whole areas you're sure about
 > (Projects, Purchase orders) — the app immediately feels lighter, and you've lost nothing.
 
 > **ℹ️ Note**

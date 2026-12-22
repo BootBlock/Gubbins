@@ -170,7 +170,7 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
     // statically detects to bundle the worker (and its SQLite WASM import).
     this.#worker = new Worker(new URL('../worker/database.worker.ts', import.meta.url), {
       type: 'module',
-      name: 'gubbins-db',
+      name: 'itemgubbins-db',
     });
     this.#worker.addEventListener('message', this.#handleMessage);
     this.#worker.addEventListener('error', this.#handleWorkerFailure);

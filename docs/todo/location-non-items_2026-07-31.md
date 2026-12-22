@@ -1,15 +1,15 @@
 # Non-items attached to a Location — what the ask really is (2026-07-31)
 
 > **Status:** 🟢 ACTIVE — research complete. `N1` and `N2` shipped together (2026-07-31), along with
-> both §9 defects ([#689](https://github.com/BootBlock/Gubbins/issues/689),
-> [#690](https://github.com/BootBlock/Gubbins/issues/690) — both closed). `N6`
-> ([#691](https://github.com/BootBlock/Gubbins/issues/691)) shipped 2026-07-31 — see §11.5, and the
-> limitation it left ([#693](https://github.com/BootBlock/Gubbins/issues/693)) shipped the same day.
+> both §9 defects ([#689](https://github.com/BootBlock/itemGubbins/issues/689),
+> [#690](https://github.com/BootBlock/itemGubbins/issues/690) — both closed). `N6`
+> ([#691](https://github.com/BootBlock/itemGubbins/issues/691)) shipped 2026-07-31 — see §11.5, and the
+> limitation it left ([#693](https://github.com/BootBlock/itemGubbins/issues/693)) shipped the same day.
 > `N7` shipped 2026-07-31 — see §11.6. `N3` and `N4` are both **resolved without building them** —
 > see §11.4 and §11.7. `N5` remains open (and belongs to `W1`), as does the deferred `locations_fts`
 > table.
 
-Answers issue [#617](https://github.com/BootBlock/Gubbins/issues/617): *is there a valid use for
+Answers issue [#617](https://github.com/BootBlock/itemGubbins/issues/617): *is there a valid use for
 attaching an "item" to a `Location` that isn't an actual `Item` — a Note, say — and what else can be
 added or improved in these areas?*
 
@@ -52,7 +52,7 @@ invisible — §5.
 wiring diagram, a fire-safety certificate for the garage. **Genuinely absent**: `item_attachments`
 has no location counterpart, and a `URL` or `FILE` custom field — both of which store a link
 string, not bytes — is the only route. Overlaps
-[#466](https://github.com/BootBlock/Gubbins/issues/466) and `W6` in the archetypes audit — §8 `N4`.
+[#466](https://github.com/BootBlock/itemGubbins/issues/466) and `W6` in the archetypes audit — §8 `N4`.
 
 **D. A dated, actionable thing about the place** — an inspection due, a PAT test, *"check for damp in
 spring"*. **Recordable, inert.** A `DATE` value on a location is stored and displayed and raises
@@ -113,7 +113,7 @@ reducing a location to a folder name
 `{ items, contacts, checkouts }` with no locations array at all
 ([export-data.ts:22-31](../../src/features/export/export-data.ts#L22)), so an item carries a bare
 `locationId` UUID; and the items CSV has no location column, while the catalogue CSV writes the same
-raw UUID — which is [#596](https://github.com/BootBlock/Gubbins/issues/596) from the item side.
+raw UUID — which is [#596](https://github.com/BootBlock/itemGubbins/issues/596) from the item side.
 Nothing anywhere exports a location's description, kind, capacity, dimensions or walk order, and the
 [tabular-export seam](../../src/features/export/tabular-export.ts) — which covers a dozen lists,
 from Contacts to the insurance schedule — has no location list at all.
@@ -154,7 +154,7 @@ Three things bury it:
    ([mqtt/state.ts:109](../../bridge/src/mqtt/state.ts#L109)) both expose `fieldValues` per
    location, which Home Assistant surfaces as entity attributes.
 
-So a Home Assistant dashboard already shows a location's own detail; Gubbins itself will only show
+So a Home Assistant dashboard already shows a location's own detail; itemGubbins itself will only show
 it to you if you open the location's editor. That asymmetry — **published, but not displayed** — is
 the single clearest statement of what #617 is actually asking for.
 
@@ -201,13 +201,13 @@ Recorded so they aren't folded in and used to inflate the scope.
   implies the other.
 - **A bookable location.** `asset_bookings.item_id` is the only booking subject
   ([:1587](../../src/db/migrations/v1-initial.ts#L1587)); §3.10 of the archetypes audit.
-- **Storing a *document's* bytes.** Gubbins holds image bytes (a photo's thumbnail blob plus its
+- **Storing a *document's* bytes.** itemGubbins holds image bytes (a photo's thumbnail blob plus its
   OPFS full-res, and a bounded WebP inside an `IMAGE` field value) but nothing else:
   `item_attachments.kind` is `URL | LOCAL_POINTER`
   ([constants.ts:326](../../src/db/repositories/constants.ts#L326)), a link or a path string. That is
-  `W6` / [#466](https://github.com/BootBlock/Gubbins/issues/466), and `N4` below must not quietly
+  `W6` / [#466](https://github.com/BootBlock/itemGubbins/issues/466), and `N4` below must not quietly
   become it.
-- **A polymorphic `location_children` table.** Gubbins' precedent is a **narrow typed table per
+- **A polymorphic `location_children` table.** itemGubbins' precedent is a **narrow typed table per
   need** — `location_tags`, `location_field_values`, `location_photos` are each their own table with
   their own cascade. A polymorphic child would have to be threaded through sync classification (and
   its drift test), tombstones, `FK_REFS`, natural-key collision rules, the permission registry, the
@@ -221,7 +221,7 @@ Recorded so they aren't folded in and used to inflate the scope.
 Ranked by *(what it unlocks) ÷ (cost)*, and deliberately weighted toward **surfacing what exists**,
 because §5 is the finding: the mechanism is built and nobody can see it. `N1` and `N2` shipped
 together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
-([#691](https://github.com/BootBlock/Gubbins/issues/691)) and `N7` shipped the same day (§11.5,
+([#691](https://github.com/BootBlock/itemGubbins/issues/691)) and `N7` shipped the same day (§11.5,
 §11.6); `N3` and `N4` are each resolved without being built (§11.4, §11.7); `N5` is unstarted.
 
 - **`N1` — Give a location's own detail somewhere to appear. ✅ SHIPPED.** Render a location's
@@ -230,7 +230,7 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
   than only inside the Edit dialog. Rename the *"Inheritable fields"* panel to name what it holds
   (§9). **Zero schema change**, and it is the whole difference between "a location can hold a note"
   (true today) and "a location's note is worth writing" (not yet). Adjacent to
-  [#619](https://github.com/BootBlock/Gubbins/issues/619), which asks the same question for items
+  [#619](https://github.com/BootBlock/itemGubbins/issues/619), which asks the same question for items
   and does not cover locations.
   *As built:* the existing description block above the item list became a **detail panel**
   (`LocationDetailCard`) carrying both halves, the compact strip was left alone, and the
@@ -251,7 +251,7 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
   change over two subjects**, not as a location-only special case. Unlocks use case D (inspections,
   PAT tests, seasonal checks).
 - **`N6` — A location activity record. ✅ SHIPPED
-  ([#691](https://github.com/BootBlock/Gubbins/issues/691), 2026-07-31).** Renaming, re-parenting,
+  ([#691](https://github.com/BootBlock/itemGubbins/issues/691), 2026-07-31).** Renaming, re-parenting,
   archiving, resizing or re-colouring
   a location records **nothing** beyond bumping its own `updated_at` — `LocationRepository.update`
   writes a bare `UPDATE` and no ledger row. Only *deleting* a location leaves a readable trace, and
@@ -264,7 +264,7 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
   ([event-types.ts:35-112](../../src/features/events/event-types.ts#L35)). `item_history.item_id` is
   `NOT NULL` by construction, so this is a sibling table or a nullable subject column, not a tweak.
   This is the strongest answer to the issue's "what else can be improved", and it is what would make
-  [#565](https://github.com/BootBlock/Gubbins/issues/565) diagnosable.
+  [#565](https://github.com/BootBlock/itemGubbins/issues/565) diagnosable.
   *As built:* a `location_history` sibling table, appended from `LocationRepository` for create,
   rename, re-parent, archive/restore and delete (and on each sub-location a delete promotes); a
   `location.*` event slice reaching the webhook subscription picker and the bridge's event stream;
@@ -274,7 +274,7 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
   edits record nothing. §11.5 records the three places the entry above turned out to be wrong about
   the shape of it.
   *Follow-on, since shipped:* that cross-location view is now built
-  ([#693](https://github.com/BootBlock/Gubbins/issues/693), 2026-07-31) as a second **lane** on the
+  ([#693](https://github.com/BootBlock/itemGubbins/issues/693), 2026-07-31) as a second **lane** on the
   existing Activity screen, selected by an Items/Locations switch — so the honest limitation §11.5
   records (a deleted location's entries having no in-app reader) no longer holds. The lanes are
   switched between rather than interleaved; a genuine chronological merge of the two ledgers stays
@@ -284,7 +284,7 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
   manual, the wiring diagram, the certificate. It was written to be honest about the case — a `URL`
   custom field already does most of this, so what a table buys is **several of them, ordered and
   labelled**, not a new capability — and to be scoped against
-  [#466](https://github.com/BootBlock/Gubbins/issues/466) before starting. Scoped, it fails on
+  [#466](https://github.com/BootBlock/itemGubbins/issues/466) before starting. Scoped, it fails on
   exactly that honesty: the parity is not "most of it" but **both kinds**, `URL` and `FILE`, and the
   three things a table would genuinely add are each a two-subject change already owned elsewhere —
   ordering and repeats by `W2`, an openable value and a pointer's device attribution by the new
@@ -297,7 +297,7 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
   Locations header, over a pure `locations-export.ts` whose rows carry the ancestry a flat table
   loses; a `locations` array in the JSON payload (format version 2); and an Obsidian folder note
   per location folder in the vault. It does **not** close
-  [#596](https://github.com/BootBlock/Gubbins/issues/596) — see §11.6.
+  [#596](https://github.com/BootBlock/itemGubbins/issues/596) — see §11.6.
 - **`N3` — A repeating note list on a location. ⛔ RESOLVED WITHOUT BUILDING IT — the condition
   came back "no".** The proposal was a narrow `location_notes` table shaped like `location_photos`
   (`id`, `location_id` CASCADE, `body`, `kind`, `position`, timestamps), deliberately last and
@@ -311,14 +311,14 @@ together on 2026-07-31 (see §11 for what building them proved wrong); `N6`
 ## 9. Defects found while surveying
 
 Not part of the ask — existing behaviour that looks wrong, found on the way. **Both are now filed
-as [#689](https://github.com/BootBlock/Gubbins/issues/689) and
-[#690](https://github.com/BootBlock/Gubbins/issues/690)**; those issues carry the full evidence and
+as [#689](https://github.com/BootBlock/itemGubbins/issues/689) and
+[#690](https://github.com/BootBlock/itemGubbins/issues/690)**; those issues carry the full evidence and
 are the live record, so treat this section as the summary of how they were found. **Both are now
 fixed and closed** — #689 alongside `N1` (the panel is now titled *"Fields"*), and #690 separately
 on 2026-07-31.
 
 1. **A location's own detail lives under a heading that says it is for something else**
-   ([#689](https://github.com/BootBlock/Gubbins/issues/689)). The
+   ([#689](https://github.com/BootBlock/itemGubbins/issues/689)). The
    custom-field panel in the Edit dialog is titled *"Inheritable fields"*
    ([en.json:615](../../src/features/i18n/catalogs/en.json#L615)), but a **non**-inheritable value is
    an explicitly supported and documented use: the checkbox hint says "When off, the value is kept
@@ -330,7 +330,7 @@ on 2026-07-31.
    it. Both the heading and the wiki section titles — there are two pages carrying it — need to
    change together.
 2. **Database Maintenance reports a photo count and a byte figure that don't measure the same
-   thing** ([#690](https://github.com/BootBlock/Gubbins/issues/690)). The stats panel renders
+   thing** ([#690](https://github.com/BootBlock/itemGubbins/issues/690)). The stats panel renders
    *"Photos: N · X on disk"*
    ([DatabaseMaintenanceDialog.tsx:499-503](../../src/features/maintenance/DatabaseMaintenanceDialog.tsx#L499)),
    where `N` is `COUNT(*)` over **`item_images` only**
@@ -357,8 +357,8 @@ Recorded because the research above is otherwise a snapshot of `d4d8d385` and wo
 live guidance. First the three `N1`/`N2` corrections, one of which changed the design — then §11.4,
 which is not a correction but the verdict `N1` was built to make possible, §11.5, what building
 `N6` corrected in turn, §11.6, what building `N7` settled about its neighbour
-[#596](https://github.com/BootBlock/Gubbins/issues/596), and §11.7 — the second verdict, `N4` scoped
-against [#466](https://github.com/BootBlock/Gubbins/issues/466) and refused.
+[#596](https://github.com/BootBlock/itemGubbins/issues/596), and §11.7 — the second verdict, `N4` scoped
+against [#466](https://github.com/BootBlock/itemGubbins/issues/466) and refused.
 
 1. **"Non-inheritable field values" was the wrong scope for the panel — it now shows them all.**
    §5's asymmetry argument is sound as far as it goes, but it misses that `LocationFieldsEditor`
@@ -368,7 +368,7 @@ against [#466](https://github.com/BootBlock/Gubbins/issues/466) and refused.
    would have appeared to do nothing. The flag says "*also* offer this downward", not "this is not
    about the place": what it changes is who **else** reads the value, never whether the location
    does. So the panel — and the `N2` search — take every value the location holds. This is the same
-   argument [#689](https://github.com/BootBlock/Gubbins/issues/689) makes about the heading, applied
+   argument [#689](https://github.com/BootBlock/itemGubbins/issues/689) makes about the heading, applied
    to the read surface.
 2. **A location's *description* already had a surface; only the field half was missing.** §5.2 says
    "a location's own detail renders in exactly one place", but `LocationDescriptionCard` had been
@@ -417,14 +417,14 @@ So §5's diagnosis holds and is now complete: the mechanism was built, sufficien
 `N1` and `N2` made it visible and findable, and nothing about a location's own text needs new schema.
 The remaining location gaps are the other §8 entries — a document with ordering and labels (`N4`)
 and a date that raises something (`N5`); the activity record
-(`N6`/[#691](https://github.com/BootBlock/Gubbins/issues/691)) and the export (`N7`) are now built,
+(`N6`/[#691](https://github.com/BootBlock/itemGubbins/issues/691)) and the export (`N7`) are now built,
 and §11.5 and §11.6 record what building each corrected.
 
 ### 11.5 What building `N6` proved wrong (2026-07-31)
 
-`N6`'s §8 entry and [#691](https://github.com/BootBlock/Gubbins/issues/691) both framed the answer
+`N6`'s §8 entry and [#691](https://github.com/BootBlock/itemGubbins/issues/691) both framed the answer
 as *"a sibling table shaped like `item_history`, same immutability trigger"*. The sibling table was
-right — the fork is a judgement call, and Gubbins' narrow-typed-table-per-need precedent settles it
+right — the fork is a judgement call, and itemGubbins' narrow-typed-table-per-need precedent settles it
 against relaxing `item_history.item_id`'s `NOT NULL`. Three details of the *shape* were not.
 
 1. **The immutability trigger had to go, because the sync classification came out differently.**
@@ -456,7 +456,7 @@ against relaxing `item_history.item_id`'s `NOT NULL`. Three details of the *shap
    sync. The honest limitation that remains: the shipped History tab is opened *from* a location,
    so a deleted one's entries have no in-app reader; the deletion reaches a person through the
    `location.removed` event (which is what
-   [#565](https://github.com/BootBlock/Gubbins/issues/565) needed) and through the ledger's durable
+   [#565](https://github.com/BootBlock/itemGubbins/issues/565) needed) and through the ledger's durable
    copy. A cross-location activity view would close it; it is not this issue.
 3. **A location write can legitimately not happen, which an item write never does.** A parent move
    rides an atomic cycle guard in the `UPDATE`'s `WHERE` (`PARENT_MOVE_CYCLE_GUARD`), so a
@@ -497,7 +497,7 @@ payload, the vault's folder-level page — all landed as scoped. Four things it 
    **every** location including archived ones. That difference is stated in the wiki, because it
    is the one place the app's "the file matches what's in front of you" rule does not hold.
 2. **A flat table loses the hierarchy, which is most of what a location *is*.** A row saying
-   "Drawer 3" names nothing outside Gubbins. Each row therefore carries its immediate parent *and*
+   "Drawer 3" names nothing outside itemGubbins. Each row therefore carries its immediate parent *and*
    its full path, resolved against the whole set — never the filtered subset, because a path that
    stopped at the first unexported ancestor would be wrong rather than short. The vault's folder
    notes take the identical row (`VaultLocation` ≡ `LocationExportRow`), so the orchestrator
@@ -509,14 +509,14 @@ payload, the vault's folder-level page — all landed as scoped. Four things it 
    says which location it describes. Folder notes are written **before** the items so the folder
    note keeps the canonical name; an item that happens to share its location's name is the one
    that moves.
-4. **It does *not* close [#596](https://github.com/BootBlock/Gubbins/issues/596), and shouldn't.**
+4. **It does *not* close [#596](https://github.com/BootBlock/itemGubbins/issues/596), and shouldn't.**
    That issue is about the **catalogue CSV** writing a raw `locationId` UUID where a name would be
    readable and portable — and it is a *round-trip* format, so the column's contents are an import
    contract as much as an export one. Nothing here touches it: the location list export is a new,
    separate file, and the JSON payload gained a `locations` array rather than changing what an item
    row writes. #596 also carries two decisions this work had no reason to take — whether to write a
    bare name or a qualified path, and how the importer resolves an ambiguous one — plus a
-   dependency on [#407](https://github.com/BootBlock/Gubbins/issues/407) for the category half of
+   dependency on [#407](https://github.com/BootBlock/itemGubbins/issues/407) for the category half of
    the same column. Closing it off the back of this would be claiming a fix that isn't there. What
    *has* changed is that the JSON export no longer has the same defect: an item's `locationId`
    resolves within the file.
@@ -534,7 +534,7 @@ payload, the vault's folder-level page — all landed as scoped. Four things it 
 ### 11.7 `N4` scoped against #466 — the answer is "don't build it" (2026-07-31)
 
 `N4`'s §8 entry required it to be *"scoped against
-[#466](https://github.com/BootBlock/Gubbins/issues/466) before starting"*, and wrote its own case
+[#466](https://github.com/BootBlock/itemGubbins/issues/466) before starting"*, and wrote its own case
 honestly: a `URL` custom field *"already does most of this, so what a table buys is several of them,
 ordered and labelled, not a new capability"*. Scoped, it fails on exactly that sentence. The parity
 is better than it claimed, the residue is smaller than it claimed, and none of the residue is

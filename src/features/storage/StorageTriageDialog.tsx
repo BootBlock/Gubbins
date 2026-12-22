@@ -249,8 +249,8 @@ export function StorageTriageDialog({ open, onClose }: StorageTriageDialogProps)
                 {breakdown.data.imagesMeasured
                   ? 'Image size measured from the actual files on your device. '
                   : 'Figures are estimated from row counts. '}
-                The total above is your browser&rsquo;s storage across all sites, not Gubbins alone; the
-                breakdown here is Gubbins&rsquo; own share.
+                The total above is your browser&rsquo;s storage across all sites, not itemGubbins alone; the
+                breakdown here is itemGubbins&rsquo; own share.
               </p>
             </>
           ) : null}

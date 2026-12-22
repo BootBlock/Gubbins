@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * Gubbins service worker — vite-plugin-pwa (injectManifest strategy).
+ * itemGubbins service worker — vite-plugin-pwa (injectManifest strategy).
  *
  * One worker, two responsibilities:
  *   1. Offline-first precaching of the app shell (spec §2, §2.4.5).
@@ -38,8 +38,8 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 
 /**
  * The Web Share Target action path (spec: manifest `share_target.action`, VitePWA config). The
- * PWA has no server, so a "Share to Gubbins" POST lands here and this worker — not a backend —
- * captures it. Resolved against this worker's own URL so it tracks the `/Gubbins/` base path.
+ * PWA has no server, so a "Share to itemGubbins" POST lands here and this worker — not a backend —
+ * captures it. Resolved against this worker's own URL so it tracks the `/itemGubbins/` base path.
  */
 const SHARE_TARGET_PATH = new URL('share-target', sw.location.href).pathname;
 
@@ -74,7 +74,7 @@ const INDEX_URL = 'index.html';
  * it would blank the running app). Its own cache for the same reason the bridge origin has one:
  * the precache holds precisely the manifest set, and is itself the thing being swept.
  */
-const SW_STATE_CACHE = 'gubbins-sw-state-v1';
+const SW_STATE_CACHE = 'itemgubbins-sw-state-v1';
 /** Relative, so it resolves against this worker's scope like every other cached request. */
 const IN_SERVICE_PRECACHE_KEY = 'in-service-precache';
 
@@ -83,7 +83,7 @@ const IN_SERVICE_PRECACHE_KEY = 'in-service-precache';
  * events. Its own cache, not the precache: the precache is named after — and holds exactly — one
  * build's manifest, and is deleted wholesale once that build is superseded.
  */
-const BRIDGE_ORIGIN_CACHE = 'gubbins-bridge-origin-v1';
+const BRIDGE_ORIGIN_CACHE = 'itemgubbins-bridge-origin-v1';
 /** Relative, so it resolves against this worker's scope like every other cached request. */
 const BRIDGE_ORIGIN_KEY = 'bridge-origin';
 
@@ -199,7 +199,7 @@ sw.addEventListener('notificationclick', (event) => {
   const data = (event.notification.data as ReminderNotificationData | null) ?? {};
   const target = data.target;
   const route = target?.route && target.route.length > 0 ? target.route : REMINDER_FALLBACK_ROUTE;
-  // Resolve against this worker's own URL so the link tracks the `/Gubbins/` base path.
+  // Resolve against this worker's own URL so the link tracks the `/itemGubbins/` base path.
   const url = new URL(route.replace(/^\/+/, ''), sw.location.href).href;
   event.waitUntil(
     (async () => {
@@ -242,7 +242,7 @@ sw.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       // Keep the app-shell precache, the share inbox and the OCR runtime cache; drop any
-      // superseded cache. The share inbox holds an in-flight "Share to Gubbins" payload the page
+      // superseded cache. The share inbox holds an in-flight "Share to itemGubbins" payload the page
       // has not yet consumed, so an update that activates between the share POST and the draft
       // opening must not discard it. The OCR cache is what keeps the opt-in, precache-excluded
       // OCR assets available offline (#159); its name carries the Tesseract generation, so an
@@ -303,7 +303,7 @@ async function recordInServicePrecache(): Promise<void> {
  * offline it would not even recover — whereas guessing nothing merely defers the sweep to the
  * next `activate`, which deletes every superseded cache regardless. Two cases have no record:
  * a CacheStorage read that failed, and — until the first `activate` after this shipped — a user
- * whose worker still serves the old shared `gubbins-precache-v1`. For that second case the bound
+ * whose worker still serves the old shared `itemgubbins-precache-v1`. For that second case the bound
  * above does not yet hold, and an update ignored across several deploys can leave more than one
  * cache behind; a single accepted update, or simply closing every tab, records a name and
  * restores it. That is the right way round: the cost of waiting is disk, the cost of guessing is
@@ -332,7 +332,7 @@ async function pruneSupersededPrecaches(): Promise<void> {
 
 sw.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // A "Share to Gubbins" POST from the OS share sheet: capture it here (the PWA has no server),
+  // A "Share to itemGubbins" POST from the OS share sheet: capture it here (the PWA has no server),
   // stash the payload, and redirect to the share-landing route which opens a reviewable draft.
   if (event.request.method === 'POST' && url.pathname === SHARE_TARGET_PATH) {
     event.respondWith(handleShareTarget(event.request));

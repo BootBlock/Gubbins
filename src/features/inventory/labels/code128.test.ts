@@ -19,7 +19,7 @@ function expectedChecksum(symbols: number[]): number {
 }
 
 describe('encodeCode128 — structural invariants', () => {
-  for (const input of ['ABC', 'CODE128', 'Gubbins-42', '1234', 'a1b2c3', '999999']) {
+  for (const input of ['ABC', 'CODE128', 'itemGubbins-42', '1234', 'a1b2c3', '999999']) {
     it(`is well-formed for ${JSON.stringify(input)}`, () => {
       const symbols = encodeCode128(input);
       // Starts with a valid start code.

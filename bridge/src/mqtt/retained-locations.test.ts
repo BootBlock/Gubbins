@@ -12,11 +12,11 @@ import {
   type RetainedLocationsRecord,
 } from './retained-locations.ts';
 
-const SCOPE = { prefix: 'gubbins', discoveryPrefix: 'homeassistant', discovery: true };
+const SCOPE = { prefix: 'itemgubbins', discoveryPrefix: 'homeassistant', discovery: true };
 
 const record = (overrides: Partial<RetainedLocationsRecord> = {}): RetainedLocationsRecord => ({
   version: RETAINED_LOCATIONS_VERSION,
-  prefix: 'gubbins',
+  prefix: 'itemgubbins',
   discoveryPrefix: 'homeassistant',
   locationIds: ['loc-store', 'loc-bench'],
   discoveryPublished: true,
@@ -34,7 +34,7 @@ describe('serialise / parse', () => {
     ['blank', '   '],
     ['not JSON', '{ nope'],
     ['a JSON array', '[]'],
-    ['a JSON scalar', '"gubbins"'],
+    ['a JSON scalar', '"itemgubbins"'],
     ['a newer format version', JSON.stringify({ ...record(), version: 99 })],
     ['a missing prefix', JSON.stringify({ ...record(), prefix: '' })],
     ['a missing discovery prefix', JSON.stringify({ ...record(), discoveryPrefix: '' })],
@@ -72,13 +72,13 @@ describe('planRetainedRestore', () => {
     // The configs are still under the discovery prefix this run publishes to.
     expect(plan.discoveryPublished).toBe(true);
     expect(plan.staleTopics).toEqual([
-      'homeassistant/sensor/gubbins/location_loc-store/config',
-      'homeassistant/sensor/gubbins/location_loc-bench/config',
-      'gubbins/location/loc-store/state',
-      'gubbins/location/loc-bench/state',
-      'gubbins/summary/state',
-      'gubbins/snapshot/state',
-      'gubbins/status',
+      'homeassistant/sensor/itemgubbins/location_loc-store/config',
+      'homeassistant/sensor/itemgubbins/location_loc-bench/config',
+      'itemgubbins/location/loc-store/state',
+      'itemgubbins/location/loc-bench/state',
+      'itemgubbins/summary/state',
+      'itemgubbins/snapshot/state',
+      'itemgubbins/status',
     ]);
   });
 
@@ -88,14 +88,14 @@ describe('planRetainedRestore', () => {
   // publishState rewrites ours moments later anyway.
   it('leaves the shared device configs alone when only the topic prefix changes', () => {
     const plan = planRetainedRestore(record(), { ...SCOPE, prefix: 'shed' });
-    expect(plan.staleTopics).not.toContain('homeassistant/sensor/gubbins/items_total/config');
-    expect(plan.staleTopics).not.toContain('homeassistant/binary_sensor/gubbins/snapshot_stale/config');
+    expect(plan.staleTopics).not.toContain('homeassistant/sensor/itemgubbins/items_total/config');
+    expect(plan.staleTopics).not.toContain('homeassistant/binary_sensor/itemgubbins/snapshot_stale/config');
   });
 
   it('blanks every config before the state topic its entity reads attributes from', () => {
     const plan = planRetainedRestore(record(), { ...SCOPE, prefix: 'shed' });
     const lastConfig = plan.staleTopics.findLastIndex((t) => t.startsWith('homeassistant/'));
-    const firstState = plan.staleTopics.findIndex((t) => t.startsWith('gubbins/'));
+    const firstState = plan.staleTopics.findIndex((t) => t.startsWith('itemgubbins/'));
     expect(lastConfig).toBeLessThan(firstState);
   });
 
@@ -104,14 +104,14 @@ describe('planRetainedRestore', () => {
     expect(plan.seedLocationIds).toEqual(['loc-store', 'loc-bench']);
     expect(plan.discoveryPublished).toBe(false);
     expect(plan.staleTopics).toEqual([
-      'homeassistant/sensor/gubbins/items_total/config',
-      'homeassistant/sensor/gubbins/low_stock_items/config',
-      'homeassistant/sensor/gubbins/out_of_stock_items/config',
-      'homeassistant/sensor/gubbins/locations_total/config',
-      'homeassistant/binary_sensor/gubbins/low_stock/config',
-      'homeassistant/binary_sensor/gubbins/snapshot_stale/config',
-      'homeassistant/sensor/gubbins/location_loc-store/config',
-      'homeassistant/sensor/gubbins/location_loc-bench/config',
+      'homeassistant/sensor/itemgubbins/items_total/config',
+      'homeassistant/sensor/itemgubbins/low_stock_items/config',
+      'homeassistant/sensor/itemgubbins/out_of_stock_items/config',
+      'homeassistant/sensor/itemgubbins/locations_total/config',
+      'homeassistant/binary_sensor/itemgubbins/low_stock/config',
+      'homeassistant/binary_sensor/itemgubbins/snapshot_stale/config',
+      'homeassistant/sensor/itemgubbins/location_loc-store/config',
+      'homeassistant/sensor/itemgubbins/location_loc-bench/config',
     ]);
   });
 
@@ -119,8 +119,8 @@ describe('planRetainedRestore', () => {
   // them would strand a half-removed device reading state topics this same sweep blanks.
   it('blanks the device configs too when the topic prefix moves with discovery now off', () => {
     const plan = planRetainedRestore(record(), { ...SCOPE, prefix: 'shed', discovery: false });
-    expect(plan.staleTopics).toContain('homeassistant/sensor/gubbins/items_total/config');
-    expect(plan.staleTopics).toContain('homeassistant/sensor/gubbins/location_loc-bench/config');
+    expect(plan.staleTopics).toContain('homeassistant/sensor/itemgubbins/items_total/config');
+    expect(plan.staleTopics).toContain('homeassistant/sensor/itemgubbins/location_loc-bench/config');
     expect(plan.discoveryPublished).toBe(false);
   });
 
@@ -130,6 +130,6 @@ describe('planRetainedRestore', () => {
       prefix: 'shed',
     });
     expect(plan.staleTopics.some((t) => t.startsWith('homeassistant/'))).toBe(false);
-    expect(plan.staleTopics).toContain('gubbins/status');
+    expect(plan.staleTopics).toContain('itemgubbins/status');
   });
 });

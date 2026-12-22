@@ -1,5 +1,5 @@
 <#
-  Gubbins launcher (PowerShell).
+  itemGubbins launcher (PowerShell).
 
     .\Run.ps1                      # start the dev server (fast, hot-reload)
     .\Run.ps1 preview              # production build, then serve the built app
@@ -16,7 +16,7 @@
   reliably, whether or not a server was already up. It does that with a single,
   unified flow:
 
-    1. Is a Gubbins server already answering on the dev port? If so it is ready —
+    1. Is an itemGubbins server already answering on the dev port? If so it is ready —
        just open the browser there and exit (no duplicate server, no port shuffle).
     2. Otherwise start the server, WAIT until it genuinely answers HTTP 200, and
        only THEN open the browser — so it never opens against a not-yet-ready
@@ -29,7 +29,7 @@
   (IPv6) and 127.0.0.1 (IPv4), but Vite only binds ONE of them (typically ::1); if the
   browser then tries the other first it gets a connection-refused "unable to connect" page
   and you have to reload. Pinning both ends to the same literal address removes that race.
-  Pass -BindHost localhost (or set $env:GUBBINS_DEV_HOST=localhost) to keep the localhost
+  Pass -BindHost localhost (or set $env:ITEMGUBBINS_DEV_HOST=localhost) to keep the localhost
   origin instead — Vite is then bound dual-stack so localhost always finds a live socket, at
   the cost of a one-time Windows Firewall prompt and the dev server being visible on the LAN.
 
@@ -51,8 +51,8 @@ param(
   # loopback address) so the browser connects to exactly the socket Vite bound, avoiding the
   # Windows localhost IPv4/IPv6 resolve-mismatch that shows a spurious "unable to connect" on
   # the first open. Use 'localhost' to keep the localhost origin (bound dual-stack for
-  # reliability; see the header comment). $env:GUBBINS_DEV_HOST overrides the default.
-  [string]$BindHost = $(if ($env:GUBBINS_DEV_HOST) { $env:GUBBINS_DEV_HOST } else { '127.0.0.1' }),
+  # reliability; see the header comment). $env:ITEMGUBBINS_DEV_HOST overrides the default.
+  [string]$BindHost = $(if ($env:ITEMGUBBINS_DEV_HOST) { $env:ITEMGUBBINS_DEV_HOST } else { '127.0.0.1' }),
 
   # Port to serve on. 0 (the default) means auto: 5173 for dev / 4173 for preview, falling
   # back to the next free port if that one is already taken. A non-zero value pins the port.
@@ -72,7 +72,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -Path $PSScriptRoot
 
-$BasePath = '/Gubbins/'
+$BasePath = '/itemGubbins/'
 # How long to wait for a freshly started server to answer before giving up on the
 # auto-open (the server still keeps running; we just print the URL to open manually).
 $ReadyTimeoutSec = 60
@@ -112,15 +112,15 @@ function Test-PortListening([int]$Port) {
   $null -ne (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
 }
 
-# Is a *Gubbins* server already answering on this port and serving the page? Confirmed
+# Is an *itemGubbins* server already answering on this port and serving the page? Confirmed
 # via the distinctive cross-origin-isolation header the app serves (spec §2.2.6) plus
 # the app shell, so we never reuse — or "open against" — an unrelated server that
 # merely holds the port.
-function Test-GubbinsServer([int]$Port, [string]$UrlHost) {
+function Test-ItemGubbinsServer([int]$Port, [string]$UrlHost) {
   try {
     $resp = Invoke-WebRequest -Uri "http://${UrlHost}:$Port$BasePath" -UseBasicParsing -TimeoutSec 4
     $coop = [string]$resp.Headers['Cross-Origin-Opener-Policy']
-    return ($resp.StatusCode -eq 200 -and $coop -eq 'same-origin' -and $resp.Content -match 'Gubbins')
+    return ($resp.StatusCode -eq 200 -and $coop -eq 'same-origin' -and $resp.Content -match 'itemGubbins')
   }
   catch {
     return $false
@@ -194,7 +194,7 @@ function Start-BrowserOpener([string]$Url, [string]$Browser) {
 }
 
 Write-Host '============================================' -ForegroundColor Cyan
-Write-Host '  Gubbins - local-first inventory tracker' -ForegroundColor Cyan
+Write-Host '  itemGubbins - local-first inventory tracker' -ForegroundColor Cyan
 Write-Host '============================================' -ForegroundColor Cyan
 Write-Host ''
 
@@ -225,7 +225,7 @@ if ($Mode -eq 'preview') {
   $previewPort = if ($Port -gt 0) { $Port } else { 4173 }
   $port = if (Test-PortListening -Port $previewPort) { Find-FreePort -Start ($previewPort + 1) } else { $previewPort }
   $url = "http://${UrlHost}:$port$BasePath"
-  Write-Host "Starting Gubbins (preview) at $url" -ForegroundColor Green
+  Write-Host "Starting itemGubbins (preview) at $url" -ForegroundColor Green
   Write-Host $ReadyHint -ForegroundColor DarkGray
   Write-Host 'Press Ctrl+C in this window to stop the server (avoid the [X] button).' -ForegroundColor DarkGray
   Write-Host ''
@@ -239,7 +239,7 @@ $defaultPort = if ($Port -gt 0) { $Port } else { 5173 }
 $reuse = $false
 
 if (Test-PortListening -Port $defaultPort) {
-  if (Test-GubbinsServer -Port $defaultPort -UrlHost $UrlHost) {
+  if (Test-ItemGubbinsServer -Port $defaultPort -UrlHost $UrlHost) {
     $reuse = $true
     $port = $defaultPort
   }
@@ -254,9 +254,9 @@ else {
 
 $url = "http://${UrlHost}:$port$BasePath"
 
-# (1) A Gubbins server is already up and ready — just open the browser there.
+# (1) An itemGubbins server is already up and ready — just open the browser there.
 if ($reuse) {
-  Write-Host "Gubbins is already running at $url" -ForegroundColor Green
+  Write-Host "itemGubbins is already running at $url" -ForegroundColor Green
   if ($AutoOpen) {
     Write-Host 'Opening it in your browser...' -ForegroundColor DarkGray
   } else {
@@ -267,7 +267,7 @@ if ($reuse) {
 }
 
 # (2) Start the server, then open the browser only once it actually answers.
-Write-Host "Starting Gubbins at $url" -ForegroundColor Green
+Write-Host "Starting itemGubbins at $url" -ForegroundColor Green
 Write-Host $ReadyHint -ForegroundColor DarkGray
 Write-Host 'Press Ctrl+C in this window to stop the server (avoid the [X] button).' -ForegroundColor DarkGray
 Write-Host ''

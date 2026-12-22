@@ -178,7 +178,7 @@ export function ProductLookupPanel({
           <p className="flex gap-2 text-sm text-muted-foreground">
             <CloudIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <span>
-              Gubbins will send this barcode number to{' '}
+              itemGubbins will send this barcode number to{' '}
               <span className="font-mono">{OPEN_FOOD_FACTS_HOST}</span> — an open, free product database — to
               fetch the item’s name and brand. Nothing else about your inventory is sent.
             </span>

@@ -1,7 +1,7 @@
 /**
  * Network connectivity detection (spec §2 local-first / offline-first PWA).
  *
- * Gubbins works fully offline — the local SQLite WASM database is the SSOT during
+ * itemGubbins works fully offline — the local SQLite WASM database is the SSOT during
  * active use (§7) — so connectivity matters only for *reassurance* (changes are
  * saved locally) and for surfacing when cloud sync (§7) can actually reach a peer.
  * This tiny module is the pure, feature-detected seam for "are we online right

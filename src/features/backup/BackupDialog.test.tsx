@@ -26,8 +26,8 @@ const mockRestoreBackup = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise
 // exists (issue #502); they are pure and carry no IO, so the mock keeps them faithful.
 vi.mock('./build-backup', () => ({
   createBackup: mockCreateBackup,
-  backupFilename: (prefix = 'gubbins-backup') => `${prefix}-20260630-120000.zip`,
-  BACKUP_FILE_KIND: { description: 'Gubbins backup', mimeType: 'application/zip', extensions: ['.zip'] },
+  backupFilename: (prefix = 'itemgubbins-backup') => `${prefix}-20260630-120000.zip`,
+  BACKUP_FILE_KIND: { description: 'itemGubbins backup', mimeType: 'application/zip', extensions: ['.zip'] },
 }));
 vi.mock('./restore-backup', () => ({
   readBackup: mockReadBackup,
@@ -56,7 +56,7 @@ vi.mock('@/lib/useFormatters', () => ({
 
 /** A minimal BackupResult that satisfies CreatePanel's result rendering. */
 const BACKUP_RESULT = {
-  filename: 'gubbins-backup-2026-06-30.zip',
+  filename: 'itemgubbins-backup-2026-06-30.zip',
   size: 1024,
   manifest: {
     appVersion: '0.1.0',
@@ -143,7 +143,7 @@ describe('BackupDialog — Create panel aria-live coverage (Phase 63 / WCAG 4.1.
     });
 
     const region = screen.getByTestId('create-backup-live-region');
-    expect(region.textContent).toContain('gubbins-backup-2026-06-30.zip');
+    expect(region.textContent).toContain('itemgubbins-backup-2026-06-30.zip');
     expect(region.textContent).toContain('42 items');
     // Error region stays empty on success.
     expect(screen.getByTestId('create-backup-error-live-region').textContent).toBe('');
@@ -238,8 +238,8 @@ describe('BackupDialog — Restore panel aria-live coverage (Phase 63 / WCAG 4.1
 const PARSED_WITH_SETTINGS = {
   ...PARSED_BACKUP,
   settings: {
-    'gubbins:preferences': JSON.stringify({ state: { mode: 'dark' }, version: 3 }),
-    'gubbins:saved-searches': '{"state":{"searches":[]}}',
+    'itemgubbins:preferences': JSON.stringify({ state: { mode: 'dark' }, version: 3 }),
+    'itemgubbins:saved-searches': '{"state":{"searches":[]}}',
   },
 };
 
@@ -345,7 +345,7 @@ describe('BackupDialog — choosing which settings travel (issue #175)', () => {
     await chooseBackupFile({
       ...PARSED_WITH_SETTINGS,
       settings: {
-        'gubbins:preferences': JSON.stringify({
+        'itemgubbins:preferences': JSON.stringify({
           state: { mode: 'dark', bridgeUrl: 'http://127.0.0.1:8787' },
           version: 3,
         }),

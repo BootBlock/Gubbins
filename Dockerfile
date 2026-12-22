@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Self-hosted Gubbins — the PWA, built and served from your own hardware.
+# Self-hosted itemGubbins — the PWA, built and served from your own hardware.
 #
 # WHAT THIS DOES AND DOES NOT CHANGE
 #
@@ -11,21 +11,21 @@
 #
 #   * Real COOP/COEP response headers, so the `coi-serviceworker` polyfill that GitHub
 #     Pages forces is no longer load-bearing (see docker/nginx.conf.in).
-#   * A configurable base path, instead of the hard-coded `/Gubbins/` Pages needs.
+#   * A configurable base path, instead of the hard-coded `/itemGubbins/` Pages needs.
 #   * Hosting on your own LAN, with no dependency on GitHub Pages — including air-gapped
 #     networks.
 #
 # Build it from the REPOSITORY ROOT:
 #
-#   docker build -t gubbins .
+#   docker build -t itemgubbins .
 #
 # To serve it under a sub-path instead of the domain root:
 #
-#   docker build --build-arg GUBBINS_BASE_PATH=/gubbins/ -t gubbins .
+#   docker build --build-arg ITEMGUBBINS_BASE_PATH=/itemgubbins/ -t itemgubbins .
 #
 # Then run it (the app is entirely static — no token, no volume, no state):
 #
-#   docker run --rm -p 8080:8080 gubbins
+#   docker run --rm -p 8080:8080 itemgubbins
 #
 # See docker-compose.yml to run it alongside the optional bridge.
 
@@ -63,8 +63,8 @@ ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 
 # The base path is baked into every asset URL at build time, so it must be a build arg —
 # it cannot be changed when the container starts. Normalisation matches src/base-path.ts.
-ARG GUBBINS_BASE_PATH=/
-ENV GUBBINS_BASE_PATH=${GUBBINS_BASE_PATH}
+ARG ITEMGUBBINS_BASE_PATH=/
+ENV ITEMGUBBINS_BASE_PATH=${ITEMGUBBINS_BASE_PATH}
 RUN npm run build
 
 # ---------------------------------------------------------------------------
@@ -74,35 +74,35 @@ RUN npm run build
 # box, rather than needing the standard image's root master process.
 FROM nginxinc/nginx-unprivileged:alpine AS runtime
 
-ARG GUBBINS_BASE_PATH=/
+ARG ITEMGUBBINS_BASE_PATH=/
 
 # The base-path shell below needs to write into /usr/share/nginx and /etc/nginx; the base
 # image has already dropped to uid 101, so step up for the build and drop back after.
 USER root
 
 COPY --from=build /app/dist /tmp/dist
-COPY docker/nginx.conf.in /etc/nginx/conf.d/gubbins.conf.in
+COPY docker/nginx.conf.in /etc/nginx/conf.d/itemgubbins.conf.in
 
 # The shared header set, included by the server level and each location above. It lives
 # outside conf.d deliberately: nginx auto-includes conf.d/*.conf into the http context,
 # which would apply these once globally and defeat the point of the per-location include.
-COPY docker/security-headers.conf /etc/nginx/gubbins-security-headers.conf
+COPY docker/security-headers.conf /etc/nginx/itemgubbins-security-headers.conf
 
 # Place the bundle at the base path it was built for, and stamp that same path into the
 # nginx config, so the two can never disagree. The normalisation mirrors resolveBasePath()
 # in src/base-path.ts: strip surrounding slashes, then re-add exactly one of each.
 RUN set -eu; \
-    inner="$(printf '%s' "$GUBBINS_BASE_PATH" | sed 's#^/*##; s#/*$##')"; \
+    inner="$(printf '%s' "$ITEMGUBBINS_BASE_PATH" | sed 's#^/*##; s#/*$##')"; \
     if [ -z "$inner" ]; then base='/'; else base="/$inner/"; fi; \
     mkdir -p "/usr/share/nginx/html$base"; \
     cp -a /tmp/dist/. "/usr/share/nginx/html$base"; \
     rm -rf /tmp/dist; \
     if [ "$base" = '/' ]; then redirect=''; else redirect="location = / { return 302 $base; }"; fi; \
     sed -e "s#__BASE__#$base#g" -e "s#__ROOT_REDIRECT__#$redirect#g" \
-        /etc/nginx/conf.d/gubbins.conf.in > /etc/nginx/conf.d/default.conf; \
-    rm /etc/nginx/conf.d/gubbins.conf.in; \
+        /etc/nginx/conf.d/itemgubbins.conf.in > /etc/nginx/conf.d/default.conf; \
+    rm /etc/nginx/conf.d/itemgubbins.conf.in; \
     chown -R 101:101 /usr/share/nginx/html /etc/nginx/conf.d; \
-    chown 101:101 /etc/nginx/gubbins-security-headers.conf
+    chown 101:101 /etc/nginx/itemgubbins-security-headers.conf
 
 USER 101
 

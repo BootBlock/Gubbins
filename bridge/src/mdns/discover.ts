@@ -7,7 +7,7 @@
  * logic (query encoding, response decoding, the URL preference order, the opt-in gating) is pure.
  *
  * It is **best-effort and advisory**. A discovered address only ever supplies a *default* for
- * `GUBBINS_BRIDGE_HA_URL` when the operator left it unset — an explicit value always wins — and it
+ * `ITEMGUBBINS_BRIDGE_HA_URL` when the operator left it unset — an explicit value always wins — and it
  * is not a trust decision: the operator's own long-lived access token is still required, and the
  * bridge's Home Assistant access remains read-only. Every failure path (no socket, no answer, a
  * malformed datagram) resolves to `null` and leaves the bridge to start exactly as it would have.
@@ -15,7 +15,7 @@
  * It binds an **ephemeral** port rather than the reserved 5353, which the advertiser or the host's
  * own responder may already hold, and therefore relies on the QU ("unicast response wanted") bit to
  * have its answer sent back directly. A responder that ignores QU and only ever answers by
- * multicast is not heard — the operator sets `GUBBINS_BRIDGE_HA_URL` by hand, exactly as before.
+ * multicast is not heard — the operator sets `ITEMGUBBINS_BRIDGE_HA_URL` by hand, exactly as before.
  *
  * Stdlib-only: `node:dgram`, zero runtime dependencies — consistent with the rest of the bridge.
  */

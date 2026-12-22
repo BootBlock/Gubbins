@@ -125,7 +125,7 @@ export function buildScrapeMergePlan(
   const scrapedCurrency = payload.scraped_pricing?.currency ?? null;
   // `items.unit_cost` is a bare number with no currency column of its own, so it can only ever
   // mean the base currency. A price quoted in another currency therefore cannot be recorded
-  // there without silently restating it as base-currency money, and Gubbins holds no exchange
+  // there without silently restating it as base-currency money, and itemGubbins holds no exchange
   // rates to convert with — so the proposal is withheld and explained rather than applied
   // (issue #666). A caller that also files the payload as a supplier part keeps the price there,
   // under its own currency column; a caller that does not must tell the user it was withheld.

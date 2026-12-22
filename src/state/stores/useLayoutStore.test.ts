@@ -15,7 +15,7 @@ const state = () => useLayoutStore.getState();
  * where an untyped `JSON.parse` result would otherwise reach the store verbatim.
  */
 function rehydrateFrom(persisted: unknown): void {
-  localStorage.setItem('gubbins:layout', JSON.stringify({ state: persisted, version: 0 }));
+  localStorage.setItem('itemgubbins:layout', JSON.stringify({ state: persisted, version: 0 }));
   void useLayoutStore.persist.rehydrate();
 }
 

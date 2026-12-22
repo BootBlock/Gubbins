@@ -14,7 +14,7 @@
  * a hand-mangled or future-version file — is unit-testable with no filesystem.
  *
  * The record is keyed by the two prefixes it was written under, because a topic is only ours to
- * retract if it is where we put it. Changing `GUBBINS_BRIDGE_MQTT_PREFIX` (or the discovery prefix)
+ * retract if it is where we put it. Changing `ITEMGUBBINS_BRIDGE_MQTT_PREFIX` (or the discovery prefix)
  * abandons a whole tree under the old one, so a record from a different prefix is not a stale
  * baseline to diff against — it is a list of topics to blank, once, and forget.
  *
@@ -35,7 +35,7 @@ export const DEFAULT_MQTT_STATE_FILE = 'mqtt-retained.json';
 
 /** The MQTT prefixes a record was written under. A record only applies to its own scope. */
 export interface RetainedScope {
-  /** The topic prefix the state topics were published under (`GUBBINS_BRIDGE_MQTT_PREFIX`). */
+  /** The topic prefix the state topics were published under (`ITEMGUBBINS_BRIDGE_MQTT_PREFIX`). */
   readonly prefix: string;
   /** The HA discovery prefix the config topics were published under. */
   readonly discoveryPrefix: string;
@@ -160,7 +160,7 @@ export function planRetainedRestore(
   //
   // How much of the config tree goes depends on WHICH prefix moved, because the two halves of that
   // tree are not equally ours. The device-level entities sit at fixed object ids under the
-  // discovery prefix alone (`<discoveryPrefix>/sensor/gubbins/items_total/config` and friends), so
+  // discovery prefix alone (`<discoveryPrefix>/sensor/itemgubbins/items_total/config` and friends), so
   // a second bridge sharing that discovery prefix publishes to the very same topics:
   //
   //   - **The discovery prefix moved** — that whole tree is abandoned by us. Blank all of it,

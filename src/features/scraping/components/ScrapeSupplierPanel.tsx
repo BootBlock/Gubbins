@@ -41,7 +41,7 @@ export function ScrapeSupplierPanel({
   /** Called with the validated payload when a scrape succeeds. */
   onResult: (payload: ScrapeResultPayload) => void;
   className?: string;
-  /** Pre-seed the URL box — e.g. a link shared into Gubbins (plan EI-4). */
+  /** Pre-seed the URL box — e.g. a link shared into itemGubbins (plan EI-4). */
   initialUrl?: string;
 }) {
   const bridge = useScrapeBridge();

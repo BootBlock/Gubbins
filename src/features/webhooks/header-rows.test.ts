@@ -10,9 +10,9 @@ const row = (name: string, value = 'v', id = name): WebhookHeaderRow => ({ id, n
 
 describe('webhookHeaderRows', () => {
   it('reads stored headers into editable rows', () => {
-    const rows = webhookHeaderRows({ 'X-Source': 'gubbins', Accept: 'application/json' });
+    const rows = webhookHeaderRows({ 'X-Source': 'itemgubbins', Accept: 'application/json' });
     expect(rows.map((r) => [r.name, r.value])).toEqual([
-      ['X-Source', 'gubbins'],
+      ['X-Source', 'itemgubbins'],
       ['Accept', 'application/json'],
     ]);
     expect(new Set(rows.map((r) => r.id)).size).toBe(2); // ids are unique, so React keys are stable
@@ -26,8 +26,8 @@ describe('webhookHeaderRows', () => {
 
 describe('webhookHeadersFromRows', () => {
   it('collapses rows back into the stored shape', () => {
-    expect(webhookHeadersFromRows([row('X-Source', 'gubbins'), row('Accept', 'application/json')])).toEqual({
-      'X-Source': 'gubbins',
+    expect(webhookHeadersFromRows([row('X-Source', 'itemgubbins'), row('Accept', 'application/json')])).toEqual({
+      'X-Source': 'itemgubbins',
       Accept: 'application/json',
     });
   });
@@ -60,7 +60,7 @@ describe('webhookHeaderRowsValid', () => {
 
   it('rejects a credential header and the reserved prefix', () => {
     expect(webhookHeaderRowsValid([row('Authorization')])).toBe(false);
-    expect(webhookHeaderRowsValid([row('X-Gubbins-Signature')])).toBe(false);
+    expect(webhookHeaderRowsValid([row('X-ItemGubbins-Signature')])).toBe(false);
   });
 
   it('rejects the whole set when a single row is bad', () => {

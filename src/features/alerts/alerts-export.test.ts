@@ -76,7 +76,7 @@ describe('buildAlertsExport', () => {
 describe('alertsExportFilename', () => {
   it('is date-stamped and carries the chosen extension', () => {
     expect(alertsExportFilename('csv', new Date('2026-07-25T00:00:00Z'))).toBe(
-      'gubbins-alerts-2026-07-25.csv',
+      'itemgubbins-alerts-2026-07-25.csv',
     );
   });
 });

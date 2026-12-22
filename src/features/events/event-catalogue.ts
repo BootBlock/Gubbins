@@ -134,7 +134,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = [
     label: 'Item changed',
     labelKey: 'events.itemChanged.label',
     description:
-      'A change with no more specific event of its own — a revaluation, a test record, or a loan renewal. Also covers changes made by a newer version of Gubbins that this one does not recognise.',
+      'A change with no more specific event of its own — a revaluation, a test record, or a loan renewal. Also covers changes made by a newer version of itemGubbins that this one does not recognise.',
     descriptionKey: 'events.itemChanged.description',
     group: 'lifecycle',
   },
@@ -235,7 +235,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = [
     label: 'Location changed',
     labelKey: 'events.locationChanged.label',
     description:
-      'A change to a storage location with no more specific event of its own — including changes made by a newer version of Gubbins that this one does not recognise.',
+      'A change to a storage location with no more specific event of its own — including changes made by a newer version of itemGubbins that this one does not recognise.',
     descriptionKey: 'events.locationChanged.description',
     group: 'places',
   },

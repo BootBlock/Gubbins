@@ -24,7 +24,7 @@ import { Modal } from './modal';
 import { useReportUnsavedChanges } from './unsaved-changes';
 
 /** The marker key `dialog-history.ts` writes into `history.state`. */
-const STATE_KEY = '__gubbinsDialog';
+const STATE_KEY = '__itemGubbinsDialog';
 
 const marker = (): unknown => (window.history.state as Record<string, unknown> | null)?.[STATE_KEY];
 

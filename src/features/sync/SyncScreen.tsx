@@ -309,7 +309,7 @@ export function SyncScreen() {
       const adopted = await applySharedSettings();
       if (adopted > 0) setSettingsNotice(t('sync.settings.adopted', { vars: { count: adopted } }));
     } catch (settingsError) {
-      console.error('[gubbins] could not apply shared settings', settingsError);
+      console.error('[itemgubbins] could not apply shared settings', settingsError);
     }
     // Issue #631: the merge may have brought a role change, a disabled account or a deletion
     // from another device, and `users`/`roles` are synced tables like any other. Re-resolve the
@@ -527,7 +527,7 @@ export function SyncScreen() {
               ) : (
                 <Surface className="space-y-3 p-4">
                   <p className="text-sm text-muted-foreground">
-                    Choose where to synchronise. Gubbins is provider-agnostic — sign in to
+                    Choose where to synchronise. itemGubbins is provider-agnostic — sign in to
                     <strong> Google Drive</strong> (an app-private folder), connect a local folder (shared via
                     your own cloud drive), or use the in-memory provider to try it out.
                   </p>
@@ -563,7 +563,7 @@ export function SyncScreen() {
                     <Tooltip
                       content={
                         driveConfigured
-                          ? 'Sign in to Google to sync through an **app-private** folder in your Drive. Gubbins can only see that folder — never your other files.'
+                          ? 'Sign in to Google to sync through an **app-private** folder in your Drive. itemGubbins can only see that folder — never your other files.'
                           : 'Google Drive sync is not configured for this build. Set `VITE_GOOGLE_CLIENT_ID` and register your OAuth client (see docs/dev/google-drive-sync.md).'
                       }
                     >
@@ -725,7 +725,7 @@ export function SyncScreen() {
               single file, then restore it later on this or another device. Choose exactly what to include.
             </p>
             <p className="text-sm text-muted-foreground">
-              Gubbins stores its data separately in each browser, so this is also how you move your library
+              itemGubbins stores its data separately in each browser, so this is also how you move your library
               between them — export here, then restore in the other browser (e.g. Firefox to Edge).
             </p>
             <Tooltip
@@ -754,9 +754,9 @@ export function SyncScreen() {
                 Push to bridge
               </h2>
               <p className="text-sm text-muted-foreground">
-                Send your whole inventory to a Gubbins query bridge (e.g. for Home Assistant) over your local
+                Send your whole inventory to an itemGubbins query bridge (e.g. for Home Assistant) over your local
                 network, without needing a shared folder. The bridge must have pushes enabled (
-                <code className="rounded bg-secondary/60 px-1">GUBBINS_BRIDGE_ALLOW_PUSH=on</code>).{' '}
+                <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on</code>).{' '}
                 {/* The sentence about where the URL and token are kept describes fields that are
                 only rendered for `bridge:write`. Saying it to a role that cannot see them
                 explains the storage of something it was never shown. */}

@@ -132,7 +132,7 @@ export async function inspectRestoreCandidate(bytes: Uint8Array): Promise<Restor
   } catch (error) {
     // Kept for diagnostics; the user-facing consequence is the `unverified` verdict, which
     // warns rather than blocks.
-    console.warn('[gubbins] could not verify the restore candidate', error);
+    console.warn('[itemgubbins] could not verify the restore candidate', error);
   } finally {
     driver?.dispose();
   }

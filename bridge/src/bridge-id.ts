@@ -15,7 +15,7 @@
  *
  * Resolving it walks four steps, in order, and the order is the whole design:
  *
- * 1. **`GUBBINS_BRIDGE_ID`** — an operator-pinned value always wins. It is what carries an identity
+ * 1. **`ITEMGUBBINS_BRIDGE_ID`** — an operator-pinned value always wins. It is what carries an identity
  *    across a move to different hardware, and what a container can be given instead of a volume.
  * 2. **The persisted file** — the ordinary case. Read it and the identity survives restarts,
  *    upgrades and address changes with no configuration at all.
@@ -53,7 +53,7 @@ const BRIDGE_ID_PATTERN = /^[A-Za-z0-9._:-]+$/;
 /**
  * Accept a candidate bridge id, or `undefined` when it is blank or malformed.
  *
- * Lenient on purpose: it is used both on the operator's `GUBBINS_BRIDGE_ID` (whose caller turns a
+ * Lenient on purpose: it is used both on the operator's `ITEMGUBBINS_BRIDGE_ID` (whose caller turns a
  * rejection into a loud startup error) and on the contents of the persisted file (where a
  * truncated or hand-mangled value should simply be replaced by a fresh mint rather than taking
  * the bridge down).
@@ -80,7 +80,7 @@ export function deriveBridgeId(hostname: string, port: number): string {
     // Trimmed *after* the cap, so truncating mid-name cannot leave a dangling separator.
     .slice(0, 40)
     .replace(/^-+|-+$/g, '');
-  return `${label.length > 0 ? label : 'gubbins-bridge'}-${port}`;
+  return `${label.length > 0 ? label : 'itemgubbins-bridge'}-${port}`;
 }
 
 /** The effects {@link resolveBridgeId} needs, injected so the resolution order is testable. */
@@ -108,7 +108,7 @@ export interface ResolvedBridgeId {
 
 /**
  * Resolve the bridge's identity — see this module's header for the four steps and why they are in
- * that order. `explicit` is the already-validated `GUBBINS_BRIDGE_ID`.
+ * that order. `explicit` is the already-validated `ITEMGUBBINS_BRIDGE_ID`.
  */
 export function resolveBridgeId(
   explicit: string | undefined,
@@ -127,7 +127,7 @@ export function resolveBridgeId(
   io.warn(
     `Could not save this bridge's identity, so it is derived from the machine name instead ` +
       `("${derived}"). It will change if the machine is renamed or the bridge moves — set ` +
-      `GUBBINS_BRIDGE_ID to pin it, or make the id file writable (GUBBINS_BRIDGE_ID_FILE).`,
+      `ITEMGUBBINS_BRIDGE_ID to pin it, or make the id file writable (ITEMGUBBINS_BRIDGE_ID_FILE).`,
   );
   return { id: derived, source: 'derived' };
 }

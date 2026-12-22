@@ -117,7 +117,7 @@ export function FinishStep() {
               <li>
                 <span className="text-foreground">Sentences file</span> — it must be at{' '}
                 <code className="rounded bg-secondary/60 px-1">
-                  {'<config>/custom_sentences/en/gubbins.yaml'}
+                  {'<config>/custom_sentences/en/itemgubbins.yaml'}
                 </code>{' '}
                 and Home Assistant restarted afterwards.
               </li>
@@ -127,10 +127,10 @@ export function FinishStep() {
                 <span className="text-foreground">"where is my M3 bolt"</span> before your own wording.
               </li>
             </ul>
-            <Banner tone="info" icon={<InfoIcon />} heading="Upgrading from an older Gubbins integration?">
+            <Banner tone="info" icon={<InfoIcon />} heading="Upgrading from an older itemGubbins integration?">
               If your HA logs show <code className="rounded bg-secondary/60 px-1">AttributeError</code> or{' '}
               <code className="rounded bg-secondary/60 px-1">ImportError</code> from a{' '}
-              <code className="rounded bg-secondary/60 px-1">custom_components/gubbins</code> you installed
+              <code className="rounded bg-secondary/60 px-1">custom_components/itemgubbins</code> you installed
               long ago, remove that old copy (and reinstall via HACS if you want the integration). A stale,
               incompatible component can stop the intent engine from loading.
             </Banner>
@@ -176,13 +176,13 @@ export function FinishStep() {
           place to ask for help are here:
         </p>
         <div className="flex flex-col gap-1 text-sm">
-          <GuideLink href="https://github.com/BootBlock/Gubbins/blob/main/homeassistant/README.md">
+          <GuideLink href="https://github.com/BootBlock/itemGubbins/blob/main/homeassistant/README.md">
             Home Assistant integration guide <ExternalLinkIcon />
           </GuideLink>
-          <GuideLink href="https://github.com/BootBlock/Gubbins/blob/main/bridge/README.md">
+          <GuideLink href="https://github.com/BootBlock/itemGubbins/blob/main/bridge/README.md">
             Bridge configuration &amp; services reference <ExternalLinkIcon />
           </GuideLink>
-          <GuideLink href="https://github.com/BootBlock/Gubbins/issues">
+          <GuideLink href="https://github.com/BootBlock/itemGubbins/issues">
             Report an issue or ask a question <ExternalLinkIcon />
           </GuideLink>
         </div>

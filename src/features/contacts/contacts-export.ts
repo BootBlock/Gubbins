@@ -58,7 +58,7 @@ export function buildLoansExport(
   });
 }
 
-/** Download file name for the loans list, e.g. `gubbins-loans-2026-07-25.csv`. */
+/** Download file name for the loans list, e.g. `itemgubbins-loans-2026-07-25.csv`. */
 export function loansExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('loans', extension, date);
 }
@@ -92,7 +92,7 @@ export function buildContactsExport(
   });
 }
 
-/** Download file name for the contacts dictionary, e.g. `gubbins-contacts-2026-07-25.csv`. */
+/** Download file name for the contacts dictionary, e.g. `itemgubbins-contacts-2026-07-25.csv`. */
 export function contactsExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('contacts', extension, date);
 }

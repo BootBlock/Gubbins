@@ -228,7 +228,7 @@ export function WebhookFormDialog({ subscription, onClose, onSubmit, busy, error
             value={url}
             inputMode="url"
             onChange={(event) => setUrl(event.currentTarget.value)}
-            placeholder="https://example.com/hooks/gubbins"
+            placeholder="https://example.com/hooks/itemgubbins"
           />
         </FormField>
 

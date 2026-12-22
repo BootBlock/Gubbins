@@ -1,7 +1,7 @@
 /**
  * Where the database physically lives — the one answer the worker and the main thread share.
  *
- * Gubbins opens SQLite on one of two OPFS-backed virtual file systems (issue #255):
+ * itemGubbins opens SQLite on one of two OPFS-backed virtual file systems (issue #255):
  *
  *  - **`opfs`** — the primary (spec §2.2.1). The database *is* a plain OPFS file at
  *    {@link DB_FILENAME}, so anything holding a directory handle can read, replace or delete
@@ -30,13 +30,13 @@ export const SAHPOOL_VFS = 'opfs-sahpool';
 /**
  * The OPFS directory the SAHPool VFS keeps its files in.
  *
- * Named for Gubbins rather than left at the library default (`.opfs-sahpool`) so the presence
+ * Named for itemGubbins rather than left at the library default (`.opfs-sahpool`) so the presence
  * of the directory means *our* pool: the VFS treats every file inside as its own to rewrite or
  * delete, and {@link detectDbStorageLayout} treats it as proof of where this origin's database
  * lives. Neither should ever be decided by a directory some other engine on the same origin
  * created. Changing this name orphans existing pool databases — don't.
  */
-export const SAHPOOL_DIRECTORY = '.gubbins-sahpool';
+export const SAHPOOL_DIRECTORY = '.itemgubbins-sahpool';
 
 /** {@link DB_FILENAME} without its leading slash — the OPFS entry name. */
 export const DB_BASENAME = DB_FILENAME.replace(/^\//, '');

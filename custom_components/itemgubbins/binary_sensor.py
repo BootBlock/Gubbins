@@ -13,9 +13,9 @@ The statuses that describe a problem carry ``BinarySensorDeviceClass.PROBLEM``, 
 Assistant renders them as OK/Problem rather than Off/On. *On order* and *on loan* deliberately
 do not: something being on its way, or out with someone, is a normal state of affairs.
 
-Read-only and cheap: the entities ride the shared :class:`.GubbinsStatusCoordinator`, which
+Read-only and cheap: the entities ride the shared :class:`.ItemGubbinsStatusCoordinator`, which
 polls ``GET /api/v1/status`` on a slow interval. A bridge that predates that endpoint leaves
-them unavailable rather than failing the config entry — see :meth:`.GubbinsClient.statuses`.
+them unavailable rather than failing the config entry — see :meth:`.ItemGubbinsClient.statuses`.
 """
 
 from __future__ import annotations
@@ -32,8 +32,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .coordinator import GubbinsRuntimeData, GubbinsStatusCoordinator
-from .entity import gubbins_device_info
+from .coordinator import ItemGubbinsRuntimeData, ItemGubbinsStatusCoordinator
+from .entity import itemgubbins_device_info
 
 # The `key` of each description is the bridge's own status key, verbatim — the response is
 # keyed by exactly these, so there is no mapping table to keep in step.
@@ -93,21 +93,21 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up one attention binary sensor per status for a config entry."""
-    runtime: GubbinsRuntimeData = entry.runtime_data
+    runtime: ItemGubbinsRuntimeData = entry.runtime_data
     async_add_entities(
-        GubbinsStatusBinarySensor(runtime.status, entry, description)
+        ItemGubbinsStatusBinarySensor(runtime.status, entry, description)
         for description in STATUS_DESCRIPTIONS
     )
 
 
-class GubbinsStatusBinarySensor(CoordinatorEntity[GubbinsStatusCoordinator], BinarySensorEntity):
+class ItemGubbinsStatusBinarySensor(CoordinatorEntity[ItemGubbinsStatusCoordinator], BinarySensorEntity):
     """On whenever at least one active item matches this attention status."""
 
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator: GubbinsStatusCoordinator,
+        coordinator: ItemGubbinsStatusCoordinator,
         entry: ConfigEntry,
         description: BinarySensorEntityDescription,
     ) -> None:
@@ -116,7 +116,7 @@ class GubbinsStatusBinarySensor(CoordinatorEntity[GubbinsStatusCoordinator], Bin
         # The status key, not the display name, so renaming an entity later cannot orphan the
         # entity registry entry (and with it any automation or history pointing at it).
         self._attr_unique_id = f"{entry.entry_id}_status_{description.key}"
-        self._attr_device_info = gubbins_device_info(entry)
+        self._attr_device_info = itemgubbins_device_info(entry)
 
     @property
     def _count(self) -> int | None:

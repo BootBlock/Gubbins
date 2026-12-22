@@ -1,7 +1,7 @@
 # Kits & bundles
 
 A **kit** is an item defined as an assembly of *other* items — a repair kit, a starter bundle,
-a product you build from components. Gubbins tracks what a kit is made of and works out **how
+a product you build from components. itemGubbins tracks what a kit is made of and works out **how
 many you could build** from the stock you currently hold.
 
 **Where to find it:** the **Kit** tab of an item's details, once the **Kits & bundles**
@@ -13,7 +13,7 @@ On an item's **Kit** tab, list the component items and how many of each the kit 
 
 > "Starter electronics kit" = 1 × breadboard + 10 × jumper wires + 5 × LEDs + 2 × resistor packs.
 
-Gubbins then shows a live **"how many can I build?"** figure, calculated from the current stock
+itemGubbins then shows a live **"how many can I build?"** figure, calculated from the current stock
 of every component — so you can see at a glance whether you can fulfil an order or need to
 restock a part first.
 
@@ -24,7 +24,7 @@ restock a part first.
 
 ## Kits inside kits
 
-A component can itself be a kit. When one is, Gubbins shows a second figure alongside the plain
+A component can itself be a kit. When one is, itemGubbins shows a second figure alongside the plain
 buildable count: how many you could make **with sub-kits assembled on demand** — counting not
 just the sub-kits already on the shelf, but the ones you could build from their own components,
 all the way down. It also names the **deepest constraint**: the raw part at the bottom of the
@@ -37,7 +37,7 @@ twice — the figure is what you could genuinely build, not an optimistic one.
 ## Assembling & disassembling
 
 Defining a kit doesn't move any stock. When you actually build one, use **Assemble** on the Kit
-tab: enter how many, and Gubbins consumes the components and adds the finished kits to stock in a
+tab: enter how many, and itemGubbins consumes the components and adds the finished kits to stock in a
 single step, recorded in your [[activity log|Activity-Log]]. You can't assemble more than the
 buildable count allows.
 

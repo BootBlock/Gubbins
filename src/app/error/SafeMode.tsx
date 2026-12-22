@@ -22,7 +22,7 @@ export function SafeMode({ error, resetErrorBoundary }: FallbackProps) {
           </span>
           <div>
             <h1 className="text-lg font-semibold tracking-tight">Safe Mode</h1>
-            <p className="text-sm text-muted-foreground">Gubbins hit an unexpected error.</p>
+            <p className="text-sm text-muted-foreground">itemGubbins hit an unexpected error.</p>
           </div>
         </div>
 

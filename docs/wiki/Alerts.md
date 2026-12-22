@@ -22,7 +22,7 @@ Alerts pulls together the things that are *wrong now or soon*:
 
 Each alert links straight to the thing that raised it, so you can act on it in a click.
 
-If one category has more alerts than the screen can list at once, Gubbins shows the **most urgent**
+If one category has more alerts than the screen can list at once, itemGubbins shows the **most urgent**
 of them and says so under that category's heading — with the full total where it has one, and
 otherwise simply that there are more. A short list is never passed off as the whole set.
 
@@ -50,7 +50,7 @@ controls in its top-right corner:
 **Show all** appears in the header whenever anything is hidden, tells you how many, and brings back
 everything — snoozed and dismissed alike.
 
-Hiding an alert hides *that* alert, not the item behind it. Gubbins raises a fresh one — and lets it
+Hiding an alert hides *that* alert, not the item behind it. itemGubbins raises a fresh one — and lets it
 through however you cleared the last — whenever the situation moves on:
 
 - **It gets worse.** Dismiss "Expiring soon" for the yoghurt and you'll still be told when it
@@ -67,14 +67,14 @@ through however you cleared the last — whenever the situation moves on:
 
 > **ℹ️ Note**
 > What you've hidden is remembered **on that device only** — it isn't [[synced|Cloud-Sync]], so
-> dismissing an alert on your laptop leaves it showing on your tablet. Gubbins keeps these notes
+> dismissing an alert on your laptop leaves it showing on your tablet. itemGubbins keeps these notes
 > tidy on your behalf: the record is discarded as soon as the situation it covered is over, and in
 > any case once the alert has stopped appearing for a month — its item deleted, say.
 
 ## Getting alerts as notifications
 
 On an **installed** app, alerts can also arrive as **[[OS notifications|Reminder-Notifications]]**,
-so you hear about them without opening Gubbins.
+so you hear about them without opening itemGubbins.
 
 ## Taking the list with you
 

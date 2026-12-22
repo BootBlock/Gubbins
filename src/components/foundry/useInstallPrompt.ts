@@ -1,5 +1,5 @@
 /**
- * useInstallPrompt — capture the platform's `beforeinstallprompt` event so Gubbins
+ * useInstallPrompt — capture the platform's `beforeinstallprompt` event so itemGubbins
  * can offer a one-tap "Install" affordance (spec §2 "Must support installation to
  * Home Screen/Desktop"; §2 ephemeral-data persistence safeguard).
  *

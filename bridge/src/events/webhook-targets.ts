@@ -9,7 +9,7 @@
  *      the existing sync/push, and the bridge delivers it. **No new config endpoint, no new token,
  *      no new auth surface** (§3.1): the subscriptions arrive through a channel that already
  *      exists and is already trusted.
- *   2. **The operator's `webhooks.json` / `GUBBINS_BRIDGE_WEBHOOKS_TARGETS`**, which predates this
+ *   2. **The operator's `webhooks.json` / `ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS`**, which predates this
  *      phase (EI-1) and **stays supported**. An operator running the bridge as a service may
  *      reasonably prefer config they can put in version control of their own, and breaking that to
  *      force everyone through the UI would be a gratuitous regression.

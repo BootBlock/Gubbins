@@ -32,7 +32,7 @@ const pushCapability: PushCapability = {
     const text = Buffer.concat(chunks).toString('utf8');
     ingested.push(text);
     if (text.includes('"formatVersion":9999')) {
-      throw new PushError(422, 'unprocessable', 'This backup was made by a newer version of Gubbins.');
+      throw new PushError(422, 'unprocessable', 'This backup was made by a newer version of itemGubbins.');
     }
     if (text === 'TOO BIG') {
       throw new PushError(413, 'payload_too_large', 'The snapshot exceeds the maximum push size.');

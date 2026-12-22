@@ -57,7 +57,7 @@ __pycache__/
 !.env.example
 
 # Bridge webhook targets — carry per-target signing secrets; keep the example only.
-# Matched at any depth: GUBBINS_BRIDGE_WEBHOOKS_FILE takes an arbitrary path, so anchoring to
+# Matched at any depth: ITEMGUBBINS_BRIDGE_WEBHOOKS_FILE takes an arbitrary path, so anchoring to
 # bridge/ alone would leave bridge/config/webhooks.json committable.
 **/webhooks*.json
 !bridge/webhooks.example.json
@@ -85,10 +85,10 @@ bridge/mqtt-retained.json
 *.db
 *.sql
 # The bridge's documented input snapshot (real inventory — bridge/README.md) and the app's
-# backup archive (gubbins-backup-<stamp>.zip). bridge/.gitignore also covers gubbins-sync.json;
+# backup archive (itemgubbins-backup-<stamp>.zip). bridge/.gitignore also covers itemgubbins-sync.json;
 # this catches one produced from the repo root.
-gubbins-sync.json
-gubbins-backup*.zip
+itemgubbins-sync.json
+itemgubbins-backup*.zip
 
 # Keys, certificates, and keystores — never commit a private key or credential store.
 *.pem

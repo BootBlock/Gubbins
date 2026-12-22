@@ -1,7 +1,7 @@
 # Migrating from another tool
 
-Already running another inventory app? Gubbins has **one-click migration** for several popular
-tools — export from the old app, paste or pick the file, and Gubbins maps it in with a live
+Already running another inventory app? itemGubbins has **one-click migration** for several popular
+tools — export from the old app, paste or pick the file, and itemGubbins maps it in with a live
 preview. The same path also takes an **LCSC order export**, so a delivery of components can be
 booked straight into stock.
 
@@ -9,7 +9,7 @@ booked straight into stock.
 
 ## Supported tools
 
-Gubbins recognises each tool's export by its **column headers**, so **Auto-detect** usually just
+itemGubbins recognises each tool's export by its **column headers**, so **Auto-detect** usually just
 works — or you can force a specific source:
 
 | From | How to export |
@@ -22,7 +22,7 @@ works — or you can force a specific source:
 | **LCSC** | Order details / cart → Export, or an LCSC BOM CSV |
 | **Generic** | Any spreadsheet / CSV — you map the columns yourself |
 
-Each tool's fields are mapped to the matching Gubbins fields — name, quantity, location, price,
+Each tool's fields are mapped to the matching itemGubbins fields — name, quantity, location, price,
 barcode, reorder point, and so on.
 
 ## Importing an LCSC order
@@ -53,7 +53,7 @@ Package, RoHS, your own **Customer NO.** and the order total are folded into the
 
 ## Nothing is lost
 
-Anything a source exports that doesn't have a clean Gubbins field — labels, tags, serial numbers,
+Anything a source exports that doesn't have a clean itemGubbins field — labels, tags, serial numbers,
 warranty dates, and the tool's **category/group name** — is folded into each item's **notes** with
 a clear *"Imported from …"* line. So no data is dropped, and no column is ever silently
 mis-mapped.
@@ -62,7 +62,7 @@ Every migration runs *in front of* the normal [[import pipeline|Export-and-Impor
 the same **live preview** and per-row create/update/error status **before anything is written**.
 
 > **💡 Tip**
-> Categories aren't auto-assigned (Gubbins categories carry their own [[custom
+> Categories aren't auto-assigned (itemGubbins categories carry their own [[custom
 > fields|Custom-Fields-and-Capabilities]]). After importing, assign categories from the folded
 > provenance note — then a [[bulk edit|Bulk-Edit-and-Clone]] makes short work of it.
 

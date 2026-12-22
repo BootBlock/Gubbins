@@ -3,7 +3,7 @@
  *
  * Most distributor product pages expose machine-readable product metadata — schema.org
  * **JSON-LD** (`<script type="application/ld+json">`), Open Graph (`og:*`), microdata
- * (`[itemprop]`/`product:*`) and the Gubbins convention (`meta[name="gubbins:*"]`).
+ * (`[itemprop]`/`product:*`) and the itemGubbins convention (`meta[name="itemgubbins:*"]`).
  * {@link readStructuredMetadata} reads all of that once, and the {@link makeSupplierParser}
  * factory layers a supplier's host-specific CSS selectors on top of it: host selectors win,
  * metadata is the resilient fallback. This keeps every supplier a discrete one-file Strategy
@@ -20,7 +20,7 @@
  * `description` and `offers.price`/`offers.priceCurrency` as *typed fields*. That is both
  * more precise than the `og:*` tags (whose `description` is marketing copy) and far more
  * durable than any layout selector, so it is preferred over plain meta tags — behind only
- * the explicit `gubbins:*` convention, which exists precisely to let a page override.
+ * the explicit `itemgubbins:*` convention, which exists precisely to let a page override.
  *
  * Pure (operates on a standard `Document`) so it is unit-tested under happy-dom and
  * bundled unchanged into the extension's content script.
@@ -172,7 +172,7 @@ export function firstValidUrl(candidates: readonly (string | null | undefined)[]
  * Read whatever structured product metadata a page exposes (never throws).
  *
  * Per field the sources are tried in descending order of trustworthiness:
- * **`gubbins:*`** (an explicit, deliberate override) → **JSON-LD** (typed schema.org
+ * **`itemgubbins:*`** (an explicit, deliberate override) → **JSON-LD** (typed schema.org
  * fields — see the module doc for why this outranks the meta tags) → **plain meta tags**
  * (`itemprop`/`product:*`/`og:*`, best-effort and often marketing copy). Each source is
  * consulted independently per field, so a page that emits only a partial JSON-LD block
@@ -186,11 +186,11 @@ export function readStructuredMetadata(doc: ParentNode): StructuredMetadata {
   const jsonLd = readJsonLdProduct(doc);
 
   const mpn =
-    metaContent(doc, ['meta[name="gubbins:mpn"]']) ??
+    metaContent(doc, ['meta[name="itemgubbins:mpn"]']) ??
     jsonLd?.mpn ??
     metaContent(doc, ['meta[itemprop="mpn"]', 'meta[property="product:mfr_part_no"]']);
   const manufacturer =
-    metaContent(doc, ['meta[name="gubbins:manufacturer"]']) ??
+    metaContent(doc, ['meta[name="itemgubbins:manufacturer"]']) ??
     jsonLd?.manufacturer ??
     metaContent(doc, [
       'meta[itemprop="brand"]',
@@ -198,12 +198,12 @@ export function readStructuredMetadata(doc: ParentNode): StructuredMetadata {
       'meta[property="og:product:brand"]',
     ]);
   const description =
-    metaContent(doc, ['meta[name="gubbins:description"]']) ??
+    metaContent(doc, ['meta[name="itemgubbins:description"]']) ??
     jsonLd?.description ??
     metaContent(doc, ['meta[name="description"]', 'meta[property="og:description"]']) ??
     optionalText(doc, ['h1']);
   const priceText =
-    metaContent(doc, ['meta[name="gubbins:price"]']) ??
+    metaContent(doc, ['meta[name="itemgubbins:price"]']) ??
     jsonLd?.priceText ??
     metaContent(doc, [
       'meta[itemprop="price"]',
@@ -211,7 +211,7 @@ export function readStructuredMetadata(doc: ParentNode): StructuredMetadata {
       'meta[property="og:product:price"]',
     ]);
   const currency =
-    metaContent(doc, ['meta[name="gubbins:currency"]']) ??
+    metaContent(doc, ['meta[name="itemgubbins:currency"]']) ??
     jsonLd?.currency ??
     metaContent(doc, [
       'meta[itemprop="priceCurrency"]',

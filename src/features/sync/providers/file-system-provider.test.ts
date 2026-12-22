@@ -41,7 +41,7 @@ function fakeDir(options: { failOn?: 'write' | 'close'; abortFails?: boolean; om
     });
   }
   const getFileHandle = vi.fn(async () => ({
-    getFile: async () => new File([], 'gubbins-sync.json'),
+    getFile: async () => new File([], 'itemgubbins-sync.json'),
     createWritable: async () => writable,
   }));
   return { dir: { name: 'Backups', getFileHandle }, writable, getFileHandle };
@@ -53,7 +53,7 @@ describe('FileSystemCloudProvider.pushSnapshot', () => {
 
     await new FileSystemCloudProvider(dir).pushSnapshot(snapshot);
 
-    expect(getFileHandle).toHaveBeenCalledWith('gubbins-sync.json', { create: true });
+    expect(getFileHandle).toHaveBeenCalledWith('itemgubbins-sync.json', { create: true });
     expect(writable.write).toHaveBeenCalledWith(snapshotToBackupJson(snapshot));
     expect(writable.close).toHaveBeenCalledTimes(1);
     expect(writable.abort).not.toHaveBeenCalled();

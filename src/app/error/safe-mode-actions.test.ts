@@ -48,7 +48,7 @@ import { readDbPresence, writeDbPresence } from '@/db/db-presence';
 import { SQLITE_MAGIC } from '@/db/sqlite-header';
 import type { SafeSave } from '@/lib/save-file';
 
-const RESTORE_POINT_NAME = 'gubbins-restore-point-20260719-120000.sqlite';
+const RESTORE_POINT_NAME = 'itemgubbins-restore-point-20260719-120000.sqlite';
 
 /**
  * The restore point's destination (issue #502). Defaults to the browsers that *cannot* report a
@@ -127,7 +127,7 @@ function mockOpfs(
       if (size === 'unreadable') throw new DOMException('Access denied.', 'NoModificationAllowedError');
     }
     return {
-      getFile: async () => new File([new Uint8Array(typeof size === 'number' ? size : 0)], 'gubbins.sqlite3'),
+      getFile: async () => new File([new Uint8Array(typeof size === 'number' ? size : 0)], 'itemgubbins.sqlite3'),
       createWritable: async () => ({
         write: vi.fn(async () => {
           if (options.failAt === 'write') failWith('Quota exceeded.', 'QuotaExceededError');
@@ -188,7 +188,7 @@ describe('captureRestorePoint (issue #198)', () => {
   it('saves the current database before it can be overwritten', async () => {
     expect(await captureRestorePoint(anchorSave())).toBe(true);
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-restore-point-'),
+      expect.stringContaining('itemgubbins-restore-point-'),
       expect.any(Blob),
     );
   });
@@ -352,8 +352,8 @@ describe('overwriteDatabaseFile (issue #203)', () => {
     expect(events).toEqual([
       'write',
       'close',
-      'remove:gubbins.sqlite3-journal',
-      'remove:gubbins.sqlite3-wal',
+      'remove:itemgubbins.sqlite3-journal',
+      'remove:itemgubbins.sqlite3-wal',
     ]);
   });
 
@@ -398,7 +398,7 @@ describe('overwriteDatabaseFile (issue #203)', () => {
     mockOpfs(4096, { failAt: 'remove' });
 
     await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toMatchObject({
-      sidecar: 'gubbins.sqlite3-journal',
+      sidecar: 'itemgubbins.sqlite3-journal',
       cause: expect.objectContaining({ name: 'NoModificationAllowedError' }),
     });
   });
@@ -454,7 +454,7 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
 
     expect(await captureRestorePoint(anchorSave())).toBe(true);
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-restore-point-'),
+      expect.stringContaining('itemgubbins-restore-point-'),
       expect.any(Blob),
     );
   });
@@ -485,7 +485,7 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
 
   it('still raises a sidecar the worker could not clear', async () => {
     mockOpfs('absent', { sahPool: true });
-    writeDatabaseFile.mockResolvedValue({ staleSidecar: 'gubbins.sqlite3-journal' });
+    writeDatabaseFile.mockResolvedValue({ staleSidecar: 'itemgubbins.sqlite3-journal' });
 
     await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
   });
@@ -538,7 +538,7 @@ describe('the extraction rescues after a worker crash (issue #503)', () => {
 
     expect(getRescueDatabaseDriver).toHaveBeenCalled();
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-safe-export-'),
+      expect.stringContaining('itemgubbins-safe-export-'),
       expect.any(Blob),
     );
   });

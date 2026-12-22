@@ -64,7 +64,7 @@ function makeStore(key: string) {
   );
 }
 
-const TEST_KEY = 'gubbins:test-store';
+const TEST_KEY = 'itemgubbins:test-store';
 
 describe('resetLocalStores', () => {
   beforeEach(() => {
@@ -109,16 +109,16 @@ describe('resetLocalStores', () => {
     useAchievementsStore.getState().unlock('first-item', 1_700_000_000_000);
     expect(useAchievementsStore.getState().unlocked['first-item']).toBe(1_700_000_000_000);
 
-    resetLocalStores(['gubbins:milestones'], localStorage);
+    resetLocalStores(['itemgubbins:milestones'], localStorage);
 
     expect(useAchievementsStore.getState().unlocked).toEqual({});
     expect(typeof useAchievementsStore.getState().unlock).toBe('function');
-    expect(localStorage.getItem('gubbins:milestones')).toBeNull();
+    expect(localStorage.getItem('itemgubbins:milestones')).toBeNull();
   });
 
   it('ignores keys with no live copy, and keys it knows nothing about', () => {
     expect(() =>
-      resetLocalStores(['gubbins:google-drive-token', 'gubbins:not-a-real-key'], localStorage),
+      resetLocalStores(['itemgubbins:google-drive-token', 'itemgubbins:not-a-real-key'], localStorage),
     ).not.toThrow();
   });
 
@@ -144,13 +144,13 @@ describe('resetErasedLocalState', () => {
    * Erasing "App preferences" and "Bridge access token" together (issue #521): the second target
    * clears a *field* of the same blob the first removes wholesale. Both resets write through the
    * persist middleware, so the field reset has to happen before the key removal that drops it —
-   * the other way round, the erase reports success and leaves `gubbins:preferences` behind with a
+   * the other way round, the erase reports success and leaves `itemgubbins:preferences` behind with a
    * full set of defaults, and the affected-count badge reads 1 again.
    */
   it('regression: a field reset cannot resurrect a key the same erase removed', () => {
     // The real key the `preferences` target owns, so the stand-in store stands in for the store
     // the ordering bug actually resurrected.
-    const prefsKey = 'gubbins:preferences';
+    const prefsKey = 'itemgubbins:preferences';
     const store = makeStore(prefsKey);
     store.getState().add('x');
     // What `eraseTargets` already did for the whole-key target.

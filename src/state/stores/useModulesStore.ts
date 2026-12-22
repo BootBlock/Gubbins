@@ -2,7 +2,7 @@
  * useModulesStore — device-local Modular UI state (modular-ui-plan §2.2).
  *
  * Persists the user's per-feature **intent** (an explicit on/off choice) plus whether the
- * first-run chooser has been completed, to localStorage under `gubbins:modules`. Like
+ * first-run chooser has been completed, to localStorage under `itemgubbins:modules`. Like
  * theme/kiosk/layout it is per-device, never synced — a kiosk tablet can show only
  * Inventory while a desktop shows everything, with no sync-schema work.
  *
@@ -86,7 +86,7 @@ export const useModulesStore = create<ModulesStore>()(
       completeFirstRun: () => set({ firstRunComplete: true }),
     }),
     {
-      name: 'gubbins:modules',
+      name: 'itemgubbins:modules',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

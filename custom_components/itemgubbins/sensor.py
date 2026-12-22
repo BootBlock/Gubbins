@@ -2,7 +2,7 @@
 
 Exposes the bridge's item count as a sensor, with the snapshot timestamp and liveness as
 attributes — handy for a dashboard card or an automation that reacts to the bridge going
-away. Read-only and cheap: it rides the shared :class:`.GubbinsHealthCoordinator`, which
+away. Read-only and cheap: it rides the shared :class:`.ItemGubbinsHealthCoordinator`, which
 polls ``GET /health`` on a slow interval. For "does anything need attention?" rather than
 "how much is there?", see the attention binary sensors in :mod:`.binary_sensor`.
 
@@ -22,8 +22,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .coordinator import GubbinsHealthCoordinator, GubbinsRuntimeData
-from .entity import gubbins_device_info
+from .coordinator import ItemGubbinsHealthCoordinator, ItemGubbinsRuntimeData
+from .entity import itemgubbins_device_info
 
 
 async def async_setup_entry(
@@ -32,11 +32,11 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the bridge health sensor for a config entry."""
-    runtime: GubbinsRuntimeData = entry.runtime_data
-    async_add_entities([GubbinsItemCountSensor(runtime.health, entry)])
+    runtime: ItemGubbinsRuntimeData = entry.runtime_data
+    async_add_entities([ItemGubbinsItemCountSensor(runtime.health, entry)])
 
 
-class GubbinsItemCountSensor(CoordinatorEntity, SensorEntity):
+class ItemGubbinsItemCountSensor(CoordinatorEntity, SensorEntity):
     """Number of active items the bridge currently sees."""
 
     _attr_has_entity_name = True
@@ -46,12 +46,12 @@ class GubbinsItemCountSensor(CoordinatorEntity, SensorEntity):
 
     def __init__(
         self,
-        coordinator: GubbinsHealthCoordinator,
+        coordinator: ItemGubbinsHealthCoordinator,
         entry: ConfigEntry,
     ) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_item_count"
-        self._attr_device_info = gubbins_device_info(entry)
+        self._attr_device_info = itemgubbins_device_info(entry)
 
     @property
     def native_value(self) -> int | None:

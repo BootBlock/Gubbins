@@ -122,7 +122,7 @@ export const useExportStore = create<ExportStore>()(
       setItemFileFormat: (itemFileFormat) => set({ itemFileFormat: normaliseItemFileFormat(itemFileFormat) }),
     }),
     {
-      name: 'gubbins:export',
+      name: 'itemgubbins:export',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

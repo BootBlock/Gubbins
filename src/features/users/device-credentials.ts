@@ -13,7 +13,7 @@
  *
  *  - **The bridge address** (`bridgeUrl`) — an address on the network, not a secret, and the
  *    next person needs it to enter a token of their own.
- *  - **The sync folder handle** (the `gubbins-fs` IndexedDB store) — a File System Access handle
+ *  - **The sync folder handle** (the `itemgubbins-fs` IndexedDB store) — a File System Access handle
  *    cannot be lifted off the device and used elsewhere, so it grants nothing beyond the physical
  *    access the person already has. The Danger Zone's "Sync links" target clears it on request.
  *

@@ -10,7 +10,7 @@
 Scope swept: all of `src/**` (features, screens, nav/`AppNav`/`PageHeader`, boot/error
 screens, the Foundry primitives, app-shell, `src/styles/index.css`). House rules per
 `CLAUDE.md` + `src/styles/index.css`: design tokens mandatory, reach for a Foundry primitive
-first, motion via `ease-emphasized` + `gubbins-*` keyframes, field spacing via
+first, motion via `ease-emphasized` + `itemgubbins-*` keyframes, field spacing via
 `field-gap`/`field-gap-compact`.
 
 **Prior work — do NOT re-flag:** the label→control field-gap fix (`space-y-1` /
@@ -170,7 +170,7 @@ raw string (its own comment: *"instead of repeating the raw cubic-bezier string"
 `animate-swap-in` / `animate-toast-out` `@utility` rules now use `var(--ease-emphasized)` like
 their `animate-slide-in-*` / `animate-highlight` siblings already did — which is itself the
 proof the var resolves inside these `@utility` rules. Verified in the built CSS: the compiled
-`gubbins-zoom-in` utility emits `var(--ease-emphasized)` (not the raw curve), and the only
+`itemgubbins-zoom-in` utility emits `var(--ease-emphasized)` (not the raw curve), and the only
 remaining `cubic-bezier(.16,1,.3,1)` in the sheet is the single token definition.**
 
 | # | file:line | What's wrong | Proper fix | Conf | Status |

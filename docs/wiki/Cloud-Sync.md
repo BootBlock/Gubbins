@@ -1,7 +1,7 @@
 # Cloud sync
 
-Use Gubbins on more than one device? **Cloud sync** keeps them in step — through storage **you
-own and control**, not a Gubbins server. There is no Gubbins account and no Gubbins backend; sync
+Use itemGubbins on more than one device? **Cloud sync** keeps them in step — through storage **you
+own and control**, not an itemGubbins server. There is no itemGubbins account and no itemGubbins backend; sync
 goes through *your* folder or *your* drive.
 
 **Where to find it:** the **Sync** screen (in the menu, when the module is enabled).
@@ -10,7 +10,7 @@ goes through *your* folder or *your* drive.
 
 ## Where sync happens
 
-Gubbins is **provider-agnostic**. You choose where the shared copy lives:
+itemGubbins is **provider-agnostic**. You choose where the shared copy lives:
 
 - **A local folder** — via your browser's **File System Access**, sync through a folder that's
   itself synced by Dropbox, OneDrive, a NAS, or similar.
@@ -20,16 +20,16 @@ Gubbins is **provider-agnostic**. You choose where the shared copy lives:
 Each device reads and writes the shared copy, so your inventory follows you between them.
 
 > **ℹ️ Note**
-> The **Google Drive** option only appears if whoever built the copy of Gubbins you're using
+> The **Google Drive** option only appears if whoever built the copy of itemGubbins you're using
 > configured it with a Google sign-in identifier. If you don't see it, that build didn't include
 > one — the local-folder option and [[backups|Backup-and-Restore]] work regardless.
 
 ## How conflicts are handled
 
-When two devices change things independently, Gubbins reconciles **per item, per field** — not as
+When two devices change things independently, itemGubbins reconciles **per item, per field** — not as
 one big all-or-nothing overwrite. If you edit one thing on your phone while another device edits
 something *else*, both changes are kept. It's **only** when the *same* field of the *same* thing is
-changed on two devices before they sync that Gubbins has to pick one, and it does so with
+changed on two devices before they sync that itemGubbins has to pick one, and it does so with
 **last-write-wins** — the most recent change prevails — so syncing is safe without you refereeing
 every difference.
 
@@ -38,7 +38,7 @@ every difference.
 An item's **quantity** is the one thing that is *not* last-write-wins, because picking one side
 would quietly lose real stock movements. Say a part has 10 on hand: you use 3 on your phone (down
 to 7) while your workshop tablet uses 4 (down to 6), both offline. Last-write-wins would land on 6
-*or* 7 — pretending one of those movements never happened. Instead Gubbins **adds the movements
+*or* 7 — pretending one of those movements never happened. Instead itemGubbins **adds the movements
 up**: both the −3 and the −4 are kept, so after syncing every device shows **3**, the true
 remainder. The same applies to receipts, sales, write-offs, transfers between locations, and every
 other stock change — each one counts once, on every device, no matter where it was made. A
@@ -50,7 +50,7 @@ consumable gauge's level merges the same way.
 > movement to avoid that.
 
 > **⚠️ Heads-up**
-> Adding movements up needs Gubbins to remember each one, so the shared file would grow forever if
+> Adding movements up needs itemGubbins to remember each one, so the shared file would grow forever if
 > nothing ever tidied it. Where a batch's own record adds up to the amount on the shelf, movements
 > older than about six months are folded into a single running total for that batch — the amount is
 > unchanged, there is just less history behind it. A batch whose record does not add up — usually
@@ -91,7 +91,7 @@ quantity taken **once**. A project the BOM asked 4 screws for leaves 496 of a bo
 Some things are identified by their **name** rather than by which device made them — tags,
 contacts, suppliers, custom fields, item aliases, roles and user accounts. If you add a tag called
 *Bolts* on your phone while your laptop is offline, and the laptop adds its own *Bolts* too,
-syncing does **not** leave you with two identical tags: Gubbins recognises them as the same thing
+syncing does **not** leave you with two identical tags: itemGubbins recognises them as the same thing
 and merges them into one.
 
 Nothing is lost in the merge. The surviving tag carries **both** devices' items, a merged contact
@@ -113,7 +113,7 @@ item on two devices — the more recent entry is kept, by the same last-write-wi
 > **ℹ️ Note**
 > Matching ignores capitalisation **in any language**, so *Bolts* and *bolts* are treated as one
 > name, and so are *Café Ltd* and *CAFÉ LTD* — exactly as they are when you type a duplicate on a
-> single device. If an older version of Gubbins let both spellings through as separate records,
+> single device. If an older version of itemGubbins let both spellings through as separate records,
 > syncing tidies them into one: the more recent record is kept, and everything pointing at the
 > other (loans, bookings, recorded values) follows it across. So a pair you already have may become
 > a single record after a sync. The one thing that does *not* carry over is a
@@ -122,7 +122,7 @@ item on two devices — the more recent entry is kept, by the same last-write-wi
 
 > **ℹ️ Note**
 > A [[built-in role|Roles-and-Permissions]] is the one exception to "the more recent record is
-> kept". Every role Gubbins ships with is permanent — you can rename and retune them, but you
+> kept". Every role itemGubbins ships with is permanent — you can rename and retune them, but you
 > cannot delete them. So if a role you created ends up sharing a name with one of them, the
 > built-in role is the one that survives, whichever was edited last, and everyone assigned to your
 > role is moved onto it.
@@ -135,8 +135,8 @@ item on two devices — the more recent entry is kept, by the same last-write-wi
 ### When one item is lent out on two devices
 
 A [[serialised item|Items]] is a single physical unit, so it can be on loan to only one borrower at
-a time. Gubbins stops you lending one that's already out — but two devices offline can't see each
-other, so each *can* record a loan of the same unit. When they sync, Gubbins keeps the **first**
+a time. itemGubbins stops you lending one that's already out — but two devices offline can't see each
+other, so each *can* record a loan of the same unit. When they sync, itemGubbins keeps the **first**
 loan (the one checked out earliest) and quietly closes the other, since the unit was only ever in
 one place. The item then correctly reads as out to that one borrower, and the closed loan stays in
 its [[history|Loans-Check-Out-and-In]] as a record. The Sync screen notes it in the summary when it
@@ -145,9 +145,9 @@ happens.
 ### When an asset is booked for the same dates on two devices
 
 A [[booking|Bookings]] reserves one identifiable asset for a span of days, so the same asset can't
-be booked twice over overlapping days. Gubbins stops you creating a clashing booking — but two
+be booked twice over overlapping days. itemGubbins stops you creating a clashing booking — but two
 devices offline can't see each other, so each *can* reserve the same asset for overlapping dates.
-When they sync, Gubbins keeps the booking that was **made first** and cancels the later one(s) that
+When they sync, itemGubbins keeps the booking that was **made first** and cancels the later one(s) that
 clash with it, since the asset could only really be held by one of them. The cancelled booking stays
 on record (marked *cancelled*) rather than vanishing, and the Sync screen notes it in the summary
 when it happens. Bookings for the same asset on dates that *don't* overlap are all kept.
@@ -156,7 +156,7 @@ when it happens. Bookings for the same asset on dates that *don't* overlap are a
 
 Checking a [[booking|Bookings]] out turns the reservation into a [[loan|Loans-Check-Out-and-In]],
 and a booking becomes a loan exactly once. Two devices offline can't see each other, so each *can*
-check the same booking out. When they sync, Gubbins recognises the two as the **one** hand-over they
+check the same booking out. When they sync, itemGubbins recognises the two as the **one** hand-over they
 were meant to be and merges them into a single loan, rather than recording the asset out to two
 borrowers. The asset's on-hand count drops by the one unit that actually left, so returning the loan
 puts that unit back and the count is right again.
@@ -171,16 +171,16 @@ and nothing is left claiming to hold it.
 This holds even when the two devices disagreed about **where the asset was**. If one of them moved
 the asset to another [[location|Locations-and-Stock]] before checking the booking out, the two
 hand-overs take the unit from two different places — but it is still one unit and one loan, so
-Gubbins keeps the one the shelves can actually account for and discards the other. Whether one
+itemGubbins keeps the one the shelves can actually account for and discards the other. Whether one
 device returns the asset, both do, or neither does, the count comes out the same as it would have
 had the whole thing happened on one device.
 
 ### When two devices put kits inside each other
 
 A [[kit|Kits-and-Bundles]] can contain another kit, but never itself — not directly, and not round
-a longer chain. Gubbins refuses a link that would double back on itself, though two devices offline
+a longer chain. itemGubbins refuses a link that would double back on itself, though two devices offline
 can't see each other's kit edits: one can add kit *Y* to *X* while the other adds *X* to *Y*, and
-each move is perfectly legal where it was made. When they sync, Gubbins keeps the link that was
+each move is perfectly legal where it was made. When they sync, itemGubbins keeps the link that was
 **made first** and removes the later one that closes the circle, so the kit keeps a sensible parts
 list on both devices. The Sync screen notes it in the summary when it happens; re-add the component
 you actually wanted on either device afterwards.
@@ -204,7 +204,7 @@ its [[Activity log|Activity-Log]] still records that it went out and came back.
 ### Reviewing overwritten edits
 
 Last-write-wins means one side's change to that same field is set aside. So you never lose that
-work silently, Gubbins **notices** when an edit *you* made since your last sync is overwritten this
+work silently, itemGubbins **notices** when an edit *you* made since your last sync is overwritten this
 way and lists it for you.
 
 When it happens, a **Conflicts** section appears on the Sync screen. Open **Review…** to see each
@@ -234,10 +234,10 @@ your other devices, so the log still shows that a merge changed the item long af
 list has moved on. Nothing is written for a device simply catching up on newer changes — only for
 an edit that was genuinely overwritten.
 
-## When Gubbins can't reach your Drive
+## When itemGubbins can't reach your Drive
 
 Syncing to **Google Drive** needs a working connection. If you sync without one — on a train, in a
-workshop with no signal, or while Drive is briefly unreachable — Gubbins says so in plain words
+workshop with no signal, or while Drive is briefly unreachable — itemGubbins says so in plain words
 rather than showing a technical message, and distinguishes the two cases: that **this device is
 offline**, or that it's online but **couldn't reach the service**.
 
@@ -247,7 +247,7 @@ connection that drops *part-way* through is a different case, covered in
 [[when your changes can't be published|#when-your-changes-cant-be-published]] below.)
 
 > **ℹ️ Note**
-> The **local folder** option doesn't go over the network at all — Gubbins writes the shared copy
+> The **local folder** option doesn't go over the network at all — itemGubbins writes the shared copy
 > straight into the folder, and whichever cloud tool syncs that folder catches up in its own time.
 > So a folder sync works offline; it's the folder's own service that needs the connection.
 
@@ -262,7 +262,7 @@ Drive account you connected. Sometimes it can't be read at the moment you sync: 
 may still be downloading it, another device may be part-way through writing it, or you may have
 reconnected the wrong folder or account.
 
-Gubbins **stops** the sync and tells you, rather than pressing on. This matters because carrying on
+itemGubbins **stops** the sync and tells you, rather than pressing on. This matters because carrying on
 would mean uploading *this* device's inventory as the shared copy — and anything that existed only
 on your other devices would be gone from it. Waiting a moment and syncing again is almost always
 all that's needed.
@@ -278,20 +278,20 @@ devices.
 
 > **💡 Tip**
 > The local-folder option is the most flexible: point it at any folder your existing cloud tool
-> already syncs, and Gubbins rides on top of the service you already trust.
+> already syncs, and itemGubbins rides on top of the service you already trust.
 
 > **ℹ️ Note**
-> Sync moves your data through storage *you* control. Gubbins never sees it — there's no server in
+> Sync moves your data through storage *you* control. itemGubbins never sees it — there's no server in
 > the middle. The Google Drive option uses Google's own sign-in and stays within an app-private
 > folder. See [[Privacy & security|Privacy-and-Security]].
 
 ## When your changes can't be published
 
-Syncing happens in two halves: Gubbins reads the shared copy and merges it into this device, then
+Syncing happens in two halves: itemGubbins reads the shared copy and merges it into this device, then
 publishes the merged result back. If your connection drops — or the folder's cloud drive goes
 away — in between, the first half has already happened and the second hasn't.
 
-Gubbins says so plainly rather than reporting a blanket failure, because the difference matters:
+itemGubbins says so plainly rather than reporting a blanket failure, because the difference matters:
 this device **is** now up to date with your others; it's your others that haven't caught up. The
 summary tells you what was brought in, the screens refresh to show it, and any
 [[overwritten edits|#reviewing-overwritten-edits]] are listed for review exactly as they would be
@@ -301,11 +301,11 @@ after a complete sync. Nothing is lost — syncing again publishes your changes.
 > Until that next sync succeeds, your other devices won't see the changes made on this one. If
 > you're about to move to another device, sync again first.
 
-## When Gubbins can't agree what the time is
+## When itemGubbins can't agree what the time is
 
-Every change your devices make carries the moment it was made, and that's how Gubbins decides which
+Every change your devices make carries the moment it was made, and that's how itemGubbins decides which
 of two edits to the same thing is the newer one. So that a slow or fast device doesn't distort that,
-Gubbins asks the network what the time is each time it syncs and lines its own clock up with the
+itemGubbins asks the network what the time is each time it syncs and lines its own clock up with the
 answer.
 
 Occasionally the answer is wrong. Public and guest Wi-Fi sign-in pages, and some office or hotel
@@ -314,7 +314,7 @@ believed one of those would stamp everything it publishes far into the future �
 your *other* devices make would then look older than it, however recently you made it, for as long
 as those stamps stood.
 
-Gubbins doesn't take that answer on trust. It checks it against what a real clock error could
+itemGubbins doesn't take that answer on trust. It checks it against what a real clock error could
 plausibly look like, and against its own most recent measurement of this device's clock — and when
 those two can't both be right, it **stops the sync** and says so. Nothing is read, merged or
 published, so nothing on any of your devices changes.
@@ -328,16 +328,16 @@ Two things cause it, and the message names both:
 
 - **The network is answering for the site.** If you're on public or guest Wi-Fi, finish signing in
   to it, or move to a network you trust, and sync again.
-- **You have just corrected this device's clock.** Gubbins compares each answer against its last
+- **You have just corrected this device's clock.** itemGubbins compares each answer against its last
   measurement of your clock, and that measurement stands for an hour before it is set aside — so
   until then, it and the new answer disagree. Nothing is wrong and nothing is lost: sync again once
-  the hour is up, or restart Gubbins then, and it goes through.
+  the hour is up, or restart itemGubbins then, and it goes through.
 
 > **ℹ️ Note**
 > A clock that is genuinely wrong is not itself a problem for sync, and does not cause this
-> message — Gubbins corrects for it, and says so with the marker described in
+> message — itemGubbins corrects for it, and says so with the marker described in
 > [[Device clock is wrong|FAQ-and-Troubleshooting#troubleshooting]]. This message means something
-> different: two readings of the time disagreed, and Gubbins can't tell which one to believe.
+> different: two readings of the time disagreed, and itemGubbins can't tell which one to believe.
 
 ## Sharing your settings too
 

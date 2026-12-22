@@ -42,7 +42,7 @@ export function ConfigureStep() {
           {
             id: 'discovery',
             title: 'It was auto-discovered',
-            description: 'A "Gubbins Inventory" card already appeared in HA.',
+            description: 'An "itemGubbins Inventory" card already appeared in HA.',
             Icon: CloudIcon,
           },
           {
@@ -63,7 +63,7 @@ export function ConfigureStep() {
             <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
               <li>
                 Open <span className="text-foreground">Settings → Devices &amp; services</span>. A{' '}
-                <span className="text-foreground">Gubbins Inventory</span> discovered card should be waiting
+                <span className="text-foreground">itemGubbins Inventory</span> discovered card should be waiting
                 (the host and port are already filled in).
               </li>
               <li>
@@ -76,8 +76,8 @@ export function ConfigureStep() {
             <Banner tone="info" icon={<InfoIcon />}>
               No card appeared? mDNS may be blocked between the two machines (VLANs, Wi-Fi client isolation),
               or you didn't start the bridge with{' '}
-              <code className="rounded bg-secondary/60 px-1">GUBBINS_BRIDGE_MDNS=on</code> and{' '}
-              <code className="rounded bg-secondary/60 px-1">GUBBINS_BRIDGE_HOST=0.0.0.0</code>. Just add it
+              <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_MDNS=on</code> and{' '}
+              <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HOST=0.0.0.0</code>. Just add it
               manually instead — the result is identical.
             </Banner>
           </StepCard>
@@ -91,7 +91,7 @@ export function ConfigureStep() {
                 <span className="text-foreground">Settings → Devices &amp; services → Add integration</span>.
               </li>
               <li>
-                Search for <span className="text-foreground">Gubbins Inventory</span>.
+                Search for <span className="text-foreground">itemGubbins Inventory</span>.
               </li>
               <li>
                 Enter the <span className="text-foreground">host</span> (e.g.{' '}
@@ -149,7 +149,7 @@ export function ConfigureStep() {
                 </li>
                 <li>
                   The bridge is exposed on the LAN. On a different machine it must be started with{' '}
-                  <code className="rounded bg-secondary/60 px-1">GUBBINS_BRIDGE_HOST=0.0.0.0</code>.
+                  <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HOST=0.0.0.0</code>.
                 </li>
               </ul>
               <p className="text-sm text-muted-foreground">
@@ -164,7 +164,7 @@ export function ConfigureStep() {
             <BranchPanel>
               <p className="text-sm text-muted-foreground">
                 The bridge is reachable, but it doesn't recognise the token you entered. Either it was
-                mistyped, or it has been revoked in Gubbins.
+                mistyped, or it has been revoked in itemGubbins.
               </p>
               <Banner tone="warning" icon={<WarningIcon />}>
                 Watch for a trailing space or a truncated paste. If in doubt, create a fresh token in Users →

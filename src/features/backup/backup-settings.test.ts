@@ -30,19 +30,19 @@ const prefsWithSecret = JSON.stringify({
 describe('sanitiseSettingsRecord', () => {
   it('keeps only allow-listed keys', () => {
     const out = sanitiseSettingsRecord({
-      'gubbins:layout': '{"state":{}}',
-      'gubbins:auth': '{"state":{"providerId":"google-drive"}}',
-      'gubbins:google-drive-token': 'ya29.secret',
+      'itemgubbins:layout': '{"state":{}}',
+      'itemgubbins:auth': '{"state":{"providerId":"google-drive"}}',
+      'itemgubbins:google-drive-token': 'ya29.secret',
       'evil-key': 'nope',
     });
-    expect(Object.keys(out)).toEqual(['gubbins:layout']);
-    expect(out['gubbins:auth']).toBeUndefined();
-    expect(out['gubbins:google-drive-token']).toBeUndefined();
+    expect(Object.keys(out)).toEqual(['itemgubbins:layout']);
+    expect(out['itemgubbins:auth']).toBeUndefined();
+    expect(out['itemgubbins:google-drive-token']).toBeUndefined();
   });
 
   it('scrubs the bridge token out of the preferences blob but keeps the rest', () => {
-    const out = sanitiseSettingsRecord({ 'gubbins:preferences': prefsWithSecret });
-    const parsed = JSON.parse(out['gubbins:preferences']!);
+    const out = sanitiseSettingsRecord({ 'itemgubbins:preferences': prefsWithSecret });
+    const parsed = JSON.parse(out['itemgubbins:preferences']!);
     expect(parsed.state.bridgeToken).toBeUndefined();
     expect(parsed.state.bridgeUrl).toBe('http://127.0.0.1:8787');
     expect(parsed.state.mode).toBe('dark');
@@ -56,58 +56,58 @@ describe('sanitiseSettingsRecord', () => {
     const withBindings = JSON.stringify({
       state: { bridgeToken: 'shh', hotkeyBindings: { 'nav.inventory': 'F1', 'nav.reports': 'G R' } },
     });
-    const out = sanitiseSettingsRecord({ 'gubbins:preferences': withBindings });
-    const parsed = JSON.parse(out['gubbins:preferences']!);
+    const out = sanitiseSettingsRecord({ 'itemgubbins:preferences': withBindings });
+    const parsed = JSON.parse(out['itemgubbins:preferences']!);
     expect(parsed.state.bridgeToken).toBeUndefined();
     expect(parsed.state.hotkeyBindings).toEqual({ 'nav.inventory': 'F1', 'nav.reports': 'G R' });
   });
 
   it('drops an unparseable preferences blob rather than exporting it raw', () => {
-    const out = sanitiseSettingsRecord({ 'gubbins:preferences': 'not json' });
-    expect(out['gubbins:preferences']).toBeUndefined();
+    const out = sanitiseSettingsRecord({ 'itemgubbins:preferences': 'not json' });
+    expect(out['itemgubbins:preferences']).toBeUndefined();
   });
 
   it('ignores non-string values', () => {
-    const out = sanitiseSettingsRecord({ 'gubbins:layout': 123 as unknown as string });
-    expect(out['gubbins:layout']).toBeUndefined();
+    const out = sanitiseSettingsRecord({ 'itemgubbins:layout': 123 as unknown as string });
+    expect(out['itemgubbins:layout']).toBeUndefined();
   });
 });
 
 describe('collectSettings', () => {
   it('reads, allow-lists and scrubs from storage', () => {
     const storage = memoryStorage({
-      'gubbins:preferences': prefsWithSecret,
-      'gubbins:layout': '{"state":{"dashboardLayout":[]}}',
-      'gubbins:auth': '{"state":{"providerId":"x"}}', // excluded
+      'itemgubbins:preferences': prefsWithSecret,
+      'itemgubbins:layout': '{"state":{"dashboardLayout":[]}}',
+      'itemgubbins:auth': '{"state":{"providerId":"x"}}', // excluded
     });
     const out = collectSettings(allSettingsGroups(true), storage);
-    expect(Object.keys(out).sort()).toEqual(['gubbins:layout', 'gubbins:preferences']);
-    expect(JSON.parse(out['gubbins:preferences']!).state.bridgeToken).toBeUndefined();
+    expect(Object.keys(out).sort()).toEqual(['itemgubbins:layout', 'itemgubbins:preferences']);
+    expect(JSON.parse(out['itemgubbins:preferences']!).state.bridgeToken).toBeUndefined();
   });
 
   it('carries only the chosen groups (issue #175)', () => {
     const storage = memoryStorage({
-      'gubbins:preferences': JSON.stringify({ state: { mode: 'dark', baseCurrency: 'USD' }, version: 3 }),
-      'gubbins:layout': '{"state":{"dashboardLayout":[]}}',
-      'gubbins:saved-searches': '{"state":{"searches":[]}}',
+      'itemgubbins:preferences': JSON.stringify({ state: { mode: 'dark', baseCurrency: 'USD' }, version: 3 }),
+      'itemgubbins:layout': '{"state":{"dashboardLayout":[]}}',
+      'itemgubbins:saved-searches': '{"state":{"searches":[]}}',
     });
     const out = collectSettings({ ...allSettingsGroups(false), appearance: true }, storage);
-    expect(Object.keys(out)).toEqual(['gubbins:preferences']);
-    const state = JSON.parse(out['gubbins:preferences']!).state;
+    expect(Object.keys(out)).toEqual(['itemgubbins:preferences']);
+    const state = JSON.parse(out['itemgubbins:preferences']!).state;
     expect(state).toEqual({ mode: 'dark' }); // baseCurrency belongs to the unchosen `regional` group
   });
 
   it('leaves the bridge address behind by default (device-specific)', () => {
-    const storage = memoryStorage({ 'gubbins:preferences': prefsWithSecret });
-    const state = JSON.parse(collectSettings(undefined, storage)['gubbins:preferences']!).state;
+    const storage = memoryStorage({ 'itemgubbins:preferences': prefsWithSecret });
+    const state = JSON.parse(collectSettings(undefined, storage)['itemgubbins:preferences']!).state;
     expect(state.mode).toBe('dark');
     expect(state.bridgeUrl).toBeUndefined();
   });
 
   it('returns nothing at all when no group is chosen', () => {
     const storage = memoryStorage({
-      'gubbins:preferences': prefsWithSecret,
-      'gubbins:layout': '{"state":{}}',
+      'itemgubbins:preferences': prefsWithSecret,
+      'itemgubbins:layout': '{"state":{}}',
     });
     expect(collectSettings(allSettingsGroups(false), storage)).toEqual({});
   });
@@ -118,45 +118,45 @@ describe('applySettings', () => {
     const storage = memoryStorage();
     const written = applySettings(
       {
-        'gubbins:layout': '{"state":{}}',
-        'gubbins:saved-searches': '{"state":{"searches":[]}}',
-        'gubbins:auth': '{"state":{"providerId":"x"}}', // must be ignored
+        'itemgubbins:layout': '{"state":{}}',
+        'itemgubbins:saved-searches': '{"state":{"searches":[]}}',
+        'itemgubbins:auth': '{"state":{"providerId":"x"}}', // must be ignored
       },
       allSettingsGroups(true),
       storage,
     );
     expect(written).toBe(2);
-    expect(storage.getItem('gubbins:layout')).toBe('{"state":{}}');
-    expect(storage.getItem('gubbins:auth')).toBeNull();
+    expect(storage.getItem('itemgubbins:layout')).toBe('{"state":{}}');
+    expect(storage.getItem('itemgubbins:auth')).toBeNull();
   });
 
   it('applies only the groups the user chose to restore (issue #175)', () => {
     const storage = memoryStorage();
     const written = applySettings(
       {
-        'gubbins:preferences': JSON.stringify({ state: { mode: 'dark', baseCurrency: 'USD' }, version: 3 }),
-        'gubbins:layout': '{"state":{"dashboardLayout":[]}}',
+        'itemgubbins:preferences': JSON.stringify({ state: { mode: 'dark', baseCurrency: 'USD' }, version: 3 }),
+        'itemgubbins:layout': '{"state":{"dashboardLayout":[]}}',
       },
       { ...allSettingsGroups(false), regional: true },
       storage,
     );
     expect(written).toBe(1);
-    expect(storage.getItem('gubbins:layout')).toBeNull();
-    expect(JSON.parse(storage.getItem('gubbins:preferences')!).state).toEqual({ baseCurrency: 'USD' });
+    expect(storage.getItem('itemgubbins:layout')).toBeNull();
+    expect(JSON.parse(storage.getItem('itemgubbins:preferences')!).state).toEqual({ baseCurrency: 'USD' });
   });
 
   it('merges a restored group over the live preferences instead of resetting the rest', () => {
     // Restoring one group must not blank the others: a wholesale write of a group-filtered blob
     // would leave every unchosen field absent, and the store would re-hydrate them to defaults.
     const storage = memoryStorage({
-      'gubbins:preferences': JSON.stringify({ state: { mode: 'light', baseCurrency: 'GBP' }, version: 3 }),
+      'itemgubbins:preferences': JSON.stringify({ state: { mode: 'light', baseCurrency: 'GBP' }, version: 3 }),
     });
     applySettings(
-      { 'gubbins:preferences': JSON.stringify({ state: { mode: 'dark' }, version: 3 }) },
+      { 'itemgubbins:preferences': JSON.stringify({ state: { mode: 'dark' }, version: 3 }) },
       { ...allSettingsGroups(false), appearance: true },
       storage,
     );
-    const state = JSON.parse(storage.getItem('gubbins:preferences')!).state;
+    const state = JSON.parse(storage.getItem('itemgubbins:preferences')!).state;
     expect(state).toEqual({ mode: 'dark', baseCurrency: 'GBP' });
   });
 
@@ -165,7 +165,7 @@ describe('applySettings', () => {
     // The preferences blob needs a field from some group to survive the split; the whole-key
     // groups (layout, saved searches) travel on their own.
     for (const key of EXPORTABLE_SETTING_KEYS) seed[key] = '{"state":{},"version":0}';
-    seed['gubbins:preferences'] = JSON.stringify({ state: { mode: 'dark' }, version: 3 });
+    seed['itemgubbins:preferences'] = JSON.stringify({ state: { mode: 'dark' }, version: 3 });
     const groups = allSettingsGroups(true);
     const written = applySettings(collectSettings(groups, memoryStorage(seed)), groups, memoryStorage());
     expect(written).toBe(EXPORTABLE_SETTING_KEYS.length);

@@ -8,7 +8,7 @@ off with just "implement `F2`".
 
 **Origin:** grounding research into how hobbyist-through-enterprise inventory apps (Sortly,
 Snipe-IT/EZOfficeInventory, inFlow, Zoho Inventory, Odoo Inventory, Cin7, Fishbowl, NetSuite,
-SAP EWM, Manhattan) actually run a physical stock-take, compared against Gubbins' existing
+SAP EWM, Manhattan) actually run a physical stock-take, compared against itemGubbins' existing
 `CycleCountDialog` + `AuditDayDialog` engine (spec §4.4). The list below is already filtered down
 to what's worth chasing for a **personal/home inventory** app — enterprise-only concerns (GL
 posting/approval chains, forklift-directed counts, double-blind counting, printable count sheets)
@@ -129,7 +129,7 @@ has a defined answer for), then **H1** (variance tolerance/recount).
 
 ## Explicitly out of scope (enterprise-only, doesn't fit a home-inventory app)
 
-- Double-blind counting (two independent counters reconciled against each other) — Gubbins is
+- Double-blind counting (two independent counters reconciled against each other) — itemGubbins is
   already single-blind (expected qty hidden until entry), which is the right level here.
 - Count-freeze / inventory lock during a count — real risk in a multi-worker warehouse with
   concurrent transactions; a non-issue for a single/few-user home app.
@@ -137,7 +137,7 @@ has a defined answer for), then **H1** (variance tolerance/recount).
   warehouse scale, not proportionate here; revisit only if per-item "attention" scaling
   (`[[inventory-attention-scaling-ceiling]]`) grows a natural hook for it.
 - Printable/exportable count sheets, GL posting / approval chains — no paper workflow, no ledger
-  system, in Gubbins.
+  system, in itemGubbins.
 
 ## Working notes for whoever picks one up
 

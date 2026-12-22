@@ -1,6 +1,6 @@
 # Filling fields from an open database
 
-Some of the things you own are already described in a **free, open database**. Gubbins can look an
+Some of the things you own are already described in a **free, open database**. itemGubbins can look an
 item up there and **fill its [[custom fields|Custom-Fields-and-Capabilities]] in for you** — you
 choose which entry is the right one, and you review every value before anything is written.
 
@@ -21,7 +21,7 @@ It fills the item's **Name**, plus **Director**, **Cast**, **Genre**, **Release 
 
 > **ℹ️ Note**
 > The IMDb **link** comes from the open database, not from IMDb. IMDb has no free, public interface
-> Gubbins can call, so nothing here is fetched from IMDb — but the open database records the IMDb
+> itemGubbins can call, so nothing here is fetched from IMDb — but the open database records the IMDb
 > reference alongside everything else, which is what lands in your **Reference (IMDb/TMDB)** field.
 
 ## Using it on a category of your own
@@ -36,7 +36,7 @@ category whose fields are named the same way as the preset's needs no further se
 
 ## Picking the right entry — always
 
-A search rarely has one obvious answer. Gubbins shows you the candidates it found, with a
+A search rarely has one obvious answer. itemGubbins shows you the candidates it found, with a
 description and a year, and **nothing is fetched or filled until you pick one** — even when there
 is only a single result.
 
@@ -53,7 +53,7 @@ What comes back is shown to you as a **plan**, not applied:
 - **A field you have already filled in is left alone.** If the database disagrees with what you
   wrote, the change is listed separately and only applied if you tick that specific field.
 - **A value with nowhere to go is reported, not dropped.** If your category has no field for, say,
-  the runtime, Gubbins says so rather than silently discarding it.
+  the runtime, itemGubbins says so rather than silently discarding it.
 
 Nothing runs on its own: a lookup happens only when you press the button, never when an item is
 created or edited.
@@ -61,7 +61,7 @@ created or edited.
 ## Where each value goes
 
 If you have renamed a field — "Director" became "Directed by" — the name match no longer finds it,
-and Gubbins tells you that value has nowhere to go. Open **Where each value goes** under the ticked
+and itemGubbins tells you that value has nowhere to go. Open **Where each value goes** under the ticked
 database and point that value at the field you want; you can only pick a field of the right kind, so
 a year can never be sent to a text field. Set it back to **Match by name** to go back to the
 automatic behaviour.
@@ -74,7 +74,7 @@ candidate whose year agrees with the item's.
 
 - **With the [[companion extension|Companion-Extension-Setup]]** installed, the extension makes the
   request for you.
-- **Without it**, Gubbins asks your permission the first time and **names the exact site** it wants
+- **Without it**, itemGubbins asks your permission the first time and **names the exact site** it wants
   to contact. Each site is agreed to separately — saying yes to a film database is not saying yes to
   everything.
 

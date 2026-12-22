@@ -14,7 +14,7 @@
  *
  *   - **Type-stripping**, unflagged from **v22.18.0** and **v24.0.0** (it existed behind
  *     `--experimental-strip-types` from v22.6.0).
- *   - **`node:sqlite` with FTS5**, which Gubbins' schema requires. It landed in **v22.16.0**
+ *   - **`node:sqlite` with FTS5**, which itemGubbins' schema requires. It landed in **v22.16.0**
  *     and **v24.0.0** and was never backported to the **v23.x** line, so no v23 build can
  *     hydrate a snapshot however new it is.
  *
@@ -81,10 +81,10 @@ export function checkNodeVersion({
   // wrong move otherwise.
   if (major === 23) {
     return [
-      `The Gubbins bridge does not support any Node v23.x build. ${running}`,
+      `The itemGubbins bridge does not support any Node v23.x build. ${running}`,
       '',
       "Node's `node:sqlite` only gained FTS5 support in v22.16.0 and v24.0.0, and it was never",
-      "backported to the v23.x line — so a v23 Node fails to build Gubbins' search index",
+      "backported to the v23.x line — so a v23 Node fails to build itemGubbins' search index",
       '(`no such module: fts5`) even though it runs the TypeScript fine.',
       '',
       'Install Node 24 (or newer), or the 22.18+ LTS line.',
@@ -93,10 +93,10 @@ export function checkNodeVersion({
 
   if (major < FTS5_V22.major || (major === FTS5_V22.major && minor < FTS5_V22.minor)) {
     return [
-      `This Node is too old to run the Gubbins bridge. ${running}`,
+      `This Node is too old to run the itemGubbins bridge. ${running}`,
       '',
       'It needs two things this build lacks: built-in TypeScript type-stripping (the bridge has',
-      "no build step) and `node:sqlite` with FTS5 support (Gubbins' search index).",
+      "no build step) and `node:sqlite` with FTS5 support (itemGubbins' search index).",
       '',
       'Install Node 24 (or newer), or the 22.18+ LTS line.',
     ].join('\n');
@@ -106,7 +106,7 @@ export function checkNodeVersion({
   // default. Either way, trust what Node reports rather than re-deriving it from the number.
   if (!typescript) {
     return [
-      `This Node cannot strip TypeScript types, which the Gubbins bridge needs. ${running}`,
+      `This Node cannot strip TypeScript types, which the itemGubbins bridge needs. ${running}`,
       '',
       "The bridge has no build step — it imports the app's `.ts` directly and relies on Node",
       'erasing the types at load. That is only unflagged from v22.18.0 and v24.0.0.',

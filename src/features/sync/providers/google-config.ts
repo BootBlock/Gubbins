@@ -12,7 +12,7 @@
  */
 
 /**
- * The least-privilege Drive scope: an app-private folder Gubbins cannot see *or* touch
+ * The least-privilege Drive scope: an app-private folder itemGubbins cannot see *or* touch
  * any of the user's other Drive files through. The whole sync snapshot lives there.
  *
  * @internal Exported for unit tests only.
@@ -40,7 +40,7 @@ export function isGoogleDriveConfigured(): boolean {
 
 /**
  * The OAuth redirect URI for this deployment: the app's own base URL (origin + Vite
- * `BASE_URL`), e.g. `https://name.github.io/Gubbins/`. Must be registered verbatim in the
+ * `BASE_URL`), e.g. `https://name.github.io/itemGubbins/`. Must be registered verbatim in the
  * OAuth client's "Authorised redirect URIs". Returns `''` when there is no `location`
  * (non-browser/test contexts).
  */

@@ -1,5 +1,5 @@
 /**
- * The Foundry — Gubbins' internal UI primitive registry (spec §2.4.1).
+ * The Foundry — itemGubbins' internal UI primitive registry (spec §2.4.1).
  *
  * Feature components must import primitives from here, never from shadcn/ui or a
  * third-party library directly. This indirection lets us swap the underlying

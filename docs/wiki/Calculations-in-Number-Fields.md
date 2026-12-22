@@ -1,7 +1,7 @@
 # Calculations in number fields
 
-Any number box in Gubbins can do **quick maths for you**. Instead of reaching for a calculator,
-type the sum straight into the field — `500/2` — and Gubbins works out the value (`250`) when you
+Any number box in itemGubbins can do **quick maths for you**. Instead of reaching for a calculator,
+type the sum straight into the field — `500/2` — and itemGubbins works out the value (`250`) when you
 press **Enter** or click away.
 
 **Where to find it:** every numeric field — quantities, unit costs, capacities, weights,

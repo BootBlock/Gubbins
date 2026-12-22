@@ -1,7 +1,7 @@
 /**
  * Pure planning + summarisation for the item **price refresh** action (issue #28).
  *
- * Real-time pricing is already possible in Gubbins via the companion extension's §9 scrape:
+ * Real-time pricing is already possible in itemGubbins via the companion extension's §9 scrape:
  * a supplier part carries a product `url`, and a scrape of that URL returns `scraped_pricing`.
  * This module is the pure core of the one-click "refresh the price for this item's supplier(s)"
  * flow — it decides which supplier rows can be fetched (their URL is on a supported distributor

@@ -1,12 +1,12 @@
 /**
  * Throwaway parity CLI (Phase HA-1 acceptance).
  *
- * Hydrates a real exported `gubbins-sync.json` and prints the active-item count plus
+ * Hydrates a real exported `itemgubbins-sync.json` and prints the active-item count plus
  * one sample item with its location name, to confirm the headless database matches
  * what the app would show. Driven through the app's own repositories — no bespoke
  * SQL here — so a green run is genuine evidence of parity.
  *
- *   node bridge/cli.mjs <path-to-gubbins-sync.json>
+ *   node bridge/cli.mjs <path-to-itemgubbins-sync.json>
  *
  * Superseded by the HTTP server in later phases; intentionally minimal.
  */
@@ -19,7 +19,7 @@ import { errorDetail } from './errors.ts';
 async function main(): Promise<void> {
   const snapshotPath = process.argv[2];
   if (!snapshotPath) {
-    console.error('Usage: node bridge/cli.mjs <path-to-gubbins-sync.json>');
+    console.error('Usage: node bridge/cli.mjs <path-to-itemgubbins-sync.json>');
     process.exitCode = 1;
     return;
   }

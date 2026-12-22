@@ -50,9 +50,9 @@ describe('GET /api/v1/activity.rss|.atom|.json', () => {
     expect(res.headers.get('content-type')).toContain('application/rss+xml');
     const body = await res.text();
     expect(body.startsWith('<?xml')).toBe(true);
-    expect(body).toContain('<title>Gubbins activity</title>');
+    expect(body).toContain('<title>itemGubbins activity</title>');
     // The newest ledger row (hist-6) is the last Flux quantity change.
-    expect(body).toContain('<guid isPermaLink="false">urn:gubbins:activity:hist-6</guid>');
+    expect(body).toContain('<guid isPermaLink="false">urn:itemgubbins:activity:hist-6</guid>');
     expect(body).toContain('<title>Flux Paste — Quantity changed</title>');
     // The self URL never leaks the token, even when none was used here.
     expect(body).not.toContain('token');
@@ -64,15 +64,15 @@ describe('GET /api/v1/activity.rss|.atom|.json', () => {
     expect(res.headers.get('content-type')).toContain('application/atom+xml');
     const body = await res.text();
     expect(body).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
-    expect(body).toContain('<id>urn:gubbins:activity:hist-6</id>');
+    expect(body).toContain('<id>urn:itemgubbins:activity:hist-6</id>');
   });
 
   it('gives the Atom feed an author and a permanent id that survives a ?limit= change', async () => {
     const full = await (await withHeader('/api/v1/activity.atom')).text();
     const narrowed = await (await withHeader('/api/v1/activity.atom?limit=2')).text();
-    expect(full).toContain('<name>Gubbins</name>');
-    expect(full).toContain('<id>urn:gubbins:feed:activity</id>');
-    expect(narrowed).toContain('<id>urn:gubbins:feed:activity</id>');
+    expect(full).toContain('<name>itemGubbins</name>');
+    expect(full).toContain('<id>urn:itemgubbins:feed:activity</id>');
+    expect(narrowed).toContain('<id>urn:itemgubbins:feed:activity</id>');
   });
 
   it('builds the self/home URLs from the address the caller reached, not localhost', async () => {
@@ -82,24 +82,24 @@ describe('GET /api/v1/activity.rss|.atom|.json', () => {
     expect(body).not.toContain('http://localhost');
   });
 
-  it('serves a JSON Feed (application/feed+json) carrying the _gubbins extension', async () => {
+  it('serves a JSON Feed (application/feed+json) carrying the _itemgubbins extension', async () => {
     const res = await withHeader('/api/v1/activity.json');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('application/feed+json');
     const doc = await res.json();
     expect(doc.version).toBe('https://jsonfeed.org/version/1.1');
-    expect(doc.items[0].id).toBe('urn:gubbins:activity:hist-6');
+    expect(doc.items[0].id).toBe('urn:itemgubbins:activity:hist-6');
     // The soft-deleted item's removal entry carries itemActive:false.
     const removal = doc.items.find(
-      (i: { _gubbins: { itemId: string } }) => i._gubbins.itemId === 'item-retired',
+      (i: { _itemgubbins: { itemId: string } }) => i._itemgubbins.itemId === 'item-retired',
     );
-    expect(removal._gubbins.itemActive).toBe(false);
+    expect(removal._itemgubbins.itemActive).toBe(false);
   });
 
   it('honours ?limit= to narrow the window', async () => {
     const doc = await (await withHeader('/api/v1/activity.json?limit=2')).json();
     expect(doc.items).toHaveLength(2);
-    expect(doc.items[0].id).toBe('urn:gubbins:activity:hist-6');
+    expect(doc.items[0].id).toBe('urn:itemgubbins:activity:hist-6');
   });
 
   it('accepts the token in the query string (feed readers cannot send an auth header)', async () => {
@@ -123,7 +123,7 @@ describe('GET /api/v1/activity.rss|.atom|.json', () => {
   });
 
   it('returns stable entry ids across refetches', async () => {
-    const ids = (text: string) => text.match(/urn:gubbins:activity:[^<"]+/g)?.sort();
+    const ids = (text: string) => text.match(/urn:itemgubbins:activity:[^<"]+/g)?.sort();
     const first = await (await withHeader('/api/v1/activity.rss')).text();
     const second = await (await withHeader('/api/v1/activity.rss')).text();
     expect(ids(first)).toEqual(ids(second));
@@ -139,18 +139,18 @@ describe('GET /metrics', () => {
     expect(res.headers.get('content-type')).toContain('version=0.0.4');
     const body = await res.text();
     // 3 active items; solder(3) + flux(0) low; flux out of stock; 2 user locations.
-    expect(body).toContain('\ngubbins_items_total 3\n');
-    expect(body).toContain('\ngubbins_low_stock_items 2\n');
-    expect(body).toContain('\ngubbins_out_of_stock_items 1\n');
-    expect(body).toContain('\ngubbins_locations_total 2\n');
+    expect(body).toContain('\nitemgubbins_items_total 3\n');
+    expect(body).toContain('\nitemgubbins_low_stock_items 2\n');
+    expect(body).toContain('\nitemgubbins_out_of_stock_items 1\n');
+    expect(body).toContain('\nitemgubbins_locations_total 2\n');
     // Store Room: 2 items, capacity 10 → fullness 0.2. Workbench: 1 item, no capacity.
-    expect(body).toContain('gubbins_location_items{location_id="loc-store",location="Store Room"} 2');
-    expect(body).toContain('gubbins_location_capacity{location_id="loc-store",location="Store Room"} 10');
+    expect(body).toContain('itemgubbins_location_items{location_id="loc-store",location="Store Room"} 2');
+    expect(body).toContain('itemgubbins_location_capacity{location_id="loc-store",location="Store Room"} 10');
     expect(body).toContain(
-      'gubbins_location_fullness_ratio{location_id="loc-store",location="Store Room"} 0.2',
+      'itemgubbins_location_fullness_ratio{location_id="loc-store",location="Store Room"} 0.2',
     );
-    expect(body).toContain('gubbins_location_items{location_id="loc-bench",location="Workbench"} 1');
-    expect(body).not.toContain('gubbins_location_capacity{location_id="loc-bench"');
+    expect(body).toContain('itemgubbins_location_items{location_id="loc-bench",location="Workbench"} 1');
+    expect(body).not.toContain('itemgubbins_location_capacity{location_id="loc-bench"');
   });
 
   it('requires the bearer header and does NOT accept a query token', async () => {
@@ -205,6 +205,6 @@ describe('conditional requests on the feeds and metrics', () => {
   it('re-renders a feed whose cached tag is stale', async () => {
     const res = await conditional('/api/v1/activity.rss', { 'if-none-match': 'W/"from-another-snapshot"' });
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<title>Gubbins activity</title>');
+    expect(await res.text()).toContain('<title>itemGubbins activity</title>');
   });
 });

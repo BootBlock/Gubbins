@@ -67,7 +67,7 @@
 
   function showMessage() {
     if (!document.body) return;
-    document.title = 'Recovering Gubbins';
+    document.title = 'Recovering itemGubbins';
     document.body.setAttribute(
       'style',
       'margin:0;background:#0b0b0f;color:#e8e8ee;' +
@@ -75,7 +75,7 @@
     );
     document.body.innerHTML =
       '<main style="max-width:34rem;margin:0 auto;padding:3rem 1.5rem">' +
-      '<h1 style="font-size:1.25rem;margin:0 0 .75rem">Recovering Gubbins&hellip;</h1>' +
+      '<h1 style="font-size:1.25rem;margin:0 0 .75rem">Recovering itemGubbins&hellip;</h1>' +
       '<p id="gb-recovery-status" role="status" style="margin:0;color:#a5a5b4">' +
       'Clearing the cached app files. Your inventory, photos and settings are not touched.' +
       '</p></main>';

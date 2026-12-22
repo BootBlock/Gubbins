@@ -4,7 +4,7 @@
  * A small, **stdlib-only** abuse guard for the read-only HTTP server. It is a backstop,
  * not a security boundary: the bearer token is what protects the data, and binding to
  * loopback by default is what keeps the bridge off the LAN. But when an operator
- * deliberately exposes the bridge (`GUBBINS_BRIDGE_HOST=0.0.0.0`), a runaway query loop —
+ * deliberately exposes the bridge (`ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`), a runaway query loop —
  * a misbehaving automation, a stuck voice device — should not be able to peg the host.
  * This caps the request rate per client IP and answers `429 Too Many Requests` (with a
  * `Retry-After`) once a client's bucket is empty.

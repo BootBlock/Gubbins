@@ -35,7 +35,7 @@ export interface RepositoryOptions {
   /**
    * Resolves the user's **base currency** — the single ISO-4217 currency every valuation
    * total is expressed in (issue #284). A supplier part records the currency its price was
-   * quoted in, and Gubbins holds no exchange rates, so a price quoted in anything other than
+   * quoted in, and itemGubbins holds no exchange rates, so a price quoted in anything other than
    * the base currency cannot be summed into a total; the valuation queries use this to
    * recognise (and exclude) those prices rather than adding them as if they were base-currency
    * figures.

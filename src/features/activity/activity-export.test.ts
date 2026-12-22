@@ -108,7 +108,7 @@ describe('buildActivityExport', () => {
 describe('activityExportFilename', () => {
   it('is date-stamped and carries the chosen extension', () => {
     expect(activityExportFilename('json', new Date('2026-07-25T00:00:00Z'))).toBe(
-      'gubbins-activity-2026-07-25.json',
+      'itemgubbins-activity-2026-07-25.json',
     );
   });
 });
@@ -143,7 +143,7 @@ describe('one item’s Activity Log export (issue #620)', () => {
 
   it('is date-stamped and sorts beside the other list exports', () => {
     expect(itemActivityExportFilename('csv', new Date('2026-07-25T00:00:00Z'))).toBe(
-      'gubbins-item-activity-2026-07-25.csv',
+      'itemgubbins-item-activity-2026-07-25.csv',
     );
   });
 });

@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const resolveVfsTarget = vi.hoisted(() => vi.fn());
 const pool = vi.hoisted(() => ({
-  getFileNames: vi.fn(() => ['/gubbins.sqlite3']),
+  getFileNames: vi.fn(() => ['/itemgubbins.sqlite3']),
   exportFile: vi.fn(async () => new Uint8Array([1, 2, 3])),
   importDb: vi.fn(async () => 4096),
   unlink: vi.fn(() => true),
@@ -39,7 +39,7 @@ import { readDatabaseFile, wipeDatabaseFiles, writeDatabaseFile } from './db-fil
 
 beforeEach(() => {
   vi.clearAllMocks();
-  pool.getFileNames.mockReturnValue(['/gubbins.sqlite3']);
+  pool.getFileNames.mockReturnValue(['/itemgubbins.sqlite3']);
 });
 
 describe('on the opfs-sahpool VFS', () => {
@@ -61,11 +61,11 @@ describe('on the opfs-sahpool VFS', () => {
 
     expect(await writeDatabaseFile(bytes)).toEqual({ staleSidecar: null });
 
-    expect(pool.importDb).toHaveBeenCalledWith('/gubbins.sqlite3', bytes);
+    expect(pool.importDb).toHaveBeenCalledWith('/itemgubbins.sqlite3', bytes);
     expect(pool.unlink.mock.calls.map(([name]) => name)).toEqual([
-      '/gubbins.sqlite3-journal',
-      '/gubbins.sqlite3-wal',
-      '/gubbins.sqlite3-shm',
+      '/itemgubbins.sqlite3-journal',
+      '/itemgubbins.sqlite3-wal',
+      '/itemgubbins.sqlite3-shm',
     ]);
     expect(writePlainDatabaseFile).not.toHaveBeenCalled();
   });
@@ -81,14 +81,14 @@ describe('on the primary OPFS VFS', () => {
   beforeEach(() => resolveVfsTarget.mockResolvedValue('opfs'));
 
   it('writes the plain file, and reports a sidecar it could not clear', async () => {
-    writePlainDatabaseFile.mockResolvedValue({ staleSidecar: 'gubbins.sqlite3-wal', cause: undefined });
+    writePlainDatabaseFile.mockResolvedValue({ staleSidecar: 'itemgubbins.sqlite3-wal', cause: undefined });
 
-    expect(await writeDatabaseFile(new Uint8Array([7]))).toEqual({ staleSidecar: 'gubbins.sqlite3-wal' });
+    expect(await writeDatabaseFile(new Uint8Array([7]))).toEqual({ staleSidecar: 'itemgubbins.sqlite3-wal' });
     expect(pool.importDb).not.toHaveBeenCalled();
   });
 
   it('reads the plain file, treating an empty husk as no database', async () => {
-    readPlainDatabaseFile.mockResolvedValue(new File([], 'gubbins.sqlite3'));
+    readPlainDatabaseFile.mockResolvedValue(new File([], 'itemgubbins.sqlite3'));
     expect(await readDatabaseFile()).toBeNull();
   });
 

@@ -7,7 +7,7 @@
 
 ## The question
 
-[Issue #618](https://github.com/BootBlock/Gubbins/issues/618) asks whether a **category preset**
+[Issue #618](https://github.com/BootBlock/itemGubbins/issues/618) asks whether a **category preset**
 should be able to hide *intrinsic* item fields and sections — the example being that an item in
 the `Movie` category has no use for maintenance schedules — with the user able to override the
 preset and bring a hidden section back.
@@ -33,7 +33,7 @@ open questions are behavioural, not structural, and are listed in §6.
 
 ## 1. Why the gap is real
 
-Gubbins already answers *"I never use maintenance"* — that is [Modular UI](../../wiki/Modular-UI.md):
+itemGubbins already answers *"I never use maintenance"* — that is [Modular UI](../../wiki/Modular-UI.md):
 `maintenance`, `warranty`, `batches`, `perishables`, `variants`, `kits`, `cycle-counts`,
 `tags-attachments`, `custom-fields`, `location-photos`, `sales` and friends are all toggleable
 capabilities ([`feature-registry.ts`](../../../src/features/modules/feature-registry.ts)).

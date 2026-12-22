@@ -2,14 +2,14 @@
  * Opt-in **limited writes** (Deferred-work: Read + limited writes).
  *
  * The bridge is read-only by default and stays that way unless the operator explicitly opts
- * in (`GUBBINS_BRIDGE_ALLOW_WRITES=on`). When enabled, a small, fixed set of stock and loan
+ * in (`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`). When enabled, a small, fixed set of stock and loan
  * mutations becomes available over the HTTP API. The hard constraint that shaped the read-only-first
  * design is **correctness under sync**: the bridge does *not* own the database — the PWA does,
  * via the Phase 7 FS-Access sync and the §7.3 LWW / Delta-CRDT merge. So a write here is **not**
  * a bespoke `UPDATE` on the served snapshot (the next sync would silently overwrite it, or
  * worse, cause drift). Instead the bridge behaves as **just another sync device**:
  *
- *   1. read the latest `gubbins-sync.json` fresh from disk;
+ *   1. read the latest `itemgubbins-sync.json` fresh from disk;
  *   2. {@link hydrateFromJson hydrate} it into a private `node:sqlite` DB — the *same* headless
  *      DB the reader uses, with the full production schema, triggers and repositories;
  *   3. apply the mutation through the app's **own** repository method (`ItemRepository`'s
@@ -17,7 +17,7 @@
  *      `checkout` / `checkIn`) — firing the identical recompute + `updated_at` triggers and
  *      appending the same `item_history` ledger row the PWA writes on a local edit;
  *   4. serialise the whole merged state back via {@link buildLocalSnapshot} and write it
- *      **atomically** (temp file + rename) to the same `gubbins-sync.json` — but only while that
+ *      **atomically** (temp file + rename) to the same `itemgubbins-sync.json` — but only while that
  *      file is still the one step 1 read. Hydration takes seconds on a real inventory, and the
  *      PWA and a second bridge process both write the same file without sharing this process's
  *      lock, so the publish carries a precondition and the write retries instead of replacing a

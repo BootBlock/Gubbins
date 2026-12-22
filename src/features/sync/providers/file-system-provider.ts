@@ -22,7 +22,7 @@ import {
   type PersistableDirectoryHandle,
 } from './fs-handle-store';
 
-const DEFAULT_FILE_NAME = 'gubbins-sync.json';
+const DEFAULT_FILE_NAME = 'itemgubbins-sync.json';
 
 // Minimal typings — the File System Access API is not fully in lib.dom.
 interface FsWritable {
@@ -100,7 +100,7 @@ export class FileSystemCloudProvider implements CloudProvider {
    * Replace the shared snapshot file with `snapshot`.
    *
    * Issue #650: a write that fails must release the stream rather than drop it. `createWritable`
-   * stages into a swap file beside the target (Chromium: `gubbins-sync.json.crswap`) which only
+   * stages into a swap file beside the target (Chromium: `itemgubbins-sync.json.crswap`) which only
    * `close()` commits and only `abort()` discards, so a rejected `write()` that does neither
    * strands that file in the folder the user nominated for syncing — where their cloud client then
    * replicates it to every other device — and leaves the stream open for the rest of the session.

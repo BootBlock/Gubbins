@@ -46,7 +46,7 @@ export const usePwaUpdateSnoozeStore = create<PwaUpdateSnoozeStore>()(
       surface: () => set({ snoozedUntil: 0 }),
     }),
     {
-      name: 'gubbins:pwa-update-snooze',
+      name: 'itemgubbins:pwa-update-snooze',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -17,9 +17,9 @@ describe('isAllowedWebhookHeader', () => {
   });
 
   // Letting a subscription set these would let it forge the signature the deliverer computes.
-  it('refuses the reserved Gubbins prefix', () => {
-    expect(isAllowedWebhookHeader('X-Gubbins-Signature')).toBe(false);
-    expect(isAllowedWebhookHeader('x-gubbins-anything')).toBe(false);
+  it('refuses the reserved itemGubbins prefix', () => {
+    expect(isAllowedWebhookHeader('X-ItemGubbins-Signature')).toBe(false);
+    expect(isAllowedWebhookHeader('x-itemgubbins-anything')).toBe(false);
   });
 
   it('refuses an empty or whitespace name', () => {
@@ -37,9 +37,9 @@ describe('sanitiseWebhookHeaders', () => {
   it('keeps the legitimate headers and reports what was dropped', () => {
     const { headers, dropped } = sanitiseWebhookHeaders({
       Authorization: 'Bearer x',
-      'X-Source': 'gubbins',
+      'X-Source': 'itemgubbins',
     });
-    expect(headers).toEqual({ 'X-Source': 'gubbins' });
+    expect(headers).toEqual({ 'X-Source': 'itemgubbins' });
     expect(dropped).toEqual(['Authorization']);
   });
 
@@ -55,7 +55,7 @@ describe('webhookHeaderIssue', () => {
   it('distinguishes the reasons a name is refused', () => {
     expect(webhookHeaderIssue('')).toBe('empty');
     expect(webhookHeaderIssue('   ')).toBe('empty');
-    expect(webhookHeaderIssue('X-Gubbins-Signature')).toBe('reserved');
+    expect(webhookHeaderIssue('X-ItemGubbins-Signature')).toBe('reserved');
     expect(webhookHeaderIssue('Authorization')).toBe('forbidden');
     expect(webhookHeaderIssue('content-type')).toBe('forbidden');
   });
@@ -65,7 +65,7 @@ describe('webhookHeaderIssue', () => {
   });
 
   it('agrees with isAllowedWebhookHeader in both directions', () => {
-    for (const name of ['X-Source', 'Authorization', 'X-Gubbins-Delivery', '', 'Accept']) {
+    for (const name of ['X-Source', 'Authorization', 'X-ItemGubbins-Delivery', '', 'Accept']) {
       expect(webhookHeaderIssue(name) === null).toBe(isAllowedWebhookHeader(name));
     }
   });

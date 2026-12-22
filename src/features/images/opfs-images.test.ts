@@ -1,5 +1,5 @@
 /**
- * Issue #504: the full-resolution WebP is the largest thing Gubbins writes, and it goes straight to
+ * Issue #504: the full-resolution WebP is the largest thing itemGubbins writes, and it goes straight to
  * OPFS on the main thread — nowhere near the database worker. A `QuotaExceededError` here used to
  * propagate to a toast and stop, leaving the storage tier (and so the banners, Triage and the Hard
  * Stop) computed purely from an estimate the browser is entitled to pad.

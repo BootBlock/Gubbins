@@ -171,7 +171,7 @@ function summaryReminder(count: number): PlannedReminder {
   return {
     id: 'reminders:summary',
     kind: 'summary',
-    title: 'Gubbins reminders',
+    title: 'itemGubbins reminders',
     body: `${count} items need your attention.`,
     target: ALERT_CENTRE_TARGET,
   };

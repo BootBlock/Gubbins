@@ -187,7 +187,7 @@ export const useLayoutStore = create<LayoutStore>()(
       setNavTileOrder: (navTileOrder) => set({ navTileOrder }),
     }),
     {
-      name: 'gubbins:layout',
+      name: 'itemgubbins:layout',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -1,6 +1,6 @@
 # Saved searches & favourites
 
-A search you run often doesn't have to be rebuilt each time. Gubbins lets you **save** a query
+A search you run often doesn't have to be rebuilt each time. itemGubbins lets you **save** a query
 by name and recall it in one click — and **favourite** the items you reach for most.
 
 ## Saved searches
@@ -26,7 +26,7 @@ Recalling a search puts it wherever it belongs:
 - A search made of **plain words** — *"drill bits"* — drops straight back into the **Search
   items** box and runs.
 - A search that uses the [[power syntax|Text-Query-Syntax]] — `cap:voltage>3.3 qty<10` — can't be
-  expressed in the quick box, so Gubbins loads it into **Visual search** and opens that panel for
+  expressed in the quick box, so itemGubbins loads it into **Visual search** and opens that panel for
   you. You can see and adjust the whole query there.
 
 Either way only one query drives the list, so you're never looking at a confusing mix.

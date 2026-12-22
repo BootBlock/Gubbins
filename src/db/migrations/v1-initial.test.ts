@@ -16,7 +16,7 @@ import { FTS_ITEM_COLUMNS } from '@/db/repositories/constants';
  * `user_version`) the sole `v1-initial` migration produces. These tests build a fresh
  * database from the registered `migrations` and assert the resulting schema reproduces the
  * fixture **byte-for-byte**, so any unintended schema change (an edited table, index,
- * trigger, FK or column) fails until the fixture is deliberately regenerated. Gubbins is
+ * trigger, FK or column) fails until the fixture is deliberately regenerated. itemGubbins is
  * pre-release, so every historical migration (the original v1…v24 chain and the later
  * forward steps v2…v7) is folded into this single baseline at `user_version = 1`.
  */

@@ -2,11 +2,11 @@
  * Home Assistant MQTT-discovery config construction (EI-5) — **pure**.
  *
  * When the discovery sub-flag is on, the bridge publishes a retained
- * `<discovery_prefix>/<component>/gubbins/<object_id>/config` message for each entity, so Home
- * Assistant auto-creates the sensors with **no `custom_components/gubbins` at all**. This is an
+ * `<discovery_prefix>/<component>/itemgubbins/<object_id>/config` message for each entity, so Home
+ * Assistant auto-creates the sensors with **no `custom_components/itemgubbins` at all**. This is an
  * *alternative* to the custom component (see `homeassistant/README.md`): a user picks one path.
  *
- * The entities all attach to a single HA **device** ("Gubbins") and read the retained state topics
+ * The entities all attach to a single HA **device** ("itemGubbins") and read the retained state topics
  * this bridge publishes (see `topics.ts`). Everything here is a pure function of the topic set and
  * the current {@link InventoryState}, so each discovery payload unit-tests directly.
  *
@@ -18,14 +18,14 @@ import type { InventoryState } from './state.ts';
 /** The default HA discovery prefix (HA's own default). */
 export const DEFAULT_DISCOVERY_PREFIX = 'homeassistant';
 
-/** The stable HA device identifier every Gubbins entity attaches to. */
-export const DEVICE_ID = 'gubbins_bridge';
+/** The stable HA device identifier every itemGubbins entity attaches to. */
+export const DEVICE_ID = 'itemgubbins_bridge';
 
 /** The software that produced these discovery payloads — recommended by HA, required device-based. */
-export const ORIGIN_NAME = 'Gubbins Bridge';
+export const ORIGIN_NAME = 'itemGubbins Bridge';
 
 /** Where a user goes for help with the discovered entities (public, carries no secret). */
-export const ORIGIN_SUPPORT_URL = 'https://github.com/BootBlock/Gubbins';
+export const ORIGIN_SUPPORT_URL = 'https://github.com/BootBlock/itemGubbins';
 
 /** One discovery message: the retained config topic and its JSON payload. */
 export interface DiscoveryConfig {
@@ -48,9 +48,9 @@ export interface DiscoveryOptions {
   readonly version: string;
 }
 
-/** The HA discovery config topic for one entity: `<prefix>/<component>/gubbins/<objectId>/config`. */
+/** The HA discovery config topic for one entity: `<prefix>/<component>/itemgubbins/<objectId>/config`. */
 export function discoveryConfigTopic(discoveryPrefix: string, component: string, objectId: string): string {
-  return `${discoveryPrefix}/${component}/gubbins/${sanitizeTopicLevel(objectId)}/config`;
+  return `${discoveryPrefix}/${component}/itemgubbins/${sanitizeTopicLevel(objectId)}/config`;
 }
 
 /** The discovery `object_id` for a per-location sensor (also its `unique_id` stem). */
@@ -58,13 +58,13 @@ export function locationSensorObjectId(locationId: string): string {
   return `location_${sanitizeTopicLevel(locationId)}`;
 }
 
-/** The HA device block shared by every entity, so they group under one "Gubbins" device. */
+/** The HA device block shared by every entity, so they group under one "itemGubbins" device. */
 function deviceBlock(version: string): Record<string, unknown> {
   return {
     identifiers: [DEVICE_ID],
-    name: 'Gubbins',
-    manufacturer: 'Gubbins',
-    model: 'Gubbins Bridge',
+    name: 'itemGubbins',
+    manufacturer: 'itemGubbins',
+    model: 'itemGubbins Bridge',
     sw_version: version,
   };
 }
@@ -88,8 +88,8 @@ function originBlock(version: string): Record<string, unknown> {
  * location set changes.
  *
  * Entity `name`s are **device-relative**: an MQTT entity with a `device` gets
- * `has_entity_name = True`, so HA already prefixes the device name ("Gubbins"). Repeating it here
- * would read as "Gubbins Gubbins items total". The primary sensor uses `name: null`, which names it
+ * `has_entity_name = True`, so HA already prefixes the device name ("itemGubbins"). Repeating it here
+ * would read as "itemGubbins itemGubbins items total". The primary sensor uses `name: null`, which names it
  * after the device alone.
  */
 export function buildDiscoveryConfigs(state: InventoryState, options: DiscoveryOptions): DiscoveryConfig[] {
@@ -117,8 +117,8 @@ export function buildDiscoveryConfigs(state: InventoryState, options: DiscoveryO
     topic: configTopic('sensor', objectId),
     payload: JSON.stringify({
       name,
-      unique_id: `gubbins_${objectId}`,
-      object_id: `gubbins_${objectId}`,
+      unique_id: `itemgubbins_${objectId}`,
+      object_id: `itemgubbins_${objectId}`,
       state_topic: topics.summaryState,
       value_template: `{{ value_json.${field} }}`,
       state_class: 'measurement',
@@ -144,8 +144,8 @@ export function buildDiscoveryConfigs(state: InventoryState, options: DiscoveryO
       topic: configTopic('binary_sensor', 'low_stock'),
       payload: JSON.stringify({
         name: 'Low stock',
-        unique_id: 'gubbins_low_stock',
-        object_id: 'gubbins_low_stock',
+        unique_id: 'itemgubbins_low_stock',
+        object_id: 'itemgubbins_low_stock',
         device_class: 'problem',
         state_topic: topics.summaryState,
         // ON when any item is low; OFF otherwise — a plain template over the retained summary JSON.
@@ -169,8 +169,8 @@ export function buildDiscoveryConfigs(state: InventoryState, options: DiscoveryO
       topic: configTopic('binary_sensor', 'snapshot_stale'),
       payload: JSON.stringify({
         name: 'Snapshot stale',
-        unique_id: 'gubbins_snapshot_stale',
-        object_id: 'gubbins_snapshot_stale',
+        unique_id: 'itemgubbins_snapshot_stale',
+        object_id: 'itemgubbins_snapshot_stale',
         device_class: 'problem',
         state_topic: topics.snapshotState,
         value_template: "{{ 'ON' if value_json.stale else 'OFF' }}",
@@ -196,13 +196,13 @@ export function buildDiscoveryConfigs(state: InventoryState, options: DiscoveryO
       topic: configTopic('sensor', objectId),
       payload: JSON.stringify({
         name: `Location ${location.name}`,
-        unique_id: `gubbins_${objectId}`,
-        object_id: `gubbins_${objectId}`,
+        unique_id: `itemgubbins_${objectId}`,
+        object_id: `itemgubbins_${objectId}`,
         state_topic: topics.locationState(location.id),
         value_template: '{{ value_json.itemCount }}',
         // The location's custom-field values ride along as entity attributes, read from the very
         // same (retained) state topic — the idiomatic HA way to attach metadata to an MQTT sensor.
-        // An automation then reads e.g. `state_attr('sensor.gubbins_location_<id>', 'ha_entity')`
+        // An automation then reads e.g. `state_attr('sensor.itemgubbins_location_<id>', 'ha_entity')`
         // instead of the user maintaining a parallel mapping table in YAML. Because the attributes
         // travel on the state topic, a *value* changing needs no new discovery config.
         json_attributes_topic: topics.locationState(location.id),

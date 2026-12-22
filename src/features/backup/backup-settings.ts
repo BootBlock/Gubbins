@@ -5,9 +5,9 @@
  * can carry them so a fresh device restores the user's theme, units, dashboard layout and
  * saved searches — but only a curated **allow-list** of keys, and with secrets scrubbed:
  *
- *  - `gubbins:auth` and the Google OAuth token are deliberately **excluded** — they are
+ *  - `itemgubbins:auth` and the Google OAuth token are deliberately **excluded** — they are
  *    device/session-specific and must never travel in a portable file.
- *  - the bridge **access token** inside `gubbins:preferences` is stripped, so a shared
+ *  - the bridge **access token** inside `itemgubbins:preferences` is stripped, so a shared
  *    backup can't leak it (the non-secret bridge URL is kept).
  *
  * On top of the allow-list, the user chooses **which groups** of settings travel out and which

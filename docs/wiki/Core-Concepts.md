@@ -1,6 +1,6 @@
 # Core concepts
 
-Almost everything in Gubbins is built on four ideas: **items**, **locations**, **stock**, and
+Almost everything in itemGubbins is built on four ideas: **items**, **locations**, **stock**, and
 **tracking modes**. Understand these and the rest of the app falls into place.
 
 ## Items
@@ -37,7 +37,7 @@ beneath it). **All items** clears the filter.
 
 **Stock** is *how many* of an item you have. The important idea is that stock is tracked
 **per location**: 200 screws on *Shelf A* and 50 in the *Kitchen* are the same item with a
-combined on-hand of 250, but Gubbins remembers the split. **Transfers** move quantity from one
+combined on-hand of 250, but itemGubbins remembers the split. **Transfers** move quantity from one
 location to another without changing the total.
 
 > **ℹ️ Note**

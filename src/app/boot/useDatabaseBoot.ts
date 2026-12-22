@@ -256,7 +256,7 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
       .catch((error: unknown) => {
         // Logged rather than swallowed silently: the only symptom otherwise is a loss notice,
         // months later, that cannot say how much was here.
-        console.warn('[gubbins] could not record the item count for the data-loss notice', error);
+        console.warn('[itemgubbins] could not record the item count for the data-loss notice', error);
       });
 
     if (presence.verdict.kind === 'lost') {

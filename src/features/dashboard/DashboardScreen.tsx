@@ -19,7 +19,7 @@ import { DashboardBanner } from './DashboardBanner';
 import { DashboardVersion } from './DashboardVersion';
 
 /** The public GitHub repository — the brand hero links here on the landing page. */
-const REPO_URL = 'https://github.com/BootBlock/Gubbins';
+const REPO_URL = 'https://github.com/BootBlock/itemGubbins';
 
 /**
  * Landing screen — the §3 customisable widget board. The fixed status cards of the
@@ -48,10 +48,10 @@ export function DashboardScreen() {
 
   return (
     <PageContainer>
-      {/* `gubbins-accent-glow` lays a soft, accent-tinted radial bloom behind the brand
+      {/* `itemgubbins-accent-glow` lays a soft, accent-tinted radial bloom behind the brand
           hero (F1). The header is transparent, so the glow reads as ambient depth and
           recolours for free with the user's Accent. */}
-      <header className="gubbins-accent-glow flex flex-wrap items-center gap-4">
+      <header className="itemgubbins-accent-glow flex flex-wrap items-center gap-4">
         {/* On the landing page the brand hero doubles as a link to the public GitHub
             repository (opens in a new tab) — a deliberate exception to the other screens'
             home-link brand mark, which this screen doesn't have. */}
@@ -66,7 +66,7 @@ export function DashboardScreen() {
           <div>
             <span className="flex items-center gap-2">
               <h1 className="bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
-                Gubbins
+                itemGubbins
               </h1>
               <BrandTagline className="text-2xl tracking-tight" />
               <ExternalLinkIcon
@@ -81,7 +81,7 @@ export function DashboardScreen() {
         {/* Version + release date — landing-page only (the other screens use PageHeader,
             which has no version slot). Clicking it runs a manual update check. Pushed to the
             far right with its own `ml-auto`; the header's `items-center` then vertically
-            centres it against the brand hero, so it lines up with the "Gubbins" title + its
+            centres it against the brand hero, so it lines up with the "itemGubbins" title + its
             sub-header rather than floating at the top edge. The pre-1.0 warning banner that
             used to sit here has moved down beside the backup nudge (see below). */}
         <DashboardVersion />

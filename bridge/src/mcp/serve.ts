@@ -9,10 +9,10 @@
  *   node bridge/mcp.mjs
  *
  * Transport posture: stdio is the local process's own pipe, so there is **no network bearer
- * token** — only `GUBBINS_SNAPSHOT_PATH` is required. Read-only by default: the tools only ever
+ * token** — only `ITEMGUBBINS_SNAPSHOT_PATH` is required. Read-only by default: the tools only ever
  * read through the query core / repositories.
  *
- * Writes are an opt-in the operator must set deliberately (`GUBBINS_BRIDGE_ALLOW_WRITES=on`, the
+ * Writes are an opt-in the operator must set deliberately (`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`, the
  * *same* flag the HTTP endpoints use), and are likewise refused for a raw `.sqlite` source, which
  * has no sync channel to round-trip through. Because stdio carries no bearer token, the trust
  * boundary here is **process launch**: anything able to start this server under that flag can
@@ -83,11 +83,11 @@ export async function startMcpServer(env: Env = process.env): Promise<RunningMcp
     logError: log,
     tools,
   });
-  log(`Gubbins MCP server ready on stdio (${writesEnabled ? 'reads + limited writes' : 'read-only'}).`);
+  log(`itemGubbins MCP server ready on stdio (${writesEnabled ? 'reads + limited writes' : 'read-only'}).`);
   if (writesEnabled) {
     log(
-      'Writes ENABLED (GUBBINS_BRIDGE_ALLOW_WRITES=on): the gubbins_adjust_quantity, ' +
-        'gubbins_adjust_gauge, gubbins_check_out, gubbins_check_in and gubbins_transfer_stock tools ' +
+      'Writes ENABLED (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on): the itemgubbins_adjust_quantity, ' +
+        'itemgubbins_adjust_gauge, itemgubbins_check_out, itemgubbins_check_in and itemgubbins_transfer_stock tools ' +
         'can mutate the snapshot. stdio carries no bearer token, so any agent that can launch this ' +
         'server can adjust stock and lend items out. Each write round-trips through the sync merge.',
     );

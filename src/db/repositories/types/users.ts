@@ -36,7 +36,7 @@ export interface Role {
    * carried through verbatim so a role's grants survive a round-trip unchanged.
    */
   readonly permissions: readonly string[];
-  /** A role shipped with Gubbins. Editable, but never deletable. */
+  /** A role shipped with itemGubbins. Editable, but never deletable. */
   readonly isBuiltin: boolean;
   readonly createdAt: number;
   readonly updatedAt: number;

@@ -291,7 +291,7 @@ function CycleCountIntro() {
     <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
       <p>
         <span className="font-medium text-foreground">Cycle counting</span> is a spot-check of a single
-        location: you physically count what&rsquo;s actually here, and Gubbins compares it against the
+        location: you physically count what&rsquo;s actually here, and itemGubbins compares it against the
         quantities it expects to find.
       </p>
       <p>

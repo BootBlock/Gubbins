@@ -1,9 +1,9 @@
-"""Thin async client for the Gubbins bridge HTTP API, read-only by default.
+"""Thin async client for the itemGubbins bridge HTTP API, read-only by default.
 
 The bridge (a separate Node companion service — see ``bridge/`` in the repo) is the
 **only** data path. The client reads by default: it issues GET requests to the four documented
 read endpoints. The exceptions are the five **opt-in** writes below, which only work when
-the bridge itself is started with ``GUBBINS_BRIDGE_ALLOW_WRITES=on`` (otherwise the paths 404);
+the bridge itself is started with ``ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`` (otherwise the paths 404);
 they round-trip through the app's own sync merge, never a bespoke database write. It uses Home
 Assistant's shared aiohttp session, so the integration adds **no** third-party Python dependency.
 
@@ -25,7 +25,7 @@ twice. Naming the attempt lets a retry be answered with the first attempt's resu
 reads need none of this: they change nothing.
 
 The bridge's JSON is camelCase; Home Assistant service fields are snake_case. The mapping
-between the two lives in this module (see :meth:`GubbinsClient.check_out`) so nothing above it
+between the two lives in this module (see :meth:`ItemGubbinsClient.check_out`) so nothing above it
 has to know either convention — and the bridge's *responses* are passed through untouched, so a
 field the bridge adds later reaches an automation without a change here.
 """
@@ -46,7 +46,7 @@ _REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
 # to the size of the change. On a large vault that comfortably exceeds ten seconds, and the
 # bridge does not abandon a write when the caller gives up (the snapshot publish is its last
 # step). So a short write timeout does not prevent the change; it just hides that it happened,
-# and invites a retry that applies the delta a second time. See GubbinsWriteTimeoutError, and
+# and invites a retry that applies the delta a second time. See ItemGubbinsWriteTimeoutError, and
 # `idempotency_key` below for the retry that stays safe when the wait is genuinely too long.
 _WRITE_TIMEOUT = aiohttp.ClientTimeout(total=60)
 
@@ -67,22 +67,22 @@ async def _error_message(response: aiohttp.ClientResponse) -> str:
     return "The bridge rejected the change."
 
 
-class GubbinsError(Exception):
+class ItemGubbinsError(Exception):
     """Base error for any bridge interaction."""
 
 
-class GubbinsAuthError(GubbinsError):
+class ItemGubbinsAuthError(ItemGubbinsError):
     """The bridge rejected the bearer token (HTTP 401)."""
 
 
-class GubbinsConnectionError(GubbinsError):
+class ItemGubbinsConnectionError(ItemGubbinsError):
     """The bridge could not be reached, timed out, or returned an unexpected status."""
 
 
-class GubbinsWriteTimeoutError(GubbinsError):
+class ItemGubbinsWriteTimeoutError(ItemGubbinsError):
     """A write was sent but the bridge did not answer within :data:`_WRITE_TIMEOUT`.
 
-    Deliberately *not* a :class:`GubbinsConnectionError`: the request was delivered and is
+    Deliberately *not* a :class:`ItemGubbinsConnectionError`: the request was delivered and is
     very likely still being applied, because the bridge finishes a write regardless of whether
     the caller is still listening. Reporting it as "could not reach the bridge" is what makes an
     operator add a retry, and every write here is a *relative* change — a delta, a transfer, a
@@ -92,18 +92,18 @@ class GubbinsWriteTimeoutError(GubbinsError):
     """
 
 
-class GubbinsWritesDisabledError(GubbinsError):
+class ItemGubbinsWritesDisabledError(ItemGubbinsError):
     """A write was attempted but the bridge has writes disabled (HTTP 404 on the path).
 
-    The bridge is read-only unless started with ``GUBBINS_BRIDGE_ALLOW_WRITES=on``.
+    The bridge is read-only unless started with ``ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on``.
     """
 
 
-class GubbinsRejectedError(GubbinsError):
+class ItemGubbinsRejectedError(ItemGubbinsError):
     """The bridge accepted the request but rejected the change (HTTP 4xx, e.g. below zero)."""
 
 
-class GubbinsUnsupportedError(GubbinsError):
+class ItemGubbinsUnsupportedError(ItemGubbinsError):
     """A read this build of the bridge does not serve (HTTP 404 on a read path).
 
     The integration can be newer than the bridge it is pointed at — they are updated
@@ -112,8 +112,8 @@ class GubbinsUnsupportedError(GubbinsError):
     """
 
 
-class GubbinsClient:
-    """A minimal HTTP client for one Gubbins bridge instance; reads, plus the opt-in writes."""
+class ItemGubbinsClient:
+    """A minimal HTTP client for one itemGubbins bridge instance; reads, plus the opt-in writes."""
 
     def __init__(
         self,
@@ -136,9 +136,9 @@ class GubbinsClient:
         """Issue a GET and return parsed JSON, mapping failures to typed errors.
 
         ``unsupported_on_404`` is set only for reads an *older* bridge legitimately will not
-        have (see :class:`GubbinsUnsupportedError`). It stays off by default so that a 404
+        have (see :class:`ItemGubbinsUnsupportedError`). It stays off by default so that a 404
         on a long-standing path — the usual cause being the host/port pointing at something
-        that isn't a Gubbins bridge at all — keeps reading as a connection failure, which is
+        that isn't an itemGubbins bridge at all — keeps reading as a connection failure, which is
         what the config flow tells the user about.
         """
         try:
@@ -149,15 +149,15 @@ class GubbinsClient:
                 timeout=_REQUEST_TIMEOUT,
             ) as response:
                 if response.status == 401:
-                    raise GubbinsAuthError("Bridge rejected the access token")
+                    raise ItemGubbinsAuthError("Bridge rejected the access token")
                 if unsupported_on_404 and response.status == 404:
-                    raise GubbinsUnsupportedError(f"This bridge does not serve {path}")
+                    raise ItemGubbinsUnsupportedError(f"This bridge does not serve {path}")
                 response.raise_for_status()
                 return await response.json()
-        except (GubbinsAuthError, GubbinsUnsupportedError):
+        except (ItemGubbinsAuthError, ItemGubbinsUnsupportedError):
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
-            raise GubbinsConnectionError(str(err)) from err
+            raise ItemGubbinsConnectionError(str(err)) from err
 
     async def health(self) -> dict[str, Any]:
         """GET /health — used by the config-flow connection test and the sensor."""
@@ -179,7 +179,7 @@ class GubbinsClient:
 
         Backs the attention binary sensors. Every status is always present in the response
         (a status matching nothing is a ``0``), so the sensors never have to guess at a
-        missing key. Raises :class:`GubbinsUnsupportedError` on a bridge predating the
+        missing key. Raises :class:`ItemGubbinsUnsupportedError` on a bridge predating the
         endpoint, which leaves those entities unavailable rather than failing the entry.
         """
         return await self._get("/api/v1/status", unsupported_on_404=True)
@@ -351,8 +351,8 @@ class GubbinsClient:
         The bridge applies the change through the app's own mutation and writes it back into
         the synced snapshot, so the PWA merges it conflict-free on its next sync — no bespoke
         database write. Only available when the bridge runs with
-        ``GUBBINS_BRIDGE_ALLOW_WRITES=on``; otherwise the path is a 404 and
-        :class:`GubbinsWritesDisabledError` is raised.
+        ``ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on``; otherwise the path is a 404 and
+        :class:`ItemGubbinsWritesDisabledError` is raised.
 
         ``idempotency_key`` names this attempt to the bridge. Send the *same* key when repeating
         a call that failed and the bridge answers with the first attempt's result instead of
@@ -370,30 +370,30 @@ class GubbinsClient:
                 timeout=_WRITE_TIMEOUT,
             ) as response:
                 if response.status == 401:
-                    raise GubbinsAuthError("Bridge rejected the access token")
+                    raise ItemGubbinsAuthError("Bridge rejected the access token")
                 if response.status == 404:
                     # Writes are disabled at the bridge, the id (item or loan) is unknown, or
                     # this bridge is older than the write itself — a 404 is deliberately the
                     # same answer for all of them, since a disabled capability is invisible
                     # rather than advertised. The service layer words that for the operator.
-                    raise GubbinsWritesDisabledError(
+                    raise ItemGubbinsWritesDisabledError(
                         "The bridge has writes disabled, or the record was not found"
                     )
                 if 400 <= response.status < 500:
-                    raise GubbinsRejectedError(await _error_message(response))
+                    raise ItemGubbinsRejectedError(await _error_message(response))
                 response.raise_for_status()
                 return await response.json()
-        except (GubbinsAuthError, GubbinsWritesDisabledError, GubbinsRejectedError):
+        except (ItemGubbinsAuthError, ItemGubbinsWritesDisabledError, ItemGubbinsRejectedError):
             raise
         except asyncio.TimeoutError as err:
             # Separated from the connection failure below: the request *was* delivered, so
             # "the change may already have been applied" is the honest report. See
-            # :class:`GubbinsWriteTimeoutError`.
-            raise GubbinsWriteTimeoutError(
+            # :class:`ItemGubbinsWriteTimeoutError`.
+            raise ItemGubbinsWriteTimeoutError(
                 f"the bridge did not answer within {_WRITE_TIMEOUT.total:g} seconds"
             ) from err
         except aiohttp.ClientError as err:
-            raise GubbinsConnectionError(str(err)) from err
+            raise ItemGubbinsConnectionError(str(err)) from err
 
     async def where_answer(self, item: str) -> tuple[str, dict[str, Any] | None]:
         """Return ``(spoken sentence, raw payload)`` for an item lookup.
@@ -405,14 +405,14 @@ class GubbinsClient:
         """
         try:
             data = await self.where(item)
-        except GubbinsAuthError:
+        except ItemGubbinsAuthError:
             return (
-                "Sorry, the Gubbins inventory bridge rejected my access token. "
+                "Sorry, the itemGubbins inventory bridge rejected my access token. "
                 "Please check the integration settings.",
                 None,
             )
-        except GubbinsConnectionError:
-            return "Sorry, I couldn't reach the Gubbins inventory bridge just now.", None
+        except ItemGubbinsConnectionError:
+            return "Sorry, I couldn't reach the itemGubbins inventory bridge just now.", None
 
         payload = data if isinstance(data, dict) else None
         # The bridge always supplies a spoken sentence (including for no matches); the

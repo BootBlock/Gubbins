@@ -15,7 +15,7 @@
  *
  * Both ignore files are mirrored in *full*, not just their obviously-sensitive lines. Narrowing
  * the sweep to the names that read as secrets is how the gap reappears: `*.sqlite` was mirrored
- * while `*.sqlite3` beside it was not, and a `*.key` or `gubbins-backup*.zip` an operator left in
+ * while `*.sqlite3` beside it was not, and a `*.key` or `itemgubbins-backup*.zip` an operator left in
  * `bridge/` is no less of a leak than `webhooks.json`. Excluding editor and log noise from an
  * image costs nothing, so there is no reason to carve out exceptions and every reason not to.
  */
@@ -193,7 +193,7 @@ describe('.dockerignore mirrors the git-ignore rules', () => {
     'bridge/inventory.sqlite',
     'bridge/inventory.sqlite3',
     'bridge/dump.sql',
-    'bridge/gubbins-backup-2026-08-27.zip',
+    'bridge/itemgubbins-backup-2026-08-27.zip',
     'bridge/tls.key',
     'bridge/certs/client.p12',
   ])('never copies %s into an image', (path) => {

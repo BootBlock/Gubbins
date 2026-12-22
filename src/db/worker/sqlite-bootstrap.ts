@@ -76,7 +76,7 @@ export function loadSahPool(): Promise<SAHPoolUtil> {
     if (typeof sqlite3.installOpfsSAHPoolVfs !== 'function') {
       throw new DbError(
         'OPFS_UNAVAILABLE',
-        'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so Gubbins has nowhere to store your data.',
+        'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so itemGubbins has nowhere to store your data.',
       );
     }
     return sqlite3.installOpfsSAHPoolVfs({
@@ -121,7 +121,7 @@ export async function bootstrapDatabase(): Promise<BootstrapResult> {
     db.close();
     throw new DbError(
       'FTS5_UNAVAILABLE',
-      'This SQLite WASM build does not include the FTS5 extension, which Gubbins requires for full-text search (spec §2.2.1a). The official @sqlite.org/sqlite-wasm build is expected to bundle it.',
+      'This SQLite WASM build does not include the FTS5 extension, which itemGubbins requires for full-text search (spec §2.2.1a). The official @sqlite.org/sqlite-wasm build is expected to bundle it.',
     );
   }
 
@@ -187,8 +187,8 @@ function hasPrimaryVfs(sqlite3: Sqlite3Static): boolean {
  */
 function probeFts5(db: OpfsDatabase): boolean {
   try {
-    db.exec('CREATE VIRTUAL TABLE temp.__gubbins_fts5_probe USING fts5(content);');
-    db.exec('DROP TABLE temp.__gubbins_fts5_probe;');
+    db.exec('CREATE VIRTUAL TABLE temp.__itemgubbins_fts5_probe USING fts5(content);');
+    db.exec('DROP TABLE temp.__itemgubbins_fts5_probe;');
     return true;
   } catch {
     return false;

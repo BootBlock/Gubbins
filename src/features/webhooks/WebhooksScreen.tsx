@@ -1,7 +1,7 @@
 /**
  * The Webhooks screen (webhooks plan `W7`; see §5.4).
  *
- * Gubbins configures webhooks; the **bridge delivers them** (§1). More than half the value of this
+ * itemGubbins configures webhooks; the **bridge delivers them** (§1). More than half the value of this
  * screen is saying so plainly, up front, before anyone builds a subscription that then appears not
  * to work. Four things are stated before the list, not discovered afterwards as failures:
  *

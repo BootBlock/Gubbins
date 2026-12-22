@@ -78,7 +78,7 @@ The graph is acyclic — validated by a unit test that also asserts every `depen
 every page `route` is a real `AppRoutePath`, and every `NAV_DESTINATIONS` optional entry maps to
 a registered feature.
 
-### 2.2 Modules store — `src/state/stores/useModulesStore.ts` (new, `gubbins:modules`)
+### 2.2 Modules store — `src/state/stores/useModulesStore.ts` (new, `itemgubbins:modules`)
 
 Zustand + `persist`, device-local (mirrors `usePreferencesStore`). Stores **user intent**, not
 effective state, so re-enabling a parent restores children:
@@ -270,7 +270,7 @@ continuation prompt for the next phase.
   silently — verify via built CSS.
 - **Running tests inside the worktree:** `vite.config` self-excludes `.claude/worktrees/**`, and
   linking `node_modules` triggers a dual-Vitest-instance error. **Don't** link node_modules
-  (upward resolution finds `Gubbins/node_modules`); run via a temp config that drops the worktree
+  (upward resolution finds `itemGubbins/node_modules`); run via a temp config that drops the worktree
   exclude.
 - **Adding a route without the dev server:** regenerate `routeTree.gen.ts` via
   `@tanstack/router-generator` (`Generator({config,root}).run()` + `getConfig(...)`); `tsc -b`

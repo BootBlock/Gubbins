@@ -6,16 +6,16 @@
     <meta name="theme-color" content="#0b0b0f" />
     <meta
       name="description"
-      content="Gubbins — local-first inventory tracking for electronics, 3D-printing supplies, tools, and general inventory."
+      content="itemGubbins — local-first inventory tracking for electronics, 3D-printing supplies, tools, and general inventory."
     />
     <!--
-      Reference public assets as root-relative paths WITHOUT the `/Gubbins/` base: Vite
+      Reference public assets as root-relative paths WITHOUT the `/itemGubbins/` base: Vite
       prepends the configured `base` exactly once in both dev and build. Hard-coding the
       base here makes the dev server re-prepend it, doubling the path to
-      `/Gubbins/Gubbins/...` (a 404). This mirrors the entry `<script src="/src/main.tsx">`
+      `/itemGubbins/itemGubbins/...` (a 404). This mirrors the entry `<script src="/src/main.tsx">`
       below, which is likewise written base-less.
     -->
-    <link rel="icon" type="image/svg+xml" href="/icons/gubbins.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/itemgubbins.svg" />
     <!-- iOS ignores the web-manifest icons for "Add to Home Screen"; it uses this. -->
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
@@ -38,9 +38,9 @@
     <!--
       "Wrong way in" fallback guide (see the `.gb-fallback` block inside #root below).
 
-      Gubbins is a dev-server app: the page only works when served by Vite via Run.bat /
+      itemGubbins is a dev-server app: the page only works when served by Vite via Run.bat /
       Run.ps1. Double-clicking this file opens it as file://, where the module script and
-      `/Gubbins/...` assets cannot resolve — so React never mounts and the user is left
+      `/itemGubbins/...` assets cannot resolve — so React never mounts and the user is left
       staring at a blank page. The fallback explains how to launch it properly.
 
       Two things make the guide appear ONLY in that failure case, with no JavaScript (the
@@ -390,7 +390,7 @@
       }
     </style>
 
-    <title>Gubbins</title>
+    <title>itemGubbins</title>
   </head>
   <body>
     <div id="root">
@@ -413,14 +413,14 @@
                 <path d="M3 7l9 4.5L21 7M12 11.5V21.5" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" />
               </svg>
             </span>
-            <span class="gb-wordmark">Gubbins</span>
+            <span class="gb-wordmark">itemGubbins</span>
           </div>
 
           <p class="gb-eyebrow">Local-first inventory tracker</p>
-          <h1 class="gb-title">Gubbins needs to be launched, not opened directly</h1>
+          <h1 class="gb-title">itemGubbins needs to be launched, not opened directly</h1>
           <p class="gb-lede">
             You're seeing this because <code class="gb-code">index.html</code> was opened on its own
-            (a <code class="gb-code">file://</code> page). Gubbins is a web app — it relies on
+            (a <code class="gb-code">file://</code> page). itemGubbins is a web app — it relies on
             JavaScript modules, a cross-origin-isolated context, and an in-browser SQLite database
             that simply can't load from a bare file. The good news: there are two easy ways in, so
             pick whichever suits you.
@@ -432,23 +432,23 @@
               <h2 class="gb-hosted-title">Use the hosted app — no server required</h2>
             </div>
             <p class="gb-hosted-text">
-              Gubbins is published on the web, so you don't have to run anything locally if you'd
+              itemGubbins is published on the web, so you don't have to run anything locally if you'd
               rather not. Open it in your browser and start using it right away — or click your
               browser's <strong>Install</strong> icon in the address bar (on a phone, “Add to Home
               Screen”) to install it as a Progressive Web App that launches like a native program
-              and works fully offline. Either way Gubbins is <strong>local-first</strong>: your data
+              and works fully offline. Either way itemGubbins is <strong>local-first</strong>: your data
               lives on your own device, not on a server.
             </p>
             <a
               class="gb-link gb-link--primary gb-hosted-cta"
-              href="https://bootblock.github.io/Gubbins/"
+              href="https://bootblock.github.io/itemGubbins/"
               rel="noopener noreferrer"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
               </svg>
-              Open Gubbins on the web
+              Open itemGubbins on the web
             </a>
           </div>
 
@@ -456,7 +456,7 @@
 
           <ol class="gb-steps">
             <li class="gb-step">
-              <strong>Make sure Node.js is installed.</strong> Gubbins needs Node.js 20 or newer.
+              <strong>Make sure Node.js is installed.</strong> itemGubbins needs Node.js 20 or newer.
               If you don't have it, grab the LTS installer from
               <a class="gb-link" style="padding: 0; border: 0; background: none; color: #a5b4fc" href="https://nodejs.org">nodejs.org</a>.
             </li>
@@ -473,8 +473,8 @@
             </li>
             <li class="gb-step">
               <strong>Your browser opens automatically.</strong> Once the local server is ready,
-              Gubbins opens in your default browser at
-              <code class="gb-code">http://127.0.0.1:5173/Gubbins/</code>. That tab — not this file —
+              itemGubbins opens in your default browser at
+              <code class="gb-code">http://127.0.0.1:5173/itemGubbins/</code>. That tab — not this file —
               is the real app.
             </li>
             <li class="gb-step">
@@ -493,7 +493,7 @@
           </p>
 
           <div class="gb-links">
-            <a class="gb-link gb-link--primary" href="https://github.com/BootBlock/Gubbins" rel="noopener noreferrer">
+            <a class="gb-link gb-link--primary" href="https://github.com/BootBlock/itemGubbins" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path
                   d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.6 3 8.5 7.2 9.9.5.1.7-.2.7-.5v-1.7c-2.9.6-3.5-1.4-3.5-1.4-.5-1.2-1.2-1.5-1.2-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.3-.3-4.7-1.2-4.7-5.1 0-1.1.4-2 1-2.7-.1-.3-.5-1.3.1-2.7 0 0 .9-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .6 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.8-4.7 5.1.4.3.7 1 .7 2v2.9c0 .3.2.6.7.5 4.2-1.4 7.2-5.3 7.2-9.9 0-5.8-4.7-10.5-10.5-10.5Z"
@@ -501,14 +501,14 @@
               </svg>
               Project on GitHub
             </a>
-            <a class="gb-link" href="https://github.com/BootBlock/Gubbins/issues" rel="noopener noreferrer">
+            <a class="gb-link" href="https://github.com/BootBlock/itemGubbins/issues" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
               Report an issue
             </a>
-            <a class="gb-link" href="https://github.com/BootBlock/Gubbins/wiki" rel="noopener noreferrer">
+            <a class="gb-link" href="https://github.com/BootBlock/itemGubbins/wiki" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5V5.5Z" />
                 <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5V5.5Z" />

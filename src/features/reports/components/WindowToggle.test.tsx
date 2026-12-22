@@ -6,7 +6,7 @@ import { ANALYTICS_WINDOWS } from '../analytics-windows';
 import { WindowToggle } from './WindowToggle';
 
 /** The class that ties a label's recolour to the pill's own 1s travel. */
-const SLOW_LABEL = 'gubbins-sliding-indicator-label';
+const SLOW_LABEL = 'itemgubbins-sliding-indicator-label';
 
 function setup(value: number = ANALYTICS_WINDOWS[0]!) {
   const onChange = vi.fn();
@@ -26,7 +26,7 @@ function option(days: number) {
 }
 
 function pill(container: HTMLElement) {
-  return container.querySelector('.gubbins-sliding-indicator');
+  return container.querySelector('.itemgubbins-sliding-indicator');
 }
 
 describe('WindowToggle', () => {

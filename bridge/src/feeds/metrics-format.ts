@@ -12,8 +12,8 @@
  */
 import type { MetricsSnapshot } from './metrics.ts';
 
-/** The metric-name prefix for every Gubbins series. */
-const PREFIX = 'gubbins';
+/** The metric-name prefix for every itemGubbins series. */
+const PREFIX = 'itemgubbins';
 
 /**
  * Escape a Prometheus label value (spec §exposition-formats): backslash, double-quote and newline.

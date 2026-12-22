@@ -52,7 +52,7 @@ export const useLocationExpansionStore = create<LocationExpansionStore>()(
       reset: () => set({ overrides: {} }),
     }),
     {
-      name: 'gubbins:location-expansion',
+      name: 'itemgubbins:location-expansion',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

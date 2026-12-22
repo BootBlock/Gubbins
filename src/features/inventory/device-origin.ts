@@ -1,7 +1,7 @@
 /**
  * The rule deciding whether something recorded on a device belongs to *this* one (W1g).
  *
- * Two things in Gubbins store the device that authored them — a `LOCAL_POINTER` datasheet
+ * Two things in itemGubbins store the device that authored them — a `LOCAL_POINTER` datasheet
  * (`item_attachments.origin_device_id`, v18) and, since W1g, a custom-field value
  * (`item_field_values` / `location_field_values`). Both store it for the same reason: what
  * they hold is a **path**, and a path is only meaningful on a device that can reach it. Both

@@ -748,7 +748,7 @@ export type HotkeyPresetId = 'default' | 'vim';
 export const HOTKEY_PRESETS: readonly HotkeyPreset[] = [
   {
     id: 'default',
-    label: 'Gubbins default',
+    label: 'itemGubbins default',
     messageKey: 'hotkeys.preset.default',
     bindings: DEFAULT_HOTKEY_BINDINGS,
   },

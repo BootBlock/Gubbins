@@ -35,7 +35,7 @@ describe('WebhookRepository (issue #87)', () => {
 
   const draft = {
     name: 'Home Assistant',
-    url: 'https://ha.example.test/api/webhook/gubbins',
+    url: 'https://ha.example.test/api/webhook/itemgubbins',
     eventTypes: ['item.created'],
   };
 
@@ -48,7 +48,7 @@ describe('WebhookRepository (issue #87)', () => {
     });
     expect(created).toMatchObject({
       name: 'Home Assistant',
-      url: 'https://ha.example.test/api/webhook/gubbins',
+      url: 'https://ha.example.test/api/webhook/itemgubbins',
       method: 'POST',
       enabled: true,
       secret: null,
@@ -103,7 +103,7 @@ describe('WebhookRepository (issue #87)', () => {
       ...draft,
       eventTypes: ['item.created', 'stock.adjusted'],
       filter: { kind: 'location', locationIds: ['loc-1'], includeDescendants: true },
-      headers: { 'X-Source': 'gubbins' },
+      headers: { 'X-Source': 'itemgubbins' },
     });
     expect(created.eventTypes).toEqual(['item.created', 'stock.adjusted']);
     expect(created.filter).toEqual({
@@ -111,7 +111,7 @@ describe('WebhookRepository (issue #87)', () => {
       locationIds: ['loc-1'],
       includeDescendants: true,
     });
-    expect(created.headers).toEqual({ 'X-Source': 'gubbins' });
+    expect(created.headers).toEqual({ 'X-Source': 'itemgubbins' });
 
     // …and they are genuinely stored as JSON text, so the bridge can read them the same way.
     const row = await driver.queryOne<{ event_types: string; filter: string; headers: string }>(
@@ -124,7 +124,7 @@ describe('WebhookRepository (issue #87)', () => {
       locationIds: ['loc-1'],
       includeDescendants: true,
     });
-    expect(JSON.parse(row!.headers)).toEqual({ 'X-Source': 'gubbins' });
+    expect(JSON.parse(row!.headers)).toEqual({ 'X-Source': 'itemgubbins' });
   });
 
   it('rejects a header map with a blank name or a non-text value', async () => {

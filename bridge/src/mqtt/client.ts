@@ -120,21 +120,21 @@ export function parseMqttEndpoint(rawUrl: string): MqttEndpoint {
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error(`GUBBINS_BRIDGE_MQTT_URL is not a valid URL: "${rawUrl}".`);
+    throw new Error(`ITEMGUBBINS_BRIDGE_MQTT_URL is not a valid URL: "${rawUrl}".`);
   }
   const scheme = url.protocol.replace(/:$/, '').toLowerCase();
   const secure = scheme === 'mqtts' || scheme === 'mqtt+ssl' || scheme === 'tls' || scheme === 'ssl';
   const plain = scheme === 'mqtt' || scheme === 'tcp';
   if (!secure && !plain) {
-    throw new Error(`GUBBINS_BRIDGE_MQTT_URL must be mqtt:// or mqtts://; got "${scheme}://".`);
+    throw new Error(`ITEMGUBBINS_BRIDGE_MQTT_URL must be mqtt:// or mqtts://; got "${scheme}://".`);
   }
   const host = url.hostname;
   if (host.length === 0) {
-    throw new Error('GUBBINS_BRIDGE_MQTT_URL is missing a host.');
+    throw new Error('ITEMGUBBINS_BRIDGE_MQTT_URL is missing a host.');
   }
   const port = url.port.length > 0 ? Number(url.port) : secure ? 8883 : 1883;
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`GUBBINS_BRIDGE_MQTT_URL port must be in [1, 65535]; got "${url.port}".`);
+    throw new Error(`ITEMGUBBINS_BRIDGE_MQTT_URL port must be in [1, 65535]; got "${url.port}".`);
   }
   return { host, port, tls: secure };
 }

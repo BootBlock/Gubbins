@@ -7,7 +7,7 @@
  * but not `localStorage`, an interrupted purge. In every one of those the next boot opens SQLite
  * with the create-if-absent flag, builds a clean v1, and — because nothing on disk distinguishes
  * "no database yet" from "the database is gone" — presents a fully-configured app with an empty
- * inventory and says nothing. The likeliest reaction is to assume Gubbins lost the data and start
+ * inventory and says nothing. The likeliest reaction is to assume itemGubbins lost the data and start
  * re-typing it, which turns a clean restore into a merge.
  *
  * So a small record is kept **outside** the database, in `localStorage`, and consulted before the

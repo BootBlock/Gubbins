@@ -13,15 +13,15 @@
  * bearer token or any other secret. The token is still entered in HA's UI.
  *
  * Advertising is only meaningful when the bridge is deliberately LAN-exposed
- * (`GUBBINS_BRIDGE_HOST=0.0.0.0`); on the loopback default it is pointless, so
- * {@link resolveMdnsPlan} gates it off. It is also opt-in (`GUBBINS_BRIDGE_MDNS=on`).
+ * (`ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`); on the loopback default it is pointless, so
+ * {@link resolveMdnsPlan} gates it off. It is also opt-in (`ITEMGUBBINS_BRIDGE_MDNS=on`).
  */
 import { isLanExposed } from '../config.ts';
 
 /** The DNS-SD service type HA matches on (a dedicated type, not the noisy `_http._tcp`). */
-export const SERVICE_TYPE = '_gubbins._tcp.local';
+export const SERVICE_TYPE = '_itemgubbins._tcp.local';
 /** Default human-readable service instance name (the bit shown in a discovery browser). */
-export const DEFAULT_INSTANCE_NAME = 'Gubbins Bridge';
+export const DEFAULT_INSTANCE_NAME = 'itemGubbins Bridge';
 /** IPv4 link-local multicast group for mDNS. */
 export const MDNS_MULTICAST_ADDRESS = '224.0.0.251';
 /** The reserved mDNS UDP port. */
@@ -65,7 +65,7 @@ export interface TxtParams {
 export interface AdvertisementParams {
   /** Service instance name; defaults to {@link DEFAULT_INSTANCE_NAME}. */
   readonly instanceName?: string;
-  /** Host label for the `A`/`SRV` target, e.g. `gubbins-bridge` → `gubbins-bridge.local`. */
+  /** Host label for the `A`/`SRV` target, e.g. `itemgubbins-bridge` → `itemgubbins-bridge.local`. */
   readonly hostLabel: string;
   /** TCP port the HTTP server listens on. */
   readonly port: number;
@@ -90,7 +90,7 @@ export interface ParsedQuestion {
  */
 export function buildTxtEntries(txt: TxtParams = {}): string[] {
   return [
-    'server=gubbins-bridge',
+    'server=itemgubbins-bridge',
     `api=${txt.apiVersion ?? 'v1'}`,
     `path=${txt.basePath ?? '/api/v1'}`,
     `version=${txt.serverVersion ?? '0.0.0'}`,
@@ -100,7 +100,7 @@ export function buildTxtEntries(txt: TxtParams = {}): string[] {
   ];
 }
 
-/** The fully-qualified service instance name (`<instance>._gubbins._tcp.local`). */
+/** The fully-qualified service instance name (`<instance>._itemgubbins._tcp.local`). */
 export function instanceFqdn(instanceName: string = DEFAULT_INSTANCE_NAME): string {
   return `${instanceName}.${SERVICE_TYPE}`;
 }
@@ -222,7 +222,7 @@ export function sanitizeHostLabel(hostname: string): string {
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 63);
-  return label.length > 0 ? label : 'gubbins-bridge';
+  return label.length > 0 ? label : 'itemgubbins-bridge';
 }
 
 // ── wire-format helpers ────────────────────────────────────────────────────────────────

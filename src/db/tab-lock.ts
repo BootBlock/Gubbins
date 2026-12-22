@@ -20,7 +20,7 @@ import { hasWebLocks } from '@/lib/env/feature-detection';
 // deliberate override would silently disarm the guard for every future tab.
 import { TAB_LOCK_OVERRIDE_KEY } from '@/lib/storage-keys';
 
-const DB_TAB_LOCK = 'gubbins:db-tab';
+const DB_TAB_LOCK = 'itemgubbins:db-tab';
 
 export interface TabLockHandle {
   /** Release the lock (also released automatically when the tab is closed). */

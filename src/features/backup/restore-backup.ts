@@ -54,7 +54,7 @@ export async function readBackup(file: File): Promise<ParsedBackup> {
   return readBackupFile(bytes);
 }
 
-const RESTORE_NOTICE_KEY = 'gubbins:backup-restored';
+const RESTORE_NOTICE_KEY = 'itemgubbins:backup-restored';
 
 /**
  * How loudly a restore's outcome should be said: `warning` when it landed but left something
@@ -186,7 +186,7 @@ async function rehydrateImages(parsed: ParsedBackup): Promise<number> {
   const report = await writeImageFiles(parsed.images);
   if (report.failed.length > 0) {
     console.warn(
-      `[gubbins] restore: ${report.failed.length} of ${parsed.images.length} images could not be written`,
+      `[itemgubbins] restore: ${report.failed.length} of ${parsed.images.length} images could not be written`,
       report.failure,
     );
   }
@@ -201,7 +201,7 @@ async function rehydrateImages(parsed: ParsedBackup): Promise<number> {
  */
 async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
   if (parsed.sqlite) {
-    // Refuse an exact-copy restore from an incompatible schema *before* touching OPFS. Gubbins
+    // Refuse an exact-copy restore from an incompatible schema *before* touching OPFS. itemGubbins
     // is pre-release and does not migrate across baseline changes, so such a database would be
     // refused at the next boot (SCHEMA_STALE) — but by then the current data is already gone.
     // Backups written before the manifest carried a stamp can't be checked, so they proceed as
@@ -210,7 +210,7 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
     // silently buys a pass through the very check that protects the live database (issue #353).
     if (parsed.manifestUnreadable) {
       throw new Error(
-        'This backup’s description file is damaged, so Gubbins cannot confirm its exact database ' +
+        'This backup’s description file is damaged, so itemGubbins cannot confirm its exact database ' +
           'copy works with this build. Restore it with the “merge” mode instead, which brings your ' +
           'records across without replacing the database file.',
       );
@@ -218,7 +218,7 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
     const stamp = parsed.manifest?.baselineRevision;
     if (stamp && stamp !== BASELINE_REVISION) {
       throw new Error(
-        'This backup was made with a different version of Gubbins, and its exact database copy ' +
+        'This backup was made with a different version of itemGubbins, and its exact database copy ' +
           'is not compatible with this build. Restore it with the “merge” mode instead, which ' +
           'brings your records across without replacing the database file.',
       );

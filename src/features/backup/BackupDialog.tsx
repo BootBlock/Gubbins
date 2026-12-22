@@ -465,7 +465,7 @@ function RestorePanel({
       if (mode === 'replace') {
         // Reserved here, inside the click: the picker that can confirm a save needs the user
         // gesture, and building the zip below takes far longer than that gesture survives.
-        const saver = await prepareSave(backupFilename('gubbins-restore-point'), BACKUP_FILE_KIND);
+        const saver = await prepareSave(backupFilename('itemgubbins-restore-point'), BACKUP_FILE_KIND);
         if (!saver) {
           // The user closed the save dialog. That is an answer — nothing is restored.
           setBusy(false);
@@ -534,7 +534,7 @@ function RestorePanel({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Restore from a Gubbins backup (<code className="rounded bg-secondary/60 px-1">.zip</code>).
+        Restore from an itemGubbins backup (<code className="rounded bg-secondary/60 px-1">.zip</code>).
       </p>
 
       <input
@@ -560,7 +560,7 @@ function RestorePanel({
             <p className="font-medium text-foreground">{file?.name}</p>
             <p className="text-muted-foreground">
               {parsed.manifest
-                ? `Created ${new Date(parsed.manifest.createdAt).toLocaleString()} · Gubbins ${parsed.manifest.appVersion}`
+                ? `Created ${new Date(parsed.manifest.createdAt).toLocaleString()} · itemGubbins ${parsed.manifest.appVersion}`
                 : 'Backup (data only).'}
             </p>
             <div className="flex flex-wrap gap-1.5">

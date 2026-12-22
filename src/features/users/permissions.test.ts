@@ -21,7 +21,7 @@ import {
 const granted = (...grants: readonly string[]): Authority => ({ mode: 'granted', grants: new Set(grants) });
 
 describe('resolveAuthority', () => {
-  it('is unrestricted when the users module is off — single-user mode is unchanged Gubbins', () => {
+  it('is unrestricted when the users module is off — single-user mode is unchanged itemGubbins', () => {
     expect(resolveAuthority({ moduleEnabled: false })).toEqual(UNRESTRICTED_AUTHORITY);
     // …even with a restricted user somehow present: the module being off is the whole answer.
     expect(
@@ -166,7 +166,7 @@ describe('normaliseGrants', () => {
   });
 
   it('keeps grants it does not recognise, sorted after the known ones', () => {
-    // A peer on a newer Gubbins can sync a role holding a key this build has never heard of.
+    // A peer on a newer itemGubbins can sync a role holding a key this build has never heard of.
     // Editing that role here must not quietly strip the permission it gave.
     expect(normaliseGrants(['zebra:future', 'items:read'])).toEqual(['items:read', 'zebra:future']);
   });

@@ -73,7 +73,7 @@ export function SegmentedRadioGroup<T extends string>({
         <span
           aria-hidden="true"
           className={cn(
-            'gubbins-sliding-indicator absolute inset-y-0.5 left-0 rounded-md bg-card-elevated shadow-sm ring-1 ring-border',
+            'itemgubbins-sliding-indicator absolute inset-y-0.5 left-0 rounded-md bg-card-elevated shadow-sm ring-1 ring-border',
             indicator.settled && 'is-settled',
           )}
           style={{

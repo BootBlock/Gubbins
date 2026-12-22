@@ -142,7 +142,7 @@ describe('restoreBackup — images that will not write (issue #639)', () => {
   });
 
   it('still surfaces a stale journal, which must stop the reload rather than defer it (#203)', async () => {
-    overwriteDatabaseFile.mockRejectedValueOnce(new StaleJournalError('gubbins.sqlite3-wal'));
+    overwriteDatabaseFile.mockRejectedValueOnce(new StaleJournalError('itemgubbins.sqlite3-wal'));
     writeImageFiles.mockResolvedValue(imageReport(1));
 
     await expect(restoreBackup(parsedBackup(2, SQLITE_BYTES), 'replace')).rejects.toBeInstanceOf(
@@ -176,10 +176,10 @@ describe('the post-reload notice', () => {
   });
 
   it('discards a stored value it cannot read, rather than showing it every mount', () => {
-    sessionStorage.setItem('gubbins:backup-restored', 'not json');
+    sessionStorage.setItem('itemgubbins:backup-restored', 'not json');
 
     expect(consumeRestoreNotice()).toBeNull();
-    expect(sessionStorage.getItem('gubbins:backup-restored')).toBeNull();
+    expect(sessionStorage.getItem('itemgubbins:backup-restored')).toBeNull();
   });
 });
 

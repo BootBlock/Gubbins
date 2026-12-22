@@ -1,7 +1,7 @@
 /**
  * Why the support check came up short — and whether it is really the *browser's* fault.
  *
- * `checkCriticalSupport` / `checkIsolationSupport` (feature-detection.ts) answer "can Gubbins run
+ * `checkCriticalSupport` / `checkIsolationSupport` (feature-detection.ts) answer "can itemGubbins run
  * here?" and "can it use the primary VFS?"; they deliberately say nothing about *why* not.
  * Answering only that is misleading, because the capabilities they read (OPFS, and cross-origin
  * isolation with `SharedArrayBuffer`) are withheld by a perfectly capable browser in several
@@ -14,7 +14,7 @@
  *     control *yet* (every first visit passes through this state — §2.2.6), or was prevented
  *     from starting at all (private window, extension, stripped headers).
  *
- * Only once all of those are ruled out is "this browser can't run Gubbins" the honest answer.
+ * Only once all of those are ruled out is "this browser can't run itemGubbins" the honest answer.
  * This module gathers the signals that separate those cases and reduces them to one
  * {@link SupportCause}, so the boot screen can give guidance the user can act on instead of a
  * catch-all "Browser not supported".
@@ -36,7 +36,7 @@ import { hasCrossOriginIsolation, hasOpfs, hasSharedArrayBuffer } from './featur
  * The name is duplicated in `public/coi-bootstrap.js`, which is a plain static asset and so
  * cannot import this constant. Keep the two in step — `support-diagnosis.test.ts` asserts it.
  */
-export const COI_BOOTSTRAP_MARKER = '__gubbinsCoiBootstrapRan';
+export const COI_BOOTSTRAP_MARKER = '__itemGubbinsCoiBootstrapRan';
 
 /**
  * How long to wait for a service-worker registration to become active before concluding that
@@ -93,7 +93,7 @@ export type SupportCause =
   | 'isolation-pending'
   /** The service worker cannot start, or its headers are being stripped before they arrive. */
   | 'isolation-blocked'
-  /** Everything else checks out: the browser genuinely lacks what Gubbins needs. */
+  /** Everything else checks out: the browser genuinely lacks what itemGubbins needs. */
   | 'browser-unsupported';
 
 export interface SupportDiagnosis {
@@ -128,7 +128,7 @@ export function diagnoseSupport(signals: SupportSignals): SupportCause {
   // must be ruled out before blaming the worker for not starting.
   if (!signals.localStorageUsable || !signals.cookiesEnabled) return 'site-data-blocked';
 
-  // OPFS is the only capability Gubbins truly requires (issue #255), so with everything above
+  // OPFS is the only capability itemGubbins truly requires (issue #255), so with everything above
   // ruled out its absence really is the browser. This precedes the isolation questions
   // deliberately: those decide *which* VFS the database opens on, which is moot with nowhere
   // to open one — reporting them here would send the reader after headers they don't need.
@@ -230,10 +230,10 @@ export function waitForServiceWorkerControl(timeoutMs: number): Promise<void> {
 }
 
 /** The throwaway key the storage probe writes; removed again immediately. */
-const STORAGE_PROBE_KEY = 'gubbins-support-probe';
+const STORAGE_PROBE_KEY = 'itemgubbins-support-probe';
 
 /**
- * True when `localStorage` can actually be *written*, which is what Gubbins needs of it.
+ * True when `localStorage` can actually be *written*, which is what itemGubbins needs of it.
  *
  * A read alone is too weak a test: a blocked origin usually throws on the property access, but
  * some modes hand back a store that reads fine and only throws once written to. Since the probe

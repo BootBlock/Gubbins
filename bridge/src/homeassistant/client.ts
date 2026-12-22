@@ -1,7 +1,7 @@
 /**
  * Outbound Home Assistant REST client (issue #122) — the bridge's *inbound* data path.
  *
- * Every other Home Assistant integration in this repo is outbound: Gubbins publishes inventory
+ * Every other Home Assistant integration in this repo is outbound: itemGubbins publishes inventory
  * state *to* HA. Reading a scale is the first thing that flows the other way, and it is
  * deliberately routed through the bridge rather than done from the browser:
  *

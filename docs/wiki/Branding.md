@@ -1,13 +1,13 @@
 # Branding
 
-Make your copy of Gubbins feel like *yours*. The **Branding** settings let you dial in a custom
+Make your copy of itemGubbins feel like *yours*. The **Branding** settings let you dial in a custom
 accent colour, add your own label beside the app name, and choose how solid or translucent the
 app's surfaces look.
 
 **Where to find it:** **Settings → Branding**.
 
 > **ℹ️ Note**
-> The name **Gubbins** itself can't be changed — Branding adds your own touches *alongside* it,
+> The name **itemGubbins** itself can't be changed — Branding adds your own touches *alongside* it,
 > rather than replacing it.
 
 ## Custom accent colour
@@ -27,12 +27,12 @@ return to your chosen preset colour.
 ## Brand tagline
 
 Add a short label — an organisation or family name, a site, a slogan — shown in a muted tone
-**next to the Gubbins wordmark** in the top-left of every screen and on the home screen. For
+**next to the itemGubbins wordmark** in the top-left of every screen and on the home screen. For
 example, a tagline of *Acme Widgets* shows as:
 
-> **Gubbins** · Acme Widgets
+> **itemGubbins** · Acme Widgets
 
-Leave it blank to show just "Gubbins".
+Leave it blank to show just "itemGubbins".
 
 ## Surface style
 

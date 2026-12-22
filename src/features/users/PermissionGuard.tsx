@@ -78,7 +78,7 @@ export function RoutePermissionGuard({ children }: { readonly children: ReactNod
  * through:
  *
  * - **Case.** TanStack matches static segments case-insensitively unless a route opts out, and
- *   Gubbins does not, so `/Activity` renders the Activity screen — while `location.pathname`
+ *   itemGubbins does not, so `/Activity` renders the Activity screen — while `location.pathname`
  *   keeps the casing that was typed. An exact lookup would miss and the gate would open. Every
  *   registry path is already lower-case, so lower-casing here is lossless.
  * - **Trailing slash.** The router does not add one, but a pasted URL can carry it, and

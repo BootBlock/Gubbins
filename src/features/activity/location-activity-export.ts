@@ -68,8 +68,8 @@ export function buildLocationActivityExport(
 
 /**
  * Download file name for the location activity feed, e.g.
- * `gubbins-location-activity-2026-07-31.csv` — the shared list-export naming, so it sorts beside
- * `gubbins-activity-*` in a downloads folder.
+ * `itemgubbins-location-activity-2026-07-31.csv` — the shared list-export naming, so it sorts beside
+ * `itemgubbins-activity-*` in a downloads folder.
  */
 export function locationActivityExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('location-activity', extension, date);

@@ -1,8 +1,8 @@
 # Users & accounts
 
-If more than one person uses the same copy of Gubbins, **accounts** let you say who they are, put a
+If more than one person uses the same copy of itemGubbins, **accounts** let you say who they are, put a
 name against every change they make, and limit what each of them may do. It's entirely **optional**
-— Gubbins works exactly as it always has until you switch it on.
+— itemGubbins works exactly as it always has until you switch it on.
 
 **Where to find it:** the **Users** screen, once the **Users** module is switched on in
 [[Modules|Modular-UI]]. Switching that module on is what turns [[sign-in|Signing-In]] on too — the
@@ -26,17 +26,17 @@ that account's role.
 
 > **ℹ️ Note**
 > An account is **not** the same as a [[contact|Contacts]]. A contact is a person recorded as *data*
-> — someone you lend a drill to. An account is someone who *uses Gubbins*. They're kept separately,
+> — someone you lend a drill to. An account is someone who *uses itemGubbins*. They're kept separately,
 > and one person can be both.
 
 ## The two built-in accounts
 
-Every copy of Gubbins starts with two accounts you can't delete:
+Every copy of itemGubbins starts with two accounts you can't delete:
 
-- **Admin** — full access to everything. This is who Gubbins acts as when the Users module is off,
+- **Admin** — full access to everything. This is who itemGubbins acts as when the Users module is off,
   which is why nothing changes for a single-person setup. (The one exception is a device that was
   still signed in when the module was switched off — see [below](#turning-it-all-off-again).)
-- **System** — not a person. It's the name Gubbins puts against things it does itself: tidy-up
+- **System** — not a person. It's the name itemGubbins puts against things it does itself: tidy-up
   jobs, [[sync|Cloud-Sync]] reconciliation, scheduled imports. It never signs in and has no
   sign-in tile.
 
@@ -50,7 +50,7 @@ Every copy of Gubbins starts with two accounts you can't delete:
 | **Display name** | What's shown around the app and against everything they change |
 | **Email** | Optional |
 | **Description** | Optional. A short note on what the account is for, shown on its row |
-| **Icon** | Optional. A glyph shown against the account, in this list and on the [[sign-in screen\|Signing-In]]. Pick one from the icon chooser, or leave it and Gubbins uses its usual account glyph |
+| **Icon** | Optional. A glyph shown against the account, in this list and on the [[sign-in screen\|Signing-In]]. Pick one from the icon chooser, or leave it and itemGubbins uses its usual account glyph |
 | **[[Role\|Roles-and-Permissions]]** | What they may do. Without one they can sign in, but nothing else |
 | **This account may sign in** | Untick to suspend an account without deleting it |
 
@@ -84,7 +84,7 @@ instead, so the record of what happened to your inventory stays complete.
 ## Turning it all off again
 
 Switching the Users module back off in [[Modules|Modular-UI]] **loses nothing**. Every account, every
-role and every record of who changed what is kept exactly as it is — Gubbins simply stops asking
+role and every record of who changed what is kept exactly as it is — itemGubbins simply stops asking
 anyone to sign in. Switch it on again and everyone's account and role are exactly as they were.
 
 One thing does carry over. If you were signed in when the module went off, your changes keep

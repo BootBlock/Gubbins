@@ -1,7 +1,7 @@
 # Locations & stock
 
 **Locations** are where your items live, and **stock** is how many you have in each one.
-Together they answer the two questions Gubbins exists to answer: *what have I got?* and
+Together they answer the two questions itemGubbins exists to answer: *what have I got?* and
 *where is it?*
 
 **Where to find it:** the location tree down the side of the **Inventory** screen.
@@ -91,7 +91,7 @@ show the colour swatch rather than the icon.
 ## Deleting a location
 
 **Delete location** sits in a location's **Edit** dialog, beside **Archive**. Pressing <kbd>Delete</kbd>
-on a selected location in the tree does the same thing. Either way Gubbins asks first, every time,
+on a selected location in the tree does the same thing. Either way itemGubbins asks first, every time,
 and the question tells you what the deletion will actually do.
 
 The dialog separates the two halves, because a deletion does both:
@@ -179,7 +179,7 @@ typing: the list narrows as you go, so you never have to scroll a long list of b
 - Where a picker offers a **＋ New location…** row — **Add item** does — that row stays on offer
   even when nothing matches, which is usually exactly the moment you want it.
 
-The same goes for every long dropdown in Gubbins, not just locations: categories behave this way
+The same goes for every long dropdown in itemGubbins, not just locations: categories behave this way
 too. **Item** and **project** pickers go one step further — they search your whole catalogue as
 you type rather than filtering a list already on screen, so nothing is ever out of reach of them.
 See [[Choosing an item in a picker|Search-Overview]].
@@ -243,7 +243,7 @@ exactly where on a shelf it sits. See [[Location photos & regions|Location-Photo
 
 ## Stock is tracked per location
 
-The key idea: Gubbins tracks quantity **separately in each location**. If you have 200 screws
+The key idea: itemGubbins tracks quantity **separately in each location**. If you have 200 screws
 on *Shelf A* and 50 in the *Kitchen*, that's one item with a total on-hand of 250 — but the app
 remembers the 200/50 split. Adjust the count where the stock physically is, and the item's
 total keeps itself correct automatically.
@@ -297,13 +297,13 @@ The full behaviour, including what happens when you withdraw an offer, is covere
 
 ## Capacity & fullness
 
-A location can be given a **capacity**, after which Gubbins shows a fullness gauge — handy for
+A location can be given a **capacity**, after which itemGubbins shows a fullness gauge — handy for
 knowing when a shelf or bin is running out of room before you over-fill it.
 
 ## Dimensions & space
 
 Alongside a count-based capacity, a location can record its **internal size** — the usable
-width, height and depth inside it. Enter all three when you add or edit a location and Gubbins
+width, height and depth inside it. Enter all three when you add or edit a location and itemGubbins
 works out the **volume** for you, shown right below the fields.
 
 ![The Dimensions fields on a location's Edit dialog — width, height and depth in millimetres with a derived volume of about 30 litres shown underneath](images/location-dimensions.png)
@@ -326,7 +326,7 @@ location behaves exactly as before.
 ### Space used, by volume
 
 Once a location has a size, its **fullness gauge** stops counting items and starts measuring the
-**space they take up**. Gubbins adds up the volume of the items placed directly here — from each
+**space they take up**. itemGubbins adds up the volume of the items placed directly here — from each
 item's own width × height × depth — and shows it against the location's usable volume. It's a far
 more honest picture than a plain item count: fifty resistors and one big toolbox aren't "two
 things", they're wildly different amounts of space.
@@ -354,7 +354,7 @@ Real containers rarely fill to 100%, and few are perfect boxes. Two optional set
 ![The Advanced space options on a location's Edit dialog: a usable-volume override and a packing-efficiency percentage](images/location-advanced.png)
 
 - **Usable volume** overrides the width × height × depth figure for a container that isn't a neat
-  box — a bag, a bin with sloped walls, a shelf with a lip. Set it and Gubbins uses your figure
+  box — a bag, a bin with sloped walls, a shelf with a lip. Set it and itemGubbins uses your figure
   for space used instead of the box calculation. It's typed in **litres** — or **cubic feet** if
   your [[dimension unit|Units-of-Measure]] is imperial — whatever unit volumes are *displayed* in,
   so the field always asks for the same thing.
@@ -375,7 +375,7 @@ at **2**, the far storage at **9**, and so on. Set it as you **add** a location,
 **Edit** dialog at any time after; leave it blank for any location that isn't on a route.
 
 Its one job is to order a project's **[[Picking list|Projects-and-BOM#picking-the-parts]]**: when
-you gather the parts for a build, Gubbins lists them — and each part's locations — in ascending
+you gather the parts for a build, itemGubbins lists them — and each part's locations — in ascending
 walk order, so you sweep through your space once instead of criss-crossing it. Lower numbers come
 first; locations left blank sort after the ones you've placed, falling back to the usual
 busiest-first order.
@@ -394,7 +394,7 @@ busiest-first order.
 
 Beside **Statistics** sits a **History** tab: the record of what has been done to this location
 itself — when it was created, renamed, moved under a different parent, archived or restored. It
-answers *"why is this shelf suddenly under a different room?"*, which nothing else in Gubbins
+answers *"why is this shelf suddenly under a different room?"*, which nothing else in itemGubbins
 could.
 
 It records the changes that reshape your storage, not every edit: colour, icon, capacity,
@@ -455,7 +455,7 @@ Any individual item can override what its location decided. See
 ## Portable & mobile containers
 
 Not everything that holds items stays put. A **toolbox**, a **camera bag**, a **first-aid kit**
-or a **van** all travel around — and Gubbins handles them without any special "mobile" setting.
+or a **van** all travel around — and itemGubbins handles them without any special "mobile" setting.
 The trick is that a location tracks *what is inside it*, not where it sits on a map, so a
 portable container is simply a **location** like any other:
 
@@ -463,7 +463,7 @@ portable container is simply a **location** like any other:
 2. Give it a matching **icon** so it reads at a glance — a briefcase, a shopping bag, a van.
 3. Store the items inside it, just as you would on a shelf.
 
-Because Gubbins records containment rather than a physical position, **picking the bag up and
+Because itemGubbins records containment rather than a physical position, **picking the bag up and
 carrying it out of the door changes nothing** — its contents are still "in the bag". If you want
 to record that the whole container has moved home for good, drag it to a new parent in the tree;
 if you're lending it out with its contents, a [[loan|Loans-Check-Out-and-In]] can be made out to
@@ -479,7 +479,7 @@ the container's location.
 The Locations pane has its own **Export** button, beside the button that adds a location. It saves
 the whole tree as a **CSV**, **TSV**, an **Excel workbook (.xlsx)**, **JSON**, a **Markdown**
 table, a printable **HTML** page or **plain text** — one row per location, carrying its full path
-(so *"Drawer 3"* still means something outside Gubbins), its icon and description, how many items
+(so *"Drawer 3"* still means something outside itemGubbins), its icon and description, how many items
 it holds, its capacity, size, walk order and dead-stock setting.
 
 The file always covers **every** location, including archived ones and anything a tag chip or the
@@ -494,7 +494,7 @@ you're looking at.
 ## Going deeper: batches
 
 Beneath each location, stock can be split further into [[batches & lots|Batches-and-Lots]] —
-useful when different deliveries have different **expiry dates**, so Gubbins can consume the
+useful when different deliveries have different **expiry dates**, so itemGubbins can consume the
 oldest first.
 
 ## Related pages
@@ -506,5 +506,5 @@ oldest first.
   match reality, location by location.
 - **[[ABC, turnover & aging|ABC-Turnover-and-Aging]]** — dead-stock reporting, and how a
   location's setting passes down to the items inside it.
-- **[[Export & import|Export-and-Import]]** — every file format Gubbins writes, and what each one
+- **[[Export & import|Export-and-Import]]** — every file format itemGubbins writes, and what each one
   carries about a location.

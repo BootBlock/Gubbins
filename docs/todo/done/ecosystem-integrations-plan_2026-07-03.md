@@ -41,9 +41,9 @@ These are load-bearing — they are *why* the bridge exists and *why* it is safe
    **bridge** (`bridge/`), never in the browser bundle or the GitHub-Pages build. The PWA can
    only *read the OS* (share target, file handlers) and *write out* through user-chosen paths.
 2. **Off by default, per-capability opt-in.** Every new outbound / write-capable surface gets
-   its own `GUBBINS_BRIDGE_*` flag parsed by `bridge/src/config.ts` `parseBool` (default
+   its own `ITEMGUBBINS_BRIDGE_*` flag parsed by `bridge/src/config.ts` `parseBool` (default
    **off**), and is **logged at startup as a deliberate choice** — exactly like the existing
-   `GUBBINS_BRIDGE_ALLOW_WRITES` / `_ALLOW_PUSH` / `_MDNS`.
+   `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` / `_ALLOW_PUSH` / `_MDNS`.
 3. **No secret is ever advertised, logged, or committed.** Webhook/MQTT secrets live only in
    the git-ignored `bridge/.env`; `.env.example` holds placeholders. mDNS-style
    advertisements never carry the token. Self-audit every diff (`git diff --cached`).
@@ -135,9 +135,9 @@ every other "notify me / react to change" feature builds on.
 - [x] **Watcher integration:** a post-swap hook in `watcher.ts` that hands the new events to a
       registered set of sinks. Coalesce per generation and **cap fan-out** so a bulk import
       can't flood downstream (bounded batch + a "N more" summary event if exceeded).
-- [x] **Outbound webhooks** (`GUBBINS_BRIDGE_WEBHOOKS=on`, off by default): POST each event to
-      each configured `{ url, secret, events[] }` target. `X-Gubbins-Signature` = HMAC-SHA256
-      of the raw body (GitHub/Stripe pattern, `node:crypto`), a `X-Gubbins-Delivery` id,
+- [x] **Outbound webhooks** (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`, off by default): POST each event to
+      each configured `{ url, secret, events[] }` target. `X-ItemGubbins-Signature` = HMAC-SHA256
+      of the raw body (GitHub/Stripe pattern, `node:crypto`), a `X-ItemGubbins-Delivery` id,
       at-least-once with bounded exponential backoff + retry cap, and a per-target failure
       circuit so one dead URL can't stall the others. Target list from env/JSON (secrets in
       `.env` only).
@@ -165,7 +165,7 @@ every other "notify me / react to change" feature builds on.
   (bidirectional, heavier, needs a dep or a hand-rolled handshake). SSE wins for a read-only
   event feed.
 
-**Acceptance:** with `GUBBINS_BRIDGE_WEBHOOKS=on` and a local receiver, editing the fixture
+**Acceptance:** with `ITEMGUBBINS_BRIDGE_WEBHOOKS=on` and a local receiver, editing the fixture
 snapshot (e.g. dropping an item below its low-stock bound) delivers a signed `item.low_stock`
 webhook whose signature verifies; `curl -N .../api/v1/events` streams the same event live; with
 the flag **off**, no webhook fires and `/api/v1/events` is `404`. Read-only w.r.t. inventory.
@@ -182,15 +182,15 @@ stock movement that leaves an item low/empty additionally raises `item.low_stock
 read the just-swapped driver through the app repositories only (no bespoke SQL) and fan events
 to sinks; `watcher.ts` now **awaits** its post-swap hook so the pipeline always reads a live
 driver (no closed-driver race). Two opt-in sinks, both off by default: signed webhooks
-(`webhook.ts` — HMAC-SHA256 `X-Gubbins-Signature` over the raw body + `X-Gubbins-Delivery`,
+(`webhook.ts` — HMAC-SHA256 `X-ItemGubbins-Signature` over the raw body + `X-ItemGubbins-Delivery`,
 per-target FIFO queue, bounded backoff, failure circuit; targets/secrets in a git-ignored
 `webhooks.json`/`.env` only) and a read-only SSE stream `GET /api/v1/events` (`sse.ts` —
 bearer+rate-limit reuse, `Last-Event-ID` replay buffer, heartbeat, bounded clients).
-`GUBBINS_BRIDGE_EVENTS` / `_WEBHOOKS` flags (the latter implies the stream); `/api/v1/events`
+`ITEMGUBBINS_BRIDGE_EVENTS` / `_WEBHOOKS` flags (the latter implies the stream); `/api/v1/events`
 + the `BridgeEvent` schema added to `openapi.ts` and the regenerated `openapi.yaml` (drift
 guard extended). **Zero new dependencies.** 44 new bridge tests (321 total, all green); `tsc
 --noEmit` clean for bridge and app. A live `serve.mjs` smoke passed the acceptance verbatim:
-with `GUBBINS_BRIDGE_WEBHOOKS=on`, a low-stock edit delivered a signature-verified
+with `ITEMGUBBINS_BRIDGE_WEBHOOKS=on`, a low-stock edit delivered a signature-verified
 `item.low_stock` webhook and streamed the same event over SSE; with the flag off no webhook
 fired and `/api/v1/events` was `404`. **Review gate:** `/code-review high` ran; its one
 high-severity confirmed finding — the original `created_at` high-water-mark cursor silently
@@ -222,7 +222,7 @@ iCalendar emitter — no dependency — and stable per-source UIDs. Synthetic fi
 
 ## Phase EI-2 — iCalendar (`.ics`) subscription feed
 
-**Goal:** expose Gubbins' time-bearing facts as a read-only calendar any app (Google/Apple/
+**Goal:** expose itemGubbins' time-bearing facts as a read-only calendar any app (Google/Apple/
 Outlook/Thunderbird/Home Assistant) can **subscribe** to by URL.
 
 - [x] **`GET /api/v1/calendar.ics`** returning a `text/calendar` VCALENDAR. Auth: bearer token
@@ -249,13 +249,13 @@ Outlook/Thunderbird/Home Assistant) can **subscribe** to by URL.
 *per-type feeds* (recommended — cheap once the emitter exists).
 
 **Acceptance:** subscribing a calendar client to
-`http://127.0.0.1:8787/api/v1/calendar.ics?token=<t>` shows Gubbins loan/booking/maintenance/
+`http://127.0.0.1:8787/api/v1/calendar.ics?token=<t>` shows itemGubbins loan/booking/maintenance/
 warranty events; the feed validates as iCalendar; UIDs are stable across refetches.
 
 **Review gate:** `/code-review high`.
 
 **Outcome (2026-07-03).** Shipped in `bridge/src/ical/*` and merged to `main`. A read-only
-`GET /api/v1/calendar.ics` serves a `text/calendar` (RFC 5545) VCALENDAR of Gubbins' time-bearing
+`GET /api/v1/calendar.ics` serves a `text/calendar` (RFC 5545) VCALENDAR of itemGubbins' time-bearing
 facts. A small **hand-rolled iCalendar emitter** (`emitter.ts`, **zero dependencies**, same
 stdlib-first posture as the JSON-RPC / mDNS / YAML encoders) does TEXT escaping (`\ ; , \n` — and
 it collapses any `CR`/`LF` in a value to the literal `\n` escape, so a hostile item name can't
@@ -269,7 +269,7 @@ active + not-yet-passed), maintenance (`MaintenanceRepository.listUpcoming` + th
 no calendar date and are skipped), and warranty expiries (`ItemRepository.listWarrantyExpiring`
 over a generous decade horizon; the stored `YYYY-MM-DD` is used verbatim, no timezone maths). Each
 event carries a **stable per-source `UID`** (`loan-…` / `booking-…` / `maintenance-…` /
-`warranty-…`, suffixed `@gubbins.invalid` — the RFC 2606 reserved TLD, so no real host is
+`warranty-…`, suffixed `@itemgubbins.invalid` — the RFC 2606 reserved TLD, so no real host is
 committed), so a subscriber updates in place rather than duplicating on refetch; each source is
 bounded (5 000 events). **Auth:** the bearer token is accepted as a `?token=` query parameter
 **on the calendar path only** (calendar clients can't send an `Authorization` header) — scoped in
@@ -280,7 +280,7 @@ so the scoped token can't leak). The token-in-URL trade-off is documented in the
 separated) narrows the feed; an unknown type is a `400`. Added the `calendar` tag +
 `/api/v1/calendar.ics` path to `openapi.ts` and regenerated `openapi.yaml` (drift guard green).
 **Decisions at entry:** token-in-query default (documented) and per-type feeds — both taken as
-recommended; and **no new `GUBBINS_BRIDGE_*` flag** — the calendar is a read-only *pull* surface
+recommended; and **no new `ITEMGUBBINS_BRIDGE_*` flag** — the calendar is a read-only *pull* surface
 like `items.csv`, not an outbound/write capability, so it is always available (invariant #2 gates
 outbound/write surfaces, not reads). **Zero new dependencies.** 33 new bridge tests (354 total, all
 green — emitter units for folding/escaping/edge-date arithmetic, a feed test over a dedicated
@@ -327,7 +327,7 @@ pipeline; no new architecture.
       Foundry `Select` — see the app-wide Select convention). Map unknown/extra columns to
       notes or drop them explicitly, never silently mis-map.
 - [x] **Field coverage:** name, quantity, location, category, price/currency (via the Money/
-      currency conventions), identifiers (mpn/gtin), and notes — mapped to Gubbins fields;
+      currency conventions), identifiers (mpn/gtin), and notes — mapped to itemGubbins fields;
       unmapped source fields folded into `items.notes` with a clear provenance line.
 - [x] **Docs:** a "Migrating from another tool" section (PWA import docs / top-level README as
       appropriate) listing supported sources and how to export from each.
@@ -351,15 +351,15 @@ migration mappers** — Homebox, Grocy, Sortly, Snipe-IT, InvenTree — sit **in
 existing generalised-import pipeline as pure field-mappings: each is a declarative
 `{ signature, rules, exportHint }` spec, recognised by a set of header columns unique to that
 tool (`detectMigrationSource`, unambiguous — at most one matches), then `mapMigration` reshapes
-the *already-parsed* header + data-row matrix into the canonical Gubbins fields and hands it to
+the *already-parsed* header + data-row matrix into the canonical itemGubbins fields and hands it to
 the **unchanged** `buildImportPlanFromRows` → `applyCatalogImportPlan` (no forked pipeline, no
-new SQL, no new write path). Every column a source exports that has no clean Gubbins field —
+new SQL, no new write path). Every column a source exports that has no clean itemGubbins field —
 labels, tags, serial numbers, warranty dates, and each tool's **category/group name** — is
 folded into that item's `notes` with an "Imported from &lt;tool&gt;:" provenance line, so nothing
 is silently mis-mapped or lost; a native notes/description column is preserved and the fold
 appended. Identifier columns (model/part/barcode/IPN) target the `mpn` slot; asset-oriented
 Snipe-IT rows (no quantity column) gain a synthesised quantity of 1. **Category is deliberately
-folded, not mapped** — Gubbins categories are referenced by id (with per-category custom fields)
+folded, not mapped** — itemGubbins categories are referenced by id (with per-category custom fields)
 and the sources export only a name, so fabricating a `categoryId` would create a dangling
 reference; the name is kept in the provenance note for manual assignment. A one-line
 `applyMigration` bridge in `text-import.ts` adapts an `ImportExtraction` (no-op for free-form
@@ -395,9 +395,9 @@ install surface — high blast radius, so review carefully), then merge --no-ff 
 clean up. Update the
 EI-4 Outcome, then emit EI-5's continuation prompt as a raw fenced block. This
 is a PWA-side phase: register a web app manifest share_target (handled in src/sw.ts, since the
-PWA has no server) so "Share to Gubbins" from the OS share sheet opens a PRE-FILLED add-item
+PWA has no server) so "Share to itemGubbins" from the OS share sheet opens a PRE-FILLED add-item
 DRAFT the user confirms (never auto-commit); reuse the add-item enrichment / supplier-scraper /
-import seams to hydrate the draft. Add file_handlers and a web+gubbins: protocol handler.
+import seams to hydrate the draft. Add file_handlers and a web+itemgubbins: protocol handler.
 Manifest lives in the VitePWA config in vite.config.ts. Use Foundry primitives + design tokens
 for all UI. Synthetic examples only.
 ```
@@ -406,7 +406,7 @@ for all UI. Synthetic examples only.
 
 ## Phase EI-4 — Web Share Target + file / protocol handlers (inbound, PWA-side)
 
-**Goal:** open Gubbins *inbound* from the mobile OS — "Share to Gubbins" and deep links — so
+**Goal:** open itemGubbins *inbound* from the mobile OS — "Share to itemGubbins" and deep links — so
 capturing an item is one gesture. PWA-side; the service worker is the mechanism (no server).
 
 - [x] **`share_target`** in the web app manifest (VitePWA config in `vite.config.ts`): accept
@@ -417,11 +417,11 @@ capturing an item is one gesture. PWA-side; the service worker is the mechanism 
       hydrate it via the existing add-item enrichment: a shared URL → the supplier-scraper /
       Amazon-ASIN paths; shared text → the import parser; a shared image → the item image flow.
       The user reviews and confirms.
-- [x] **`file_handlers`:** register `.json` / `.csv` (and any Gubbins export type) to open the
+- [x] **`file_handlers`:** register `.json` / `.csv` (and any itemGubbins export type) to open the
       import dialog directly.
-- [x] **`protocol_handlers`:** a `web+gubbins:` handler (e.g. `web+gubbins://item/<id>`) for
+- [x] **`protocol_handlers`:** a `web+itemgubbins:` handler (e.g. `web+itemgubbins://item/<id>`) for
       deep links from notes/other apps.
-- [x] **Docs:** a short "Add to Gubbins from other apps" section (install the PWA, then Share /
+- [x] **Docs:** a short "Add to itemGubbins from other apps" section (install the PWA, then Share /
       open-with / deep-link).
 - [x] **Tests:** unit-test the SW share-intercept payload handling and the draft-hydration
       mapping (URL vs. text vs. image); a smoke that a shared URL lands on a pre-filled draft.
@@ -432,19 +432,19 @@ capturing an item is one gesture. PWA-side; the service worker is the mechanism 
 share maps to* — confirm the URL→scraper / text→import / image→image-flow mapping.
 
 **Acceptance:** with the PWA installed, sharing a product URL from the OS share sheet opens
-Gubbins on a pre-filled add-item draft; opening a `.csv` via the OS routes to the import
+itemGubbins on a pre-filled add-item draft; opening a `.csv` via the OS routes to the import
 dialog; all new UI uses Foundry primitives + design tokens.
 
 **Review gate:** `/code-review high` (touches the SW / install surface — high blast radius; review carefully).
 
 **Outcome (2026-07-03).** Shipped in `src/features/share/*` + three new routes and merged to
-`main` (merge `7bd49c9`, feature commit `3645977`). Gubbins now opens **inbound** from the
+`main` (merge `7bd49c9`, feature commit `3645977`). itemGubbins now opens **inbound** from the
 mobile OS — every path landing on a **reviewable draft the user confirms** (never auto-committed,
 the non-negotiable decision-at-entry). The web app manifest (VitePWA config in `vite.config.ts`)
-declares three surfaces, all relative to the `/Gubbins/` scope: a **`share_target`** (`POST` +
+declares three surfaces, all relative to the `/itemGubbins/` scope: a **`share_target`** (`POST` +
 `multipart/form-data`, so a shared image file can arrive), **`file_handlers`** for
-`.csv/.tsv/.json/.md/.txt`, and a **`web+gubbins:` `protocol_handler`**. Because the PWA has no
-server, the **service worker** (`src/sw.ts`) is the mechanism: a "Share to Gubbins" `POST` to the
+`.csv/.tsv/.json/.md/.txt`, and a **`web+itemgubbins:` `protocol_handler`**. Because the PWA has no
+server, the **service worker** (`src/sw.ts`) is the mechanism: a "Share to itemGubbins" `POST` to the
 share path is intercepted, parsed (`parseShareForm`), stashed in a dedicated **Cache Storage inbox**
 (`share-inbox.ts`, origin-anchored keys so the worker-writer and page-reader derive an identical
 key without sharing the base-path build constant), and answered with a `303` redirect to
@@ -460,7 +460,7 @@ era) so a listing link fills the SKU/MPN **and** pre-seeds the supplier-scraper 
 pre-filled through new optional props: `CreateItemDialog` gained `initialValues` + `initialImage`
 (the shared image is attached after create, best-effort, via `useAddItemImage`); `ImportDataDialog`
 gained `initialText`/`initialFilename` (a `file_handlers` launch consumes `window.launchQueue`);
-`web+gubbins://item/<id>` opens `ItemDetailDialog`, `add?…` opens a draft, anything else falls back
+`web+itemgubbins://item/<id>` opens `ItemDetailDialog`, `add?…` opens a draft, anything else falls back
 to inventory. All UI is Foundry primitives + design tokens (a shared `LandingScaffold` wires the
 `PageHeader` + `<main id="main-content">` + skip-link + spinner shell once). **Decisions at entry:**
 always a reviewable draft (taken, non-negotiable) and the URL→scraper/ASIN, text→name+note,
@@ -491,7 +491,7 @@ worktree off local HEAD (git worktree add .claude/worktrees/ecosystem-mqtt -b
 feat/ecosystem-mqtt HEAD), follow the "How every phase runs" loop and the top-of-doc
 invariants, gate with /code-review high before merging, then merge --no-ff into main and
 clean up. Update the EI-5 Outcome, then emit EI-6's continuation prompt as a raw fenced block.
-Add an opt-in (GUBBINS_BRIDGE_MQTT=on, off by default) mode where the bridge connects OUT to a
+Add an opt-in (ITEMGUBBINS_BRIDGE_MQTT=on, off by default) mode where the bridge connects OUT to a
 user's MQTT broker and publishes inventory state + the EI-1 events to topics, optionally
 emitting Home Assistant MQTT-discovery config so HA auto-creates entities with NO custom
 component. DECISION AT ENTRY: hand-rolled MQTT 3.1.1 publish-only client (preserve zero-dep)
@@ -508,15 +508,15 @@ explicitly; this is the sanctioned place to reconsider the zero-dependency rule.
 pipelines, and especially Home Assistant) by **publishing out** to the user's MQTT broker —
 optionally auto-creating HA entities with **no custom component at all**.
 
-- [x] **Opt-in outbound MQTT client** (`GUBBINS_BRIDGE_MQTT=on`, off by default):
-      `GUBBINS_BRIDGE_MQTT_URL` + optional `_MQTT_USERNAME` / `_MQTT_PASSWORD` (all in `.env`).
+- [x] **Opt-in outbound MQTT client** (`ITEMGUBBINS_BRIDGE_MQTT=on`, off by default):
+      `ITEMGUBBINS_BRIDGE_MQTT_URL` + optional `_MQTT_USERNAME` / `_MQTT_PASSWORD` (all in `.env`).
       The bridge is an MQTT **client** connecting *out* — no inbound port, so it doesn't
       violate "no inbound server".
-- [x] **Publish topics:** item/location state under `gubbins/…/state` (retained, JSON) and the
-      **EI-1 events** under `gubbins/event/…`. Reuse the EI-1 event model — do not fork it.
+- [x] **Publish topics:** item/location state under `itemgubbins/…/state` (retained, JSON) and the
+      **EI-1 events** under `itemgubbins/event/…`. Reuse the EI-1 event model — do not fork it.
 - [x] **Home Assistant MQTT discovery (optional, own sub-flag):** emit
-      `homeassistant/<component>/gubbins_<id>/config` topics so HA auto-creates low-stock
-      binary sensors, per-location count sensors, etc. — **no** `custom_components/gubbins`
+      `homeassistant/<component>/itemgubbins_<id>/config` topics so HA auto-creates low-stock
+      binary sensors, per-location count sensors, etc. — **no** `custom_components/itemgubbins`
       needed for this path. Document how it relates to the existing custom component (they are
       alternatives; a user picks one).
 - [x] **Resilience:** reconnect with backoff, an availability/LWT topic (`online`/`offline`),
@@ -535,14 +535,14 @@ dependency (licence, maintenance, popularity, transitive surface) per CLAUDE.md,
 the choice + rationale in the Outcome. Default lean: **hand-rolled publish-only** if the subset
 stays small; otherwise the vetted dep.
 
-**Acceptance:** with `GUBBINS_BRIDGE_MQTT=on` pointed at a local broker (e.g. Mosquitto),
-Gubbins state + events appear on the expected topics; with HA discovery on, HA shows Gubbins
+**Acceptance:** with `ITEMGUBBINS_BRIDGE_MQTT=on` pointed at a local broker (e.g. Mosquitto),
+itemGubbins state + events appear on the expected topics; with HA discovery on, HA shows itemGubbins
 entities without the custom component; with the flag off, nothing connects.
 
 **Review gate:** `/code-review high` (networking + the dependency decision; review carefully).
 
 **Outcome (2026-07-03).** Shipped in `bridge/src/mqtt/*` and merged to `main`. An opt-in
-(`GUBBINS_BRIDGE_MQTT=on`, off by default) mode connects the bridge **out** to the operator's MQTT
+(`ITEMGUBBINS_BRIDGE_MQTT=on`, off by default) mode connects the bridge **out** to the operator's MQTT
 broker (an MQTT *client* dialling out — **no inbound port**, so the "no inbound server" posture
 holds) and publishes inventory state + the EI-1 change events. **Dependency decision (the
 sanctioned reconsideration of the zero-dependency rule): hand-rolled.** The `mqtt` npm client is
@@ -558,30 +558,30 @@ projection through the app repositories**, no bespoke SQL, reusing the EI-1 `isL
 seams so the low/out-of-stock counts can never drift from the `item.low_stock` / `item.out_of_stock`
 events; system buckets `Unassigned`/`In Transit` are excluded as HA-sensor clutter), and
 `discovery.ts` (Home Assistant MQTT-discovery config builder) — are all unit-tested directly, and
-`publisher.ts` orchestrates them: it is an EI-1 **`EventSink`** (each event → `gubbins/event/<type>`,
-not retained) **and** publishes **retained** state per generation (`gubbins/summary/state`,
-`gubbins/location/<id>/state`), reusing the event model (never forked). Availability is a retained
-`gubbins/status` topic — `online` on each (re)connect and `offline` as the connection's **Last-Will**
+`publisher.ts` orchestrates them: it is an EI-1 **`EventSink`** (each event → `itemgubbins/event/<type>`,
+not retained) **and** publishes **retained** state per generation (`itemgubbins/summary/state`,
+`itemgubbins/location/<id>/state`), reusing the event model (never forked). Availability is a retained
+`itemgubbins/status` topic — `online` on each (re)connect and `offline` as the connection's **Last-Will**
 (ungraceful death flips it automatically) and on graceful stop. **Resilience:** reconnect with
 bounded backoff, keep-alive pings with **half-open detection** (two unanswered pings → force
 reconnect rather than black-holing publishes to a dead socket), and offline **retained-only**
 buffering (transient events are dropped rather than replayed stale after an outage; retained state is
 re-announced on reconnect, along with the discovery layout so a broker that restarted without
 persistence re-learns everything). **Home Assistant discovery** is a second sub-flag
-(`GUBBINS_BRIDGE_MQTT_DISCOVERY=on`): it emits retained `homeassistant/.../config` topics so HA
+(`ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY=on`): it emits retained `homeassistant/.../config` topics so HA
 auto-creates the four count sensors + a low-stock `binary_sensor` + one sensor per user location
-under a single "Gubbins" device with **no custom component at all** (documented as an *alternative*
+under a single "itemGubbins" device with **no custom component at all** (documented as an *alternative*
 to the custom component — "Option C" in `homeassistant/README.md`; a removed location clears its
-retained state + discovery entity so no ghost sensors linger). Config: `GUBBINS_BRIDGE_MQTT[_URL|
+retained state + discovery entity so no ghost sensors linger). Config: `ITEMGUBBINS_BRIDGE_MQTT[_URL|
 _USERNAME|_PASSWORD|_PREFIX|_CLIENT_ID|_DISCOVERY|_DISCOVERY_PREFIX]` (secrets in `.env` only, never
 logged; the broker URL is parsed once at startup and only its host/port label is logged). Enabling
 MQTT turns the internal event pipeline on **without** exposing the SSE HTTP endpoint (that stays
-gated by `GUBBINS_BRIDGE_EVENTS` / `_WEBHOOKS`) — per-capability opt-in. **Zero new dependencies.**
+gated by `ITEMGUBBINS_BRIDGE_EVENTS` / `_WEBHOOKS`) — per-capability opt-in. **Zero new dependencies.**
 61 new bridge tests (415 total, all green; `tsc --noEmit` clean for bridge and app). A live
 `serve.mjs` smoke against a **throwaway in-process MQTT broker** passed the acceptance verbatim (15
 checks): with the flag on, the bridge connected out, published retained `online` + summary + per-
 location state + all six HA discovery configs, and — after a snapshot change dropped an item below
-its low-stock bound — published live `gubbins/event/stock.adjusted` + `item.low_stock` (non-
+its low-stock bound — published live `itemgubbins/event/stock.adjusted` + `item.low_stock` (non-
 retained); with the flag off, the broker saw **no connection**. **Review gate:** `/code-review high`
 ran (correctness + cleanup/conventions finder angles, then verification). It caught, and this phase
 fixed: (1) a **stale-retained-topic** leak — a removed location's retained state + HA entity now
@@ -608,8 +608,8 @@ up. Update the EI-6 Outcome, then emit EI-7's continuation prompt as a raw fence
 cheap standards read-surfaces on the bridge: GET /api/v1/activity.rss (+ .atom, .json) rendering
 the Phase 80 activity feed (item_history projection, reuse the EI-1 event model / activity-kind
 seams) via a hand-rolled emitter (no dependency), and GET /metrics in OpenMetrics/Prometheus
-text format (gubbins_items_total, gubbins_low_stock_items, gubbins_locations_total,
-gubbins_out_of_stock_items, storage/fullness gauges). Add both to the OpenAPI spec. Synthetic
+text format (itemgubbins_items_total, itemgubbins_low_stock_items, itemgubbins_locations_total,
+itemgubbins_out_of_stock_items, storage/fullness gauges). Add both to the OpenAPI spec. Synthetic
 fixtures only.
 ```
 
@@ -625,8 +625,8 @@ and machine metrics for Grafana/Prometheus home-labs (the same audience running 
       event model and the `activity-kind` / `describeHistoryEntry` seams. Hand-rolled XML/JSON
       emitter (same posture as the YAML/iCal emitters — **no dependency**). Bounded item count.
 - [x] **`GET /metrics`** in OpenMetrics/Prometheus text format:
-      `gubbins_items_total`, `gubbins_low_stock_items`, `gubbins_out_of_stock_items`,
-      `gubbins_locations_total`, and storage/fullness gauges — counts sourced through the
+      `itemgubbins_items_total`, `itemgubbins_low_stock_items`, `itemgubbins_out_of_stock_items`,
+      `itemgubbins_locations_total`, and storage/fullness gauges — counts sourced through the
       existing repositories, never bespoke SQL. Decide auth posture (recommend:
       same bearer token; document if left open for a scrape job on loopback).
 - [x] **Docs + spec:** `bridge/README.md` "Feeds & metrics" section (a Grafana/Prometheus
@@ -638,14 +638,14 @@ and machine metrics for Grafana/Prometheus home-labs (the same audience running 
 **Decisions to confirm at entry:** *feed auth* (token vs. open-on-loopback) and *metrics auth*
 (recommend token; note the common "scrape on loopback" exception).
 
-**Acceptance:** a feed reader subscribed to `/api/v1/activity.rss` shows recent Gubbins
+**Acceptance:** a feed reader subscribed to `/api/v1/activity.rss` shows recent itemGubbins
 activity; `curl .../metrics` returns valid OpenMetrics a Prometheus scrape accepts.
 
 **Review gate:** `/code-review high`.
 
 **Outcome (2026-07-03).** Shipped in `bridge/src/feeds/*` and merged to `main`. Two cheap,
 standards-based **read** surfaces, both read-only *pulls* like `calendar.ics` / `items.csv` — so,
-per invariant #2 (which gates only *outbound/write* capabilities), **no `GUBBINS_BRIDGE_*` flag**;
+per invariant #2 (which gates only *outbound/write* capabilities), **no `ITEMGUBBINS_BRIDGE_*` flag**;
 they are always available and gated only by the bearer token. **(1) Syndication feeds.** `GET
 /api/v1/activity.{rss,atom,json}` render the Phase 80 cross-item **activity log** (the
 `item_history` projection the app's Activity screen shows), newest-first, in RSS 2.0, Atom 1.0 and
@@ -657,12 +657,12 @@ through `ItemRepository.getHistoryFeed` (no bespoke SQL); three **hand-rolled em
 (`emitters.ts`, **zero dependencies** — the same stdlib-first posture as the iCal/YAML/mDNS
 encoders) serialise it, with `escapeXml` on every human string (a hostile item name can't inject
 feed structure) and `JSON.stringify` (structure, not concatenation) for JSON Feed. Each entry
-carries a **stable, host-free URN id** (`urn:gubbins:activity:<ledger-id>` — no real host committed,
+carries a **stable, host-free URN id** (`urn:itemgubbins:activity:<ledger-id>` — no real host committed,
 so a reader updates in place, not duplicates); `?limit=` narrows the window (clamped `[1, 50]`).
 **(2) Prometheus `/metrics`.** At the **root** `/metrics` (the scrape convention, not under
 `/api/v1`), a `text/plain; version=0.0.4` exposition a Prometheus scrape accepts directly:
-`gubbins_items_total`, `gubbins_low_stock_items`, `gubbins_out_of_stock_items`,
-`gubbins_locations_total`, plus per-location `gubbins_location_items` / `_capacity` /
+`itemgubbins_items_total`, `itemgubbins_low_stock_items`, `itemgubbins_out_of_stock_items`,
+`itemgubbins_locations_total`, plus per-location `itemgubbins_location_items` / `_capacity` /
 `_fullness_ratio` (labelled by `location_id` + `location`). The projection reads through
 `ItemRepository` / `LocationRepository` only; the pure `metrics-format.ts` renders it (`escapeLabel`
 guards the one free-text sink). **Auth (decisions at entry):** *feeds* accept the token in the
@@ -701,9 +701,9 @@ feat/ecosystem-docs HEAD), follow the "How every phase runs" loop and the top-of
 invariants, gate with /code-review high before merging, then merge --no-ff into main and clean
 up. This is the FINAL phase: update ALL integration docs to detail EXACTLY what is now
 supported — bridge/README.md, the MCP server section + tool table, homeassistant/README.md and
-custom_components/gubbins docs, the top-level README's integration section, and make the
+custom_components/itemgubbins docs, the top-level README's integration section, and make the
 OpenAPI spec complete for every /api/v1 surface. Add a single "permission & security matrix"
-listing every GUBBINS_BRIDGE_* opt-in flag and what it exposes. Verify every example is
+listing every ITEMGUBBINS_BRIDGE_* opt-in flag and what it exposes. Verify every example is
 synthetic. After merging, mark the whole plan complete in the plan doc and update the memory
 index. There is NO next phase — emit an "all phases complete" summary instead of a continuation
 prompt.
@@ -724,7 +724,7 @@ is much larger. Close the loop so a stranger can discover and use every capabili
       their real I/O shapes (the tool table), the `mcpServers` config example, transport
       (stdio) and its trust boundary, and what is *not* supported (HTTP transport, write tools)
       so expectations are correct.
-- [x] **Home Assistant docs:** `homeassistant/README.md` + `custom_components/gubbins` — detail
+- [x] **Home Assistant docs:** `homeassistant/README.md` + `custom_components/itemgubbins` — detail
       the custom-component path **and** the new MQTT-discovery path (EI-5) as alternatives, the
       conversation intent, the sensor, zeroconf discovery, and the exact bridge contract each
       relies on.
@@ -733,7 +733,7 @@ is much larger. Close the loop so a stranger can discover and use every capabili
       share target/importers; metrics) with the opt-in posture stated once, clearly.
 - [x] **OpenAPI completeness:** every `/api/v1` path added across EI-1…EI-6 is in
       `bridge/src/openapi.ts` + `openapi.yaml`, drift-guard green.
-- [x] **Permission & security matrix:** one table listing every `GUBBINS_BRIDGE_*` flag, its
+- [x] **Permission & security matrix:** one table listing every `ITEMGUBBINS_BRIDGE_*` flag, its
       default (off), what it exposes, whether it can write, and where its secret lives — the
       single place a user reasons about what they've turned on.
 - [x] **Final audit:** re-confirm no secret/real-data anywhere across all new files, fixtures,
@@ -753,16 +753,16 @@ missing cross-cutting artefact. **`bridge/README.md`:** the stale top-of-file **
 map of the whole surface — always-on reads (`/health`/`/search`/`/where`, `/api/v1/*`, CSV,
 calendar, feeds, `/metrics`, MCP) vs. the per-flag opt-ins — pointing at the new matrix and both
 plan docs. A new **"Permission & security matrix"** section (the phase's headline deliverable) is
-the single authoritative table: one row per `GUBBINS_BRIDGE_*` capability flag
+the single authoritative table: one row per `ITEMGUBBINS_BRIDGE_*` capability flag
 (`ALLOW_WRITES`, `ALLOW_PUSH`, `EVENTS`, `WEBHOOKS`, `MQTT`, `MQTT_DISCOVERY`, `MDNS`) giving
 default (all **off**), what it turns on, direction (inbound/outbound/advertise), whether it can
 **write inventory**, and **where its secret lives** — preceded by an "always on (no flag) —
 token-gated reads only" table so a reader sees exactly what is exposed with zero flags set. The
 rest of `bridge/README.md` (events/webhooks/SSE, calendar, MQTT, feeds/metrics, writes, push,
 mDNS, the MCP tool table, the config reference) was audited against the code and found accurate —
-the **six MCP tools** in the table match `mcp/tools.ts` exactly (`gubbins_search`,
-`gubbins_where_is`, `gubbins_get_item`, `gubbins_list_locations`, `gubbins_list_categories`,
-`gubbins_list_capabilities`), and stdio-transport / no-network-token / read-only posture is
+the **six MCP tools** in the table match `mcp/tools.ts` exactly (`itemgubbins_search`,
+`itemgubbins_where_is`, `itemgubbins_get_item`, `itemgubbins_list_locations`, `itemgubbins_list_categories`,
+`itemgubbins_list_capabilities`), and stdio-transport / no-network-token / read-only posture is
 correctly stated. **Top-level `README.md`:** the bridge "What it gives you" list gained the three
 surfaces it was missing — the subscribable **calendar**, **syndication feeds + Prometheus
 `/metrics`**, and opt-in **change events** (webhooks + SSE) — plus a closing pointer to the
@@ -771,8 +771,8 @@ share-target/file-handler (EI-4) sections were already present and accurate. **H
 `homeassistant/README.md` already documents all three install paths — the custom component
 (Option A), the no-code YAML recipe (Option B) and the EI-5 **MQTT-discovery** path (Option C) —
 plus the conversation intent, sensor, zeroconf discovery and the opt-in write service; the only
-`custom_components/gubbins` fix was a stale module docstring in `__init__.py` (it said setup wires
-"three things" and omitted the `gubbins.adjust_quantity` write service — corrected to four).
+`custom_components/itemgubbins` fix was a stale module docstring in `__init__.py` (it said setup wires
+"three things" and omitted the `itemgubbins.adjust_quantity` write service — corrected to four).
 **OpenAPI completeness:** every served `/api/v1` route — including the opt-in `POST` writes
 (`adjust-quantity`/`adjust-gauge`), `POST /api/v1/snapshot`, the SSE `/api/v1/events`, calendar,
 the three activity feeds and the root `/metrics` — is present in `openapi.ts` / `openapi.yaml`;

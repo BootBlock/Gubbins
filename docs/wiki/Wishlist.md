@@ -43,7 +43,7 @@ list to a [[purchase order|Purchase-Orders]] instead, if you're ready to actuall
 ## Removing a wish
 
 The bin on a row removes that wish, along with its note, link and target price. It can't be
-undone and the removal reaches your other devices, so Gubbins names the wish and asks before it
+undone and the removal reaches your other devices, so itemGubbins names the wish and asks before it
 removes anything.
 
 > **ℹ️ Note**

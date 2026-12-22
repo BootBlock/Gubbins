@@ -10,7 +10,7 @@ export function AppErrorBoundary({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary
       FallbackComponent={SafeMode}
-      onError={(error, info) => console.error('[gubbins] application crashed', error, info)}
+      onError={(error, info) => console.error('[itemgubbins] application crashed', error, info)}
     >
       {children}
     </ErrorBoundary>

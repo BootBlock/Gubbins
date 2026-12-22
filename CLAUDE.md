@@ -1,4 +1,4 @@
-# Gubbins — working conventions
+# itemGubbins — working conventions
 
 These rules apply to every agent and every change. Where a rule names a *memory note*, open that
 note before you do that kind of work: it holds the detail this file leaves out.
@@ -16,7 +16,7 @@ repository file (a question, a review, a pure `gh` operation) is exempt.
   or the removal deletes the primary checkout's `node_modules`.
 - Split independent pieces of work across sub-agents that run in parallel.
 
-Memory notes: *Gubbins concurrent agents worktrees*, *Worktree run app and tests*, *Worktree
+Memory notes: *itemGubbins concurrent agents worktrees*, *Worktree run app and tests*, *Worktree
 junction cleanup*.
 
 ## No secrets or personal data (mandatory)
@@ -72,7 +72,7 @@ at all.
 - **Keep accessibility:** roles and keyboard handlers, `aria-label` on icon-only buttons,
   `role="alert"` on errors, `LiveRegion` for status, and each screen's `<main id="main-content">`.
 
-Memory notes: *Pick a Gubbins design token by semantic role*, *No UI bodges*.
+Memory notes: *Pick an itemGubbins design token by semantic role*, *No UI bodges*.
 
 ## User-facing strings go through `t()` (mandatory)
 
@@ -94,7 +94,7 @@ no wiki update. Memory notes: *Wiki staged in repo*, *Wiki screenshot regenerati
 A comment that says one definition mirrors or must stay in sync with another is a promise nothing
 checks. Derive one from the other. Where they cannot share one, write a test that drives both and
 fails on drift, prove it by mutating one side, and name it in the comment. Memory note: *A
-mirrors-X comment in Gubbins needs a drift test*.
+mirrors-X comment in itemGubbins needs a drift test*.
 
 ## Plan docs carry a status (`docs/todo/`)
 
@@ -106,7 +106,7 @@ both, and a test enforces them. Memory note: *Docs todo status convention*.
 
 After any change to `package.json` dependencies, run `npm run lock` (Docker must be running) and
 commit the lockfile it writes. Never hand-edit the lockfile or commit one from a Windows
-`npm install`. Memory note: *The Gubbins lockfile must be resolved on Linux*.
+`npm install`. Memory note: *The itemGubbins lockfile must be resolved on Linux*.
 
 ## Verify before you land
 
@@ -120,9 +120,9 @@ commit the lockfile it writes. Never hand-edit the lockfile or commit one from a
 
 ## Actioning a GitHub issue
 
-A Gubbins issue URL, `#<id>` or "issue <id>" with no other instruction asks you to action that
+An itemGubbins issue URL, `#<id>` or "issue <id>" with no other instruction asks you to action that
 issue end to end, landing and closing it with no pause for approval. Read the memory note
-*Actioning a Gubbins issue end to end* first. If the message only asks for discussion, answer.
+*Actioning an itemGubbins issue end to end* first. If the message only asks for discussion, answer.
 
 ## Keep this file small (mandatory)
 

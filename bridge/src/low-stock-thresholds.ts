@@ -3,7 +3,7 @@
  * (issue #483) — the DB-facing half of `@/features/settings/shared-low-stock`.
  *
  * Every bridge surface that reports low stock — the `/api/v1/status` counts, the Prometheus
- * `gubbins_low_stock_items` gauge, the MQTT `gubbins/summary` counts and the derived
+ * `itemgubbins_low_stock_items` gauge, the MQTT `itemgubbins/summary` counts and the derived
  * `item.low_stock` events — reads its thresholds through here, so no two of them can apply a
  * different idea of "low". They used to take the shipped app defaults (`DEFAULT_LOW_STOCK`) instead, which
  * meant a user who raised the blanket in Settings saw the app's own Low Stock feed move while the

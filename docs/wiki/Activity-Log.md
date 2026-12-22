@@ -1,6 +1,6 @@
 # Activity log
 
-Gubbins keeps a **chronological ledger of every change** to your inventory — what happened, to
+itemGubbins keeps a **chronological ledger of every change** to your inventory — what happened, to
 what, and when. It's your audit trail and your undo-history-of-record.
 
 **Where to find it:** the **Activity** screen (a global feed), and the **Activity** tab on any
@@ -20,14 +20,14 @@ Just about every meaningful change is logged: creating and editing items, stock 
 revaluations, servicing, and more.
 
 Every entry is also recorded against **who** made it. On a single-person setup that's always the
-built-in **Admin** account, so it isn't something you need to think about — and Gubbins doesn't
+built-in **Admin** account, so it isn't something you need to think about — and itemGubbins doesn't
 clutter the list saying so. Turn on [[accounts|Users-and-Accounts]] and each entry shows the name of
 the person who made the change, under the time it happened. Deleting an account never rewrites its
 entries as somebody else's work: they move to the built-in **System** account, and that is what the
 log then names.
 
 An **exported** log always names the account, whether or not you use accounts, because the file is
-read away from Gubbins by someone who may not know how many people had access. So does the
+read away from itemGubbins by someone who may not know how many people had access. So does the
 cold-storage copy [[storage triage|Storage-Triage]] writes before pruning old history.
 
 - The **global Activity feed** shows everything across your inventory, newest first.

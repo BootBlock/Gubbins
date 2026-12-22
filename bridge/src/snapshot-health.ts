@@ -158,7 +158,7 @@ export function healthBody(
 export function stalenessCaveat(report: SnapshotHealthReport): string | null {
   if (!report.snapshotStale) return null;
   const parts = [
-    `Note: the Gubbins bridge is serving inventory data it knows is out of date — its last ` +
+    `Note: the itemGubbins bridge is serving inventory data it knows is out of date — its last ` +
       `${report.reloadFailures} attempts to reload the snapshot failed.`,
   ];
   if (report.lastReloadAt !== null) {

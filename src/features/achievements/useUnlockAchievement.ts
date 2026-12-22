@@ -7,7 +7,7 @@
  * from here rather than composing them itself.
  *
  * The two options exist because not every award is a moment:
- *  - `celebrate: false` records an achievement that was already true the first time Gubbins
+ *  - `celebrate: false` records an achievement that was already true the first time itemGubbins
  *    looked — an inventory that held two hundred items before this screen existed. There is
  *    nothing to congratulate anyone for having done a year ago, so it lands silently and with a
  *    `null` instant (see {@link useAchievementsStore}).

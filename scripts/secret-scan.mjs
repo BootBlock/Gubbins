@@ -4,7 +4,7 @@
  * The patterns and the placeholder rules live in `scripts/secret-detect.mjs` (unit tested); this
  * file is the git plumbing and the CLI around them.
  *
- * Gubbins is a PUBLIC repository where a committed secret is treated as build-breaking and is
+ * itemGubbins is a PUBLIC repository where a committed secret is treated as build-breaking and is
  * effectively permanent once pushed (see CLAUDE.md). The pre-commit hook is the fast, local
  * first line of defence, but it runs only on a developer's machine, only against staged lines,
  * and can be skipped with `git commit --no-verify` or simply by never running `npm install`.

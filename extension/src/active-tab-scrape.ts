@@ -5,14 +5,14 @@
  * import reuses the existing §9 machinery; the only new thing is *where the Document comes
  * from*. The background worker injects this bundle (via `chrome.scripting.executeScript`
  * under the `activeTab` permission) into the tab the user is viewing, but only after an
- * explicit user gesture — a toolbar click or the "Add to Gubbins" context-menu item. It
+ * explicit user gesture — a toolbar click or the "Add to itemGubbins" context-menu item. It
  * runs against the fully-rendered, session-authenticated DOM the user already sees, so the
  * price is present and correct and there is no bot challenge (contrast the declined,
  * ToS-hostile Path A1 background fetch).
  *
  * It reuses the shared, unit-tested Strategy parsers ({@link runParser}) **verbatim** — they
  * already operate on a standard `Document` — and hands the typed outcome back to the
- * background worker, which routes it to an open Gubbins PWA tab (or queues it) over the
+ * background worker, which routes it to an open itemGubbins PWA tab (or queues it) over the
  * origin-verified §9 protocol. It never fetches, stores cookies, or reads anything but the
  * page's own DOM.
  */

@@ -1,40 +1,40 @@
 /**
- * `web+gubbins:` protocol-handler parsing (pure, DOM-free, exhaustively testable).
+ * `web+itemgubbins:` protocol-handler parsing (pure, DOM-free, exhaustively testable).
  *
- * Gubbins registers a `web+gubbins:` protocol handler in its web app manifest (see the VitePWA
- * config in `vite.config.ts`), so a link like `web+gubbins://item/<id>` in a note-taking app or
+ * itemGubbins registers a `web+itemgubbins:` protocol handler in its web app manifest (see the VitePWA
+ * config in `vite.config.ts`), so a link like `web+itemgubbins://item/<id>` in a note-taking app or
  * another tool deep-links straight into the installed PWA. The browser routes such a click to the
  * handler URL with the full custom-scheme link as a query parameter; the deep-link landing route
  * ({@link ../../routes/deep-link}) hands that raw string here to decide what to open.
  *
  * Two intents are recognised, both **read/draft only** — a deep link never mutates inventory on its
  * own:
- *   - `web+gubbins://item/<id>` opens that item's detail dialog.
- *   - `web+gubbins://add?url=…&title=…&text=…` opens a pre-filled add-item draft (the same reviewable
+ *   - `web+itemgubbins://item/<id>` opens that item's detail dialog.
+ *   - `web+itemgubbins://add?url=…&title=…&text=…` opens a pre-filled add-item draft (the same reviewable
  *     draft the share target produces — {@link ./share-draft}).
  * Anything else is `unknown`, and the route falls back to the inventory screen.
  */
 import type { SharePayload } from './share-draft';
 
-/** The Gubbins custom-scheme prefix (mandated form: a `web+` scheme, per the manifest spec). */
-export const GUBBINS_SCHEME = 'web+gubbins:';
+/** The itemGubbins custom-scheme prefix (mandated form: a `web+` scheme, per the manifest spec). */
+export const ITEMGUBBINS_SCHEME = 'web+itemgubbins:';
 
 /** A parsed deep-link intent. */
 export type DeepLinkIntent =
   { kind: 'item'; id: string } | { kind: 'add'; payload: SharePayload } | { kind: 'unknown' };
 
 /**
- * Parse a raw `web+gubbins:` link into an intent. Tolerates both the authority form
- * (`web+gubbins://item/<id>`) and the opaque form (`web+gubbins:item/<id>`); a missing or
+ * Parse a raw `web+itemgubbins:` link into an intent. Tolerates both the authority form
+ * (`web+itemgubbins://item/<id>`) and the opaque form (`web+itemgubbins:item/<id>`); a missing or
  * foreign scheme, or an unrecognised action, yields `{ kind: 'unknown' }` so the caller can
  * fall back gracefully. Never throws.
  */
 export function parseDeepLink(raw: string): DeepLinkIntent {
   const trimmed = raw.trim();
-  if (!trimmed.toLowerCase().startsWith(GUBBINS_SCHEME)) return { kind: 'unknown' };
+  if (!trimmed.toLowerCase().startsWith(ITEMGUBBINS_SCHEME)) return { kind: 'unknown' };
 
   // Strip the scheme and any `//` authority marker, leaving `<action>/<rest>?<query>`.
-  const body = trimmed.slice(GUBBINS_SCHEME.length).replace(/^\/\//, '');
+  const body = trimmed.slice(ITEMGUBBINS_SCHEME.length).replace(/^\/\//, '');
   if (body.length === 0) return { kind: 'unknown' };
 
   const [pathPart = '', queryPart = ''] = body.split('?', 2);

@@ -34,7 +34,7 @@ const state = () => usePreferencesStore.getState();
  * the store's current one so `migrate` stays out of the way unless a test wants it.
  */
 function rehydrateFrom(persisted: unknown, version = 3): void {
-  localStorage.setItem('gubbins:preferences', JSON.stringify({ state: persisted, version }));
+  localStorage.setItem('itemgubbins:preferences', JSON.stringify({ state: persisted, version }));
   void usePreferencesStore.persist.rehydrate();
 }
 

@@ -160,7 +160,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Gubbins $VERSION — deployed to GitHub Pages by run $GITHUB_RUN_ID."
+          git tag -a "$TAG" -m "itemGubbins $VERSION — deployed to GitHub Pages by run $GITHUB_RUN_ID."
           git push origin "refs/tags/$TAG"
           echo "Recorded release $TAG at $GITHUB_SHA."
 
@@ -168,8 +168,8 @@ jobs:
       # releases API, and that API is the only place HACS looks: a repository with no releases
       # is tracked by its default branch instead, and HACS then compares the commit it installed
       # against the head of `main`. Every commit pushed here therefore told every Home Assistant
-      # user that the Gubbins integration had an update — several times a day, for changes that
-      # never touched `custom_components/gubbins/`. With releases present, HACS tracks the latest
+      # user that the itemGubbins integration had an update — several times a day, for changes that
+      # never touched `custom_components/itemgubbins/`. With releases present, HACS tracks the latest
       # release tag, so an update appears when a version is actually published.
       #
       # A separate step from the tagging above, not an extra line inside it: the tag step returns
@@ -192,6 +192,6 @@ jobs:
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "Gubbins $VERSION" \
+            --title "itemGubbins $VERSION" \
             --generate-notes
           echo "Published release $TAG."

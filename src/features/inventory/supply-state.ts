@@ -2,7 +2,7 @@
  * Per-item **supply state** (issue #88) — the procurement answer to "does this item need me
  * to do anything?", derived rather than stored.
  *
- * Gubbins already knows both halves of this independently: whether an item has fallen to its
+ * itemGubbins already knows both halves of this independently: whether an item has fallen to its
  * reorder point ({@link isLow} / on-hand zero) and how much is inbound on an open purchase
  * order ({@link PurchaseOrderRepository.onOrderQtyForItem}). What it lacked was a *name* for
  * the combination, so each surface re-derived its own ad-hoc version — the Low Stock widget's

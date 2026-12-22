@@ -66,36 +66,36 @@ export function toDefaults<T>(store: ResettableStore<T>): () => void {
  * the same `localStorage` key the erase catalog removes.
  */
 export const LOCAL_STORE_RESETS: Readonly<Record<string, (() => void) | null>> = {
-  'gubbins:preferences': toDefaults(usePreferencesStore),
-  'gubbins:layout': toDefaults(useLayoutStore),
-  'gubbins:saved-searches': toDefaults(useSavedSearchesStore),
-  'gubbins:modules': toDefaults(useModulesStore),
-  'gubbins:dismissed-alerts': toDefaults(useDismissedAlertsStore),
-  'gubbins:notified-reminders': toDefaults(useNotifiedRemindersStore),
-  'gubbins:auth': toDefaults(useAuthStore),
+  'itemgubbins:preferences': toDefaults(usePreferencesStore),
+  'itemgubbins:layout': toDefaults(useLayoutStore),
+  'itemgubbins:saved-searches': toDefaults(useSavedSearchesStore),
+  'itemgubbins:modules': toDefaults(useModulesStore),
+  'itemgubbins:dismissed-alerts': toDefaults(useDismissedAlertsStore),
+  'itemgubbins:notified-reminders': toDefaults(useNotifiedRemindersStore),
+  'itemgubbins:auth': toDefaults(useAuthStore),
   // Resetting also returns the derived authority and actor to their defaults, so an erase
   // leaves the app in the same state as a fresh install rather than mid-session.
-  'gubbins:session': toDefaults(useSessionStore),
-  'gubbins:sync-conflicts': toDefaults(useSyncConflictsStore),
-  'gubbins:export': toDefaults(useExportStore),
-  'gubbins:pwa-update-snooze': toDefaults(usePwaUpdateSnoozeStore),
-  'gubbins:location-expansion': toDefaults(useLocationExpansionStore),
-  'gubbins:audit-session': toDefaults(useAuditSessionStore),
+  'itemgubbins:session': toDefaults(useSessionStore),
+  'itemgubbins:sync-conflicts': toDefaults(useSyncConflictsStore),
+  'itemgubbins:export': toDefaults(useExportStore),
+  'itemgubbins:pwa-update-snooze': toDefaults(usePwaUpdateSnoozeStore),
+  'itemgubbins:location-expansion': toDefaults(useLocationExpansionStore),
+  'itemgubbins:audit-session': toDefaults(useAuditSessionStore),
   // The stock-take's unfinished count sheets (issue #587). A dialog left open holds its sheet in
   // React state and would save it straight back on the next keystroke, so the live store has to
   // be emptied too — otherwise the erase would appear to undo itself mid-count.
-  'gubbins:count-drafts': toDefaults(useCountDraftStore),
-  'gubbins:milestones': toDefaults(useAchievementsStore),
+  'itemgubbins:count-drafts': toDefaults(useCountDraftStore),
+  'itemgubbins:milestones': toDefaults(useAchievementsStore),
   // Resetting the store also un-corrects the evaluation clock: `startClockSkew` subscribes to
   // `skewMs`, so clearing it here pushes 0 straight through to `setClockSkewMs`. The next boot
   // re-measures and re-applies a correction if the device clock really is wrong.
-  'gubbins:clock-skew': toDefaults(useClockSkewStore),
+  'itemgubbins:clock-skew': toDefaults(useClockSkewStore),
 
   // Read from storage on demand, so the erase already took effect — there is no retained copy to
   // reset, and no later write that could resurrect the removed value. (The two OAuth redirect
   // crumbs that used to sit here are `sessionStorage`, so no erase target removes them — see
   // their notes in `lib/storage-keys.ts`.)
-  'gubbins:google-drive-token': null,
+  'itemgubbins:google-drive-token': null,
 
   // Read once when the picker mounts; the next open picks up the default size.
   [EMOJI_PICKER_SIZE_KEY]: null,
@@ -149,7 +149,7 @@ export function resetLocalStores(
  * **The field resets must run first.** {@link resetLocalStores} finishes each key by removing it
  * again, precisely so the write its store reset provoked does not resurrect the key. A field reset
  * is another `setState` on `usePreferencesStore`, so running it *after* that removal writes
- * `gubbins:preferences` straight back — the erase reports success and the affected-count badge
+ * `itemgubbins:preferences` straight back — the erase reports success and the affected-count badge
  * still reads 1, which is the exact symptom issue #381's ordering exists to prevent. Run it first
  * and the key removal drops that write too.
  */

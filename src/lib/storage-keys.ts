@@ -1,10 +1,10 @@
 /**
- * The single registry of every `gubbins:`-namespaced browser-storage key (issue #378).
+ * The single registry of every `itemgubbins:`-namespaced browser-storage key (issue #378).
  *
  * Three consumers need to know which keys exist, and they used to each keep their own list:
  * the Danger Zone's erase catalog (`features/danger-zone/erase-targets.ts`), the backup
  * settings allow-list (`features/backup/backup-settings.ts`), and the Safe-Mode hard reset
- * (`app/error/safe-mode-actions.ts`). The reset is a blanket `gubbins:` prefix sweep, so it
+ * (`app/error/safe-mode-actions.ts`). The reset is a blanket `itemgubbins:` prefix sweep, so it
  * always caught everything — which is precisely what made the two *curated* lists drifting
  * behind it easy to miss: a new persisted store silently dropped out of erase and backup
  * while nothing appeared broken.
@@ -23,7 +23,7 @@
  *    since they also split the preferences blob by field; this flag records the same fact
  *    per key and the guard test asserts the two agree.
  *
- * `storage-keys.test.ts` scans the source tree for `'gubbins:…'` literals and fails when one
+ * `storage-keys.test.ts` scans the source tree for `'itemgubbins:…'` literals and fails when one
  * is missing here, so adding a store without registering it breaks the build rather than
  * quietly falling out of both curated lists.
  */
@@ -67,7 +67,7 @@ export interface StorageKeyEntry {
  * the key is defined *here* and imported by the picker, rather than at the call site where
  * no registry could see it.
  */
-export const EMOJI_PICKER_SIZE_KEY = 'gubbins:emoji-picker-size';
+export const EMOJI_PICKER_SIZE_KEY = 'itemgubbins:emoji-picker-size';
 
 /**
  * The heights of text boxes the user has dragged bigger (issue #615), keyed by the box's
@@ -75,7 +75,7 @@ export const EMOJI_PICKER_SIZE_KEY = 'gubbins:emoji-picker-size';
  * directly by `foundry/textarea-size.ts` rather than through a Zustand `persist` name, and a
  * key per control would leave the registry unable to name them.
  */
-export const TEXTAREA_SIZES_KEY = 'gubbins:textarea-sizes';
+export const TEXTAREA_SIZES_KEY = 'itemgubbins:textarea-sizes';
 
 /**
  * Records the app version that already auto-reloaded this tab to recover from a code chunk the
@@ -83,14 +83,14 @@ export const TEXTAREA_SIZES_KEY = 'gubbins:textarea-sizes';
  * here for the same reason as the key above — it is written directly rather than through a
  * Zustand `persist` name.
  */
-export const STALE_CHUNK_RELOAD_KEY = 'gubbins:stale-chunk-reload';
+export const STALE_CHUNK_RELOAD_KEY = 'itemgubbins:stale-chunk-reload';
 
 /**
  * Records that the user chose to open the database in this tab even though the single-tab
  * guard could not arbitrate (see `db/tab-lock.ts`). Defined here for the same reason as the
  * two keys above — it is written directly rather than through a Zustand `persist` name.
  */
-export const TAB_LOCK_OVERRIDE_KEY = 'gubbins:tab-lock-override';
+export const TAB_LOCK_OVERRIDE_KEY = 'itemgubbins:tab-lock-override';
 
 /**
  * When the automatic orphaned-image sweep last ran (issue #206), so it fires at most once per
@@ -98,7 +98,7 @@ export const TAB_LOCK_OVERRIDE_KEY = 'gubbins:tab-lock-override';
  * `features/maintenance/auto-orphan-sweep.ts` reads and writes it directly, not via a Zustand
  * `persist` name.
  */
-export const LAST_ORPHAN_SWEEP_KEY = 'gubbins:last-orphan-sweep';
+export const LAST_ORPHAN_SWEEP_KEY = 'itemgubbins:last-orphan-sweep';
 
 /**
  * The record that this device has held a database before, so a boot that has to create an empty
@@ -106,17 +106,17 @@ export const LAST_ORPHAN_SWEEP_KEY = 'gubbins:last-orphan-sweep';
  * reason as the keys above — `db/db-presence.ts` reads and writes it directly, not via a
  * Zustand `persist` name.
  */
-export const DB_PRESENCE_KEY = 'gubbins:db-presence';
+export const DB_PRESENCE_KEY = 'itemgubbins:db-presence';
 
 /**
  * Records that the user chose to stop waiting for cross-origin isolation and open the database
  * on the fallback VFS (see `lib/env/isolation-waiver.ts`). Defined here for the same reason as
  * the keys above — it is written directly rather than through a Zustand `persist` name.
  */
-export const ISOLATION_WAIVER_KEY = 'gubbins:isolation-waiver';
+export const ISOLATION_WAIVER_KEY = 'itemgubbins:isolation-waiver';
 
 /**
- * Every `gubbins:` key, in rough order of how user-visible it is. Keep this list exhaustive:
+ * Every `itemgubbins:` key, in rough order of how user-visible it is. Keep this list exhaustive:
  * the coverage test compares it against the literals in `src/`.
  *
  * @internal Exported for unit tests only.
@@ -124,28 +124,28 @@ export const ISOLATION_WAIVER_KEY = 'gubbins:isolation-waiver';
 export const STORAGE_KEYS = [
   // --- Preferences & layout (the only things a backup carries) ----------------------
   {
-    key: 'gubbins:preferences',
+    key: 'itemgubbins:preferences',
     store: 'usePreferencesStore',
     storage: 'local',
     eraseGroup: 'preferences',
     backupIncluded: true,
   },
   {
-    key: 'gubbins:layout',
+    key: 'itemgubbins:layout',
     store: 'useLayoutStore',
     storage: 'local',
     eraseGroup: 'dashboard-layout',
     backupIncluded: true,
   },
   {
-    key: 'gubbins:saved-searches',
+    key: 'itemgubbins:saved-searches',
     store: 'useSavedSearchesStore',
     storage: 'local',
     eraseGroup: 'saved-searches',
     backupIncluded: true,
   },
   {
-    key: 'gubbins:modules',
+    key: 'itemgubbins:modules',
     store: 'useModulesStore',
     storage: 'local',
     eraseGroup: 'enabled-features',
@@ -155,14 +155,14 @@ export const STORAGE_KEYS = [
 
   // --- Suppression records (things the user has already been told about) ------------
   {
-    key: 'gubbins:dismissed-alerts',
+    key: 'itemgubbins:dismissed-alerts',
     store: 'useDismissedAlertsStore',
     storage: 'local',
     eraseGroup: 'dismissed-alerts',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:notified-reminders',
+    key: 'itemgubbins:notified-reminders',
     store: 'useNotifiedRemindersStore',
     storage: 'local',
     eraseGroup: 'dismissed-alerts',
@@ -174,28 +174,28 @@ export const STORAGE_KEYS = [
     // Who is signed in on this device (issue #79). Device-local by design: signing in on one
     // device must not sign another in. Holds an id and a display name only — never a role or
     // its grants, which are re-read from the database, so this is not a permissions store.
-    key: 'gubbins:session',
+    key: 'itemgubbins:session',
     store: 'useSessionStore',
     storage: 'local',
     eraseGroup: 'cloud-signin',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:auth',
+    key: 'itemgubbins:auth',
     store: 'useAuthStore',
     storage: 'local',
     eraseGroup: 'cloud-signin',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:google-drive-token',
+    key: 'itemgubbins:google-drive-token',
     store: 'sync/providers/google-oauth',
     storage: 'local',
     eraseGroup: 'cloud-signin',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:google-oauth-pending',
+    key: 'itemgubbins:google-oauth-pending',
     store: 'sync/providers/google-oauth',
     // sessionStorage, not localStorage (issue #521): the OAuth `state` nonce is written and read
     // back within one redirect round-trip, so it must die with the tab. It was registered as
@@ -206,7 +206,7 @@ export const STORAGE_KEYS = [
     note: 'sessionStorage, not localStorage — the one-shot OAuth `state` nonce, consumed by the redirect that follows it.',
   },
   {
-    key: 'gubbins:google-oauth-error',
+    key: 'itemgubbins:google-oauth-error',
     store: 'sync/providers/google-oauth',
     storage: 'session',
     eraseGroup: null,
@@ -214,7 +214,7 @@ export const STORAGE_KEYS = [
     note: 'sessionStorage, not localStorage — a one-shot failure reason handed to the Sync screen after the redirect, then removed.',
   },
   {
-    key: 'gubbins:sync-conflicts',
+    key: 'itemgubbins:sync-conflicts',
     store: 'sync/conflict-store',
     storage: 'local',
     eraseGroup: 'sync-links',
@@ -223,35 +223,35 @@ export const STORAGE_KEYS = [
 
   // --- Local odds & ends ------------------------------------------------------------
   {
-    key: 'gubbins:export',
+    key: 'itemgubbins:export',
     store: 'useExportStore',
     storage: 'local',
     eraseGroup: 'local-ui',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:pwa-update-snooze',
+    key: 'itemgubbins:pwa-update-snooze',
     store: 'usePwaUpdateSnoozeStore',
     storage: 'local',
     eraseGroup: 'local-ui',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:location-expansion',
+    key: 'itemgubbins:location-expansion',
     store: 'useLocationExpansionStore',
     storage: 'local',
     eraseGroup: 'local-ui',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:audit-session',
+    key: 'itemgubbins:audit-session',
     store: 'useAuditSessionStore',
     storage: 'local',
     eraseGroup: 'local-ui',
     backupIncluded: false,
   },
   {
-    key: 'gubbins:count-drafts',
+    key: 'itemgubbins:count-drafts',
     store: 'useCountDraftStore',
     storage: 'local',
     eraseGroup: 'local-ui',
@@ -261,7 +261,7 @@ export const STORAGE_KEYS = [
     // another machine would offer to resume a walk that machine never started.
   },
   {
-    key: 'gubbins:milestones',
+    key: 'itemgubbins:milestones',
     store: 'useAchievementsStore',
     storage: 'local',
     eraseGroup: 'local-ui',
@@ -287,7 +287,7 @@ export const STORAGE_KEYS = [
     backupIncluded: false,
   },
   {
-    key: 'gubbins:clock-skew',
+    key: 'itemgubbins:clock-skew',
     store: 'useClockSkewStore',
     storage: 'local',
     eraseGroup: 'local-ui',
@@ -307,7 +307,7 @@ export const STORAGE_KEYS = [
 
   // --- Deliberately outside the Danger Zone -----------------------------------------
   {
-    key: 'gubbins:device-id',
+    key: 'itemgubbins:device-id',
     store: 'lib/env/device-id',
     storage: 'local',
     eraseGroup: null,
@@ -323,7 +323,7 @@ export const STORAGE_KEYS = [
     note: 'Proof that this device has held a database (issue #505). Kept out of every selective erase deliberately: clearing it would make the next genuine storage wipe indistinguishable from a first run, which is the silence this marker exists to break. It is device-specific, so it never travels in a backup, and the Safe-Mode reset clears it before deleting the database it describes.',
   },
   {
-    key: 'gubbins:lab',
+    key: 'itemgubbins:lab',
     store: 'useLabStore',
     storage: 'local',
     eraseGroup: null,
@@ -331,7 +331,7 @@ export const STORAGE_KEYS = [
     note: 'Hidden developer overrides. Listing them as an erasable target would advertise a surface that is deliberately undocumented; the full reset still clears them.',
   },
   {
-    key: 'gubbins:backup-restored',
+    key: 'itemgubbins:backup-restored',
     store: 'features/backup/restore-backup',
     storage: 'session',
     eraseGroup: null,
@@ -339,7 +339,7 @@ export const STORAGE_KEYS = [
     note: 'sessionStorage, not localStorage — a one-shot post-reload notice that dies with the tab.',
   },
   {
-    key: 'gubbins:stale-chunk-reload',
+    key: 'itemgubbins:stale-chunk-reload',
     store: 'lib/stale-chunk-reload',
     storage: 'session',
     eraseGroup: null,
@@ -363,7 +363,7 @@ export const STORAGE_KEYS = [
     note: 'sessionStorage, not localStorage — the user telling *this* tab to stop waiting for cross-origin isolation (issue #260). It must die with the tab: the waiver answers one stuck boot, and a permanent one would keep future tabs off the primary VFS long after the worker started behaving.',
   },
   {
-    key: 'gubbins:db-tab',
+    key: 'itemgubbins:db-tab',
     store: 'db/tab-lock',
     storage: 'web-lock',
     eraseGroup: null,

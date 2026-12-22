@@ -6,7 +6,7 @@
  * is type-stripped by Node at load. This indirection is required because the loader
  * must be registered *before* the modules that use the `@/` alias are imported.
  *
- *   node bridge/cli.mjs <path-to-gubbins-sync.json>
+ *   node bridge/cli.mjs <path-to-itemgubbins-sync.json>
  */
 import { register } from 'node:module';
 

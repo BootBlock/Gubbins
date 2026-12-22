@@ -17,7 +17,7 @@
  * summable into a total (issue #284; extended to purchase orders by issue #285).
  *
  * A `currency` — on a supplier part or on a purchase order — is free ISO-4217 text the user sets,
- * and it is stored and shown **verbatim — never converted**, because Gubbins holds no exchange
+ * and it is stored and shown **verbatim — never converted**, because itemGubbins holds no exchange
  * rates (no rate column, no rate-capture timestamp, nothing). Adding a ¥9,800 part to a £ total as
  * "9800" is not an approximation, it is a wrong number — and on the insurance schedule it is a
  * wrong number in a document a user may hand to an insurer. So a foreign-currency price is

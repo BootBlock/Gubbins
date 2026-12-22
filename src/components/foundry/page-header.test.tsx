@@ -43,10 +43,10 @@ describe('PageHeader — the canonical screen header (spec §2.4.1)', () => {
 
   it('links the brand home-link to the dashboard by default, overridable via homeTo', () => {
     const { rerender } = render(<PageHeader icon={<svg />} title="Settings" />);
-    expect(screen.getByText('Gubbins').closest('a')?.getAttribute('href')).toBe('/');
+    expect(screen.getByText('itemGubbins').closest('a')?.getAttribute('href')).toBe('/');
 
     rerender(<PageHeader icon={<svg />} title="Settings" homeTo="/inventory" />);
-    expect(screen.getByText('Gubbins').closest('a')?.getAttribute('href')).toBe('/inventory');
+    expect(screen.getByText('itemGubbins').closest('a')?.getAttribute('href')).toBe('/inventory');
   });
 
   it('renders page actions alongside the global nav in the right-aligned row', () => {

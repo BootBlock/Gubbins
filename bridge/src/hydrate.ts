@@ -1,8 +1,8 @@
 /**
  * Snapshot → headless database hydration (Phase HA-1).
  *
- * Turns a `gubbins-sync.json` snapshot (the versioned-JSON the PWA's FS-Access sync
- * writes to a shared folder) into a fully-queryable, in-memory Gubbins database, by
+ * Turns an `itemgubbins-sync.json` snapshot (the versioned-JSON the PWA's FS-Access sync
+ * writes to a shared folder) into a fully-queryable, in-memory itemGubbins database, by
  * running the app's *own* code end-to-end:
  *
  *   1. {@link parseBackupJson} validates the envelope and refuses a snapshot from a
@@ -63,7 +63,7 @@ export async function hydrateFromJson(text: string): Promise<HydrateResult> {
 /**
  * Hydrate from a data-source file on disk (read-only). Auto-detects the source:
  *
- *   - a **JSON snapshot** (`gubbins-sync.json`, the FS-Access sync output) → {@link hydrateFromJson};
+ *   - a **JSON snapshot** (`itemgubbins-sync.json`, the FS-Access sync output) → {@link hydrateFromJson};
  *   - a **raw `.sqlite` export** (the whole DB file, `src/features/export/*`) →
  *     {@link hydrateFromSqliteFile} (copy → open → migrate).
  *

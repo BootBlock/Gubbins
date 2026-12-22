@@ -12,7 +12,7 @@ gaps, to be implemented **one task at a time** in separate sessions. Each task h
 source of truth for the audit backlog; the matching memory note
 (`feature-gap-audit-2026-07-09`) is a pointer to this file.
 
-**Origin.** Fourth grounded audit benchmarking Gubbins against current comparable tools — Sortly,
+**Origin.** Fourth grounded audit benchmarking itemGubbins against current comparable tools — Sortly,
 Encircle, HomeZada, Homebox, Grocy, Snipe-IT, InvenTree/PartKeepr, and the 2026 "AI home
 inventory" / collection-tracker cohort (Scanlily, NestEgg, HomeProof, Kolekto) — with web
 grounding, cross-checked against the code. Three prior audits plus the ecosystem build-out already
@@ -320,7 +320,7 @@ a task ships and its review passes, tick its box here **and** in the memory note
 - **General UPC product DB needing an API key** (UPCitemdb etc.) — Open Food Facts (keyless,
   groceries-only) is the deliberate ceiling; a hardware-barcode miss is a `NOT_FOUND`, not a bug.
 - **Grocy household extras** — battery tracking, chores, recipes/meal-planning: per-item recurring
-  tasks are already covered by maintenance schedules; the rest is out of Gubbins' scope.
+  tasks are already covered by maintenance schedules; the rest is out of itemGubbins' scope.
 
 ## Known small technical residue
 

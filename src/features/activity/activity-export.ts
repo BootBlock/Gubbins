@@ -120,13 +120,13 @@ export function buildItemActivityExport(
   });
 }
 
-/** Download file name for the activity feed, e.g. `gubbins-activity-2026-07-25.csv`. */
+/** Download file name for the activity feed, e.g. `itemgubbins-activity-2026-07-25.csv`. */
 export function activityExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('activity', extension, date);
 }
 
 /**
- * Download file name for one item's Activity Log, e.g. `gubbins-item-activity-2026-07-25.csv`.
+ * Download file name for one item's Activity Log, e.g. `itemgubbins-item-activity-2026-07-25.csv`.
  *
  * Deliberately not built from the item's name: a name is free text that can carry path
  * separators, reserved characters or nothing printable at all, and the shared list-export

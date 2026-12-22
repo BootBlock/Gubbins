@@ -54,7 +54,7 @@ export const useSyncConflictsStore = create<SyncConflictsStore>()(
       clear: () => set({ conflicts: [] }),
     }),
     {
-      name: 'gubbins:sync-conflicts',
+      name: 'itemgubbins:sync-conflicts',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

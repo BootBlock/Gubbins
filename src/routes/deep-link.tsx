@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { DeepLinkScreen } from '@/features/share/DeepLinkScreen';
 
 /**
- * `web+gubbins:` protocol-handler landing route (plan EI-4). The OS routes a `web+gubbins://…`
+ * `web+itemgubbins:` protocol-handler landing route (plan EI-4). The OS routes a `web+itemgubbins://…`
  * deep link here with the raw link url-encoded in `?target=`.
  */
 export const Route = createFileRoute('/deep-link')({

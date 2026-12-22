@@ -132,7 +132,7 @@ describe('ItemRepository — sell & write-off', () => {
   });
 
   it('declines a preferred supplier cost quoted in another currency (issue #687)', async () => {
-    // Gubbins holds no exchange rates, so ¥9,800 cannot become a £ figure — and unlike a report,
+    // itemGubbins holds no exchange rates, so ¥9,800 cannot become a £ figure — and unlike a report,
     // this one is written into the append-only ledger, where a wrong number can never be
     // corrected. The sale books no cost at all, which the sales report already counts honestly
     // as a unit sold without cost.

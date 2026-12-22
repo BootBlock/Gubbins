@@ -22,7 +22,7 @@ import {
   type SheetLayout,
 } from './label-template';
 
-const BASE = 'https://example.test/Gubbins/';
+const BASE = 'https://example.test/itemGubbins/';
 const ID_A = '11111111-1111-4111-8111-111111111111';
 const ID_B = '22222222-2222-4222-8222-222222222222';
 /** An id whose short form carries letters, so Code 128 cannot compress it. */
@@ -560,7 +560,7 @@ describe('printed QR size (issue #330)', () => {
     expect(toLabelCells([item], BASE, template({ symbology: 'none' }))[0].qrFit).toBeNull();
     // A deep-link past the encoder's ceiling leaves the label without a QR — already surfaced
     // as "this link is too long", so it is not also reported as too small.
-    const longBase = `https://${'sub.'.repeat(50)}example.test/Gubbins/`;
+    const longBase = `https://${'sub.'.repeat(50)}example.test/itemGubbins/`;
     const cell = toLabelCells([item], longBase, template())[0];
     expect(cell.qrSvg).toBeNull();
     expect(cell.qrFit).toBeNull();

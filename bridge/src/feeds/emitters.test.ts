@@ -7,8 +7,8 @@ import { emitAtom, emitJsonFeed, emitRss, escapeXml, isoDate, rfc822, type FeedC
 import type { FeedItem } from './feed-model.ts';
 
 const CHANNEL: FeedChannel = {
-  title: 'Gubbins activity',
-  description: 'Recent inventory activity from Gubbins.',
+  title: 'itemGubbins activity',
+  description: 'Recent inventory activity from itemGubbins.',
   homeUrl: 'http://127.0.0.1:8787',
   selfUrl: 'http://127.0.0.1:8787/api/v1/activity.rss',
   updated: Date.UTC(2025, 5, 27, 6, 13, 20), // 2025-06-27T06:13:20Z
@@ -48,9 +48,9 @@ describe('emitRss', () => {
     const xml = emitRss(CHANNEL, [item()]);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain('<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">');
-    expect(xml).toContain('<title>Gubbins activity</title>');
+    expect(xml).toContain('<title>itemGubbins activity</title>');
     expect(xml).toContain('<lastBuildDate>Fri, 27 Jun 2025 06:13:20 GMT</lastBuildDate>');
-    expect(xml).toContain('<guid isPermaLink="false">urn:gubbins:activity:hist-0007</guid>');
+    expect(xml).toContain('<guid isPermaLink="false">urn:itemgubbins:activity:hist-0007</guid>');
     expect(xml).toContain('<title>ESP32 Dev Board — Quantity changed</title>');
     expect(xml).toContain('<category>stock</category>');
     expect(xml).toContain('<pubDate>Fri, 27 Jun 2025 06:13:20 GMT</pubDate>');
@@ -83,7 +83,7 @@ describe('emitAtom', () => {
     const xml = emitAtom(CHANNEL, [item()]);
     expect(xml).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
     expect(xml).toContain('<link rel="self" href="http://127.0.0.1:8787/api/v1/activity.rss"/>');
-    expect(xml).toContain('<id>urn:gubbins:activity:hist-0007</id>');
+    expect(xml).toContain('<id>urn:itemgubbins:activity:hist-0007</id>');
     expect(xml).toContain('<updated>2025-06-27T06:13:20.000Z</updated>');
     expect(xml).toContain('<category term="stock"/>');
   });
@@ -91,7 +91,7 @@ describe('emitAtom', () => {
   it('carries a feed-level author (RFC 4287 §4.1.1) so validators accept the document', () => {
     const xml = emitAtom(CHANNEL, [item()]);
     expect(xml).toContain('<author>');
-    expect(xml).toContain('<name>Gubbins</name>');
+    expect(xml).toContain('<name>itemGubbins</name>');
   });
 
   it('gives the feed a permanent URN id that does not move with the request URL', () => {
@@ -99,8 +99,8 @@ describe('emitAtom', () => {
       ...CHANNEL,
       selfUrl: 'http://192.168.1.20:8787/api/v1/activity.atom?limit=5',
     };
-    expect(emitAtom(CHANNEL, [item()])).toContain('<id>urn:gubbins:feed:activity</id>');
-    expect(emitAtom(narrowed, [item()])).toContain('<id>urn:gubbins:feed:activity</id>');
+    expect(emitAtom(CHANNEL, [item()])).toContain('<id>urn:itemgubbins:feed:activity</id>');
+    expect(emitAtom(narrowed, [item()])).toContain('<id>urn:itemgubbins:feed:activity</id>');
     // The self *link* still reflects the live request — only the identity is fixed.
     expect(emitAtom(narrowed, [item()])).toContain(
       '<link rel="self" href="http://192.168.1.20:8787/api/v1/activity.atom?limit=5"/>',
@@ -109,18 +109,18 @@ describe('emitAtom', () => {
 });
 
 describe('emitJsonFeed', () => {
-  it('emits JSON Feed 1.1 with a URN id, tag and the _gubbins extension', () => {
+  it('emits JSON Feed 1.1 with a URN id, tag and the _itemgubbins extension', () => {
     const doc = JSON.parse(emitJsonFeed(CHANNEL, [item({ itemActive: false })]));
     expect(doc.version).toBe('https://jsonfeed.org/version/1.1');
-    expect(doc.title).toBe('Gubbins activity');
+    expect(doc.title).toBe('itemGubbins activity');
     expect(doc.items).toHaveLength(1);
     const entry = doc.items[0];
-    expect(entry.id).toBe('urn:gubbins:activity:hist-0007');
+    expect(entry.id).toBe('urn:itemgubbins:activity:hist-0007');
     expect(entry.title).toBe('ESP32 Dev Board — Quantity changed');
     expect(entry.content_text).toBe('Checked out 4.');
     expect(entry.date_published).toBe('2025-06-27T06:13:20.000Z');
     expect(entry.tags).toEqual(['stock']);
-    expect(entry._gubbins).toEqual({
+    expect(entry._itemgubbins).toEqual({
       type: 'stock.adjusted',
       itemId: 'item-esp32',
       itemName: 'ESP32 Dev Board',

@@ -266,9 +266,9 @@ interface PreferencesStore {
    */
   readonly customAccentHue: number;
   /**
-   * Branding — a short **custom tagline** shown beside the fixed "Gubbins" wordmark in the app chrome
+   * Branding — a short **custom tagline** shown beside the fixed "itemGubbins" wordmark in the app chrome
    * (nav header + dashboard hero), e.g. an organisation name, so a user can brand their copy. The
-   * "Gubbins" name itself is never editable — this is an *addition*, never a replacement. Blank by
+   * "itemGubbins" name itself is never editable — this is an *addition*, never a replacement. Blank by
    * default (nothing extra shown). Stored verbatim; trimmed and length-guarded at the point of use.
    */
   readonly brandTagline: string;
@@ -314,7 +314,7 @@ interface PreferencesStore {
   /**
    * Optional base URL that printable QR codes / barcodes should link to (spec §6). Empty
    * means "derive from the address this app is opened from" (`origin` + Vite base path).
-   * Set it to a stable name every device can reach — e.g. `https://gubbins.local` — so a
+   * Set it to a stable name every device can reach — e.g. `https://itemgubbins.local` — so a
    * label printed from a `localhost` dev server still resolves from a phone. A printing/network
    * concern, so it lives here rather than in the database and travels only with the *Scanning &
    * labels* group; resolved by `resolveLabelBaseUrl`, which assumes `https://` for a
@@ -543,7 +543,7 @@ interface PreferencesStore {
   /**
    * Whether the user has dismissed the pre-1.0 "work in progress" data-loss warning banner.
    * Dismissing it hides the banner for good (persisted across sessions), but only after the
-   * user confirms they understand data loss is possible until Gubbins reaches its 1.0 release.
+   * user confirms they understand data loss is possible until itemGubbins reaches its 1.0 release.
    * The {@link SHOW_WIP_BANNER} master switch still removes the banner entirely at 1.0.
    */
   readonly wipBannerDismissed: boolean;
@@ -669,7 +669,7 @@ interface PreferencesStore {
   setCustomAccentEnabled: (enabled: boolean) => void;
   /** Set the custom brand accent hue (clamped/wrapped to 0–359°). */
   setCustomAccentHue: (hue: number) => void;
-  /** Set the custom brand tagline shown beside the "Gubbins" wordmark (stored verbatim). */
+  /** Set the custom brand tagline shown beside the "itemGubbins" wordmark (stored verbatim). */
   setBrandTagline: (tagline: string) => void;
   /** Choose the surface style (opacity of cards/panels). */
   setSurfaceStyle: (style: SurfaceStyle) => void;
@@ -1030,7 +1030,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
       setReportsSalesWindow: (days) => set({ reportsSalesWindow: normaliseAnalyticsWindow(days) }),
     }),
     {
-      name: 'gubbins:preferences',
+      name: 'itemgubbins:preferences',
       // v1: low-stock alerts became opt-in (a threshold of 0 = off). An install that
       // still holds the *old* auto-nag defaults (5 units / 15%) — i.e. never deliberately
       // tuned — is reset to off so freshly-added items stop nagging on the dashboard. A

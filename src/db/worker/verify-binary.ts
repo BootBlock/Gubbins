@@ -41,7 +41,7 @@ export async function verifySqliteBinary(bytes: Uint8Array): Promise<VerifyBinar
   const sqlite3 = await loadSqlite3();
   // A unique name per call: a previous verification's file may still be resident, and
   // re-creating an open path would verify the wrong bytes.
-  const path = `/gubbins-verify-${crypto.randomUUID()}.sqlite3`;
+  const path = `/itemgubbins-verify-${crypto.randomUUID()}.sqlite3`;
   sqlite3.capi.sqlite3_js_posix_create_file(path, bytes);
 
   let db: InstanceType<typeof sqlite3.oo1.DB> | null = null;

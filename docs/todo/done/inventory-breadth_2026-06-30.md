@@ -21,9 +21,9 @@
 ## Why these phases exist
 
 A second 2026-06-30 feature audit (auto-memory `feature-gap-audit-2026-06-30b`) re-benchmarked
-Gubbins against the hobbyist/consumer/pro-sumer/enterprise inventory tools (Sortly, InvenTree,
+itemGubbins against the hobbyist/consumer/pro-sumer/enterprise inventory tools (Sortly, InvenTree,
 PartKeepr, Snipe-IT, Grocy) **after** the inventory-depth plan (Phases 59–62) closed reorder
-points, supplier-parts, reporting and formal POs. Gubbins already meets or beats the field on
+points, supplier-parts, reporting and formal POs. itemGubbins already meets or beats the field on
 scanning, batch/lot traceability, per-location stock, cycle counting, gauges, BOM+assemblies,
 variants, supplier-parts, POs, reporting and sync. Four in-scope **breadth** gaps were confirmed,
 in priority order:

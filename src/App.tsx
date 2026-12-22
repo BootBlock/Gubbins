@@ -54,7 +54,7 @@ export function App() {
                   counts as expired/overdue everywhere. Renders nothing in normal use. Outside
                   BootGate so it shows even on the boot screens, which are date-driven too. */}
               <ClockOverrideBadge />
-              {/* Says so on screen when *this device's* clock is materially wrong (#326). Gubbins
+              {/* Says so on screen when *this device's* clock is materially wrong (#326). itemGubbins
                   corrects for the error rather than judging on it, but a silent correction would
                   leave the app disagreeing with the taskbar clock for no visible reason. Renders
                   nothing when the clock is trustworthy. */}

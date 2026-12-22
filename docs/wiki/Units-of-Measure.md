@@ -1,6 +1,6 @@
 # Units of measure
 
-Gubbins records what things **weigh** and how **big** they are, and lets you read those figures in
+itemGubbins records what things **weigh** and how **big** they are, and lets you read those figures in
 whichever units you actually think in — grams or pounds, millimetres or inches. The measurement
 itself is stored independently of your choice, so switching units re-displays your data rather
 than changing it.
@@ -46,7 +46,7 @@ The unit **widths, heights and depths** are shown and entered in — **millimetr
 (`thou`), **inches**, **feet** or **yards** on the imperial one.
 
 It applies to an item's own size on its **Details** tab, and to the internal size of a
-[[location|Locations-and-Stock]] — the measurements Gubbins turns into a usable volume.
+[[location|Locations-and-Stock]] — the measurements itemGubbins turns into a usable volume.
 
 The very small units earn their place on thin stock: sheet, film, foil and shim are specified in
 microns or thousandths, not in millimetres. **Yards** suit a fabric, rope or timber inventory.
@@ -58,7 +58,7 @@ microns or thousandths, not in millimetres. **Yards** suit a fabric, rope or tim
 ## Volume unit
 
 A location's volume is *derived* from its width × height × depth, so it gets a unit of its own.
-Left on **Automatic** — the default — Gubbins picks a readable scale for each value from your
+Left on **Automatic** — the default — itemGubbins picks a readable scale for each value from your
 dimension unit: a drawer reads in litres, a whole storage bay in cubic metres, and an imperial
 setup gets cubic inches and cubic feet. Pick **Litres**, **Cubic centimetres**, **Cubic metres**,
 **Cubic millimetres**, **Cubic inches** or **Cubic feet** instead to show every volume in one unit.

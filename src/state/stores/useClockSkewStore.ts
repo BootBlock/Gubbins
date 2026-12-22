@@ -38,7 +38,7 @@ export const useClockSkewStore = create<ClockSkewStore>()(
       clearSkew: () => set({ ...EMPTY }),
     }),
     {
-      name: 'gubbins:clock-skew',
+      name: 'itemgubbins:clock-skew',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       // The pass-through `migrate` ships with it deliberately: zustand discards persisted state
       // when a declared version has no `migrate` (see `adoptUnversioned`).

@@ -111,7 +111,7 @@ describe('formatDiagnosticsText', () => {
 describe('buildIssueUrl', () => {
   it('targets the bug-report form and pre-fills environment + redacted diagnostics', () => {
     const url = new URL(buildIssueUrl(SAMPLE));
-    expect(url.origin + url.pathname).toBe('https://github.com/BootBlock/Gubbins/issues/new');
+    expect(url.origin + url.pathname).toBe('https://github.com/BootBlock/itemGubbins/issues/new');
     expect(url.searchParams.get('template')).toBe('bug_report.yml');
     expect(url.searchParams.get('environment')).toContain('ExampleBrowser/1.0');
     expect(url.searchParams.get('environment')).toContain('app 2026.07.11');

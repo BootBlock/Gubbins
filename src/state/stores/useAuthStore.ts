@@ -51,7 +51,7 @@ export const useAuthStore = create<AuthStore>()(
       disconnect: () => set({ providerId: null, providerLabel: null, connectedAt: null, lastSyncedAt: null }),
     }),
     {
-      name: 'gubbins:auth',
+      name: 'itemgubbins:auth',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

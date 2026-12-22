@@ -73,7 +73,7 @@ export function GaugeRing({
   // read off this custom property; its implicit `to` is the real `offset` attribute below, which
   // the animation's `both` fill then holds. So the ring rests at its true value with or without
   // the sweep — the class only backfills the empty→value paint on a mount-once surface.
-  const drawStyle = drawOn ? ({ '--gubbins-ring-circ': `${circumference}px` } as CSSProperties) : undefined;
+  const drawStyle = drawOn ? ({ '--itemgubbins-ring-circ': `${circumference}px` } as CSSProperties) : undefined;
 
   return (
     <svg width={size} height={size} className="shrink-0 -rotate-90" aria-hidden>

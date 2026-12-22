@@ -1,6 +1,6 @@
 # Maintenance & servicing
 
-Tools and equipment need looking after. Gubbins schedules **servicing** for your items, tracks
+Tools and equipment need looking after. itemGubbins schedules **servicing** for your items, tracks
 what's **due**, and keeps a log of what's been done.
 
 **Where to find it:** the **Lifecycle** tab of an item's details, once the **Maintenance &
@@ -8,11 +8,11 @@ servicing** capability is enabled ([[Modular UI|Modular-UI]]).
 
 ## Scheduling maintenance
 
-Set up a maintenance schedule on an item and Gubbins works out when the next service is due. A
+Set up a maintenance schedule on an item and itemGubbins works out when the next service is due. A
 schedule can be:
 
 - **Time-based** — every N months (an annual PAT test, a quarterly clean).
-- **Usage-based** — after so many hours of use. Gubbins accrues **checkout-hours automatically**
+- **Usage-based** — after so many hours of use. itemGubbins accrues **checkout-hours automatically**
   as an item is [[loaned out|Loans-Check-Out-and-In]] and returned, so usage-driven servicing
   keeps itself honest without manual meter readings.
 

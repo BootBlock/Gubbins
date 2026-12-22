@@ -19,7 +19,7 @@ import { policyAllowsConnectOrigin } from '../csp';
 /**
  * The `postMessage` type the page sends the worker: `{ type, origin }`, where `origin` is a
  * bridge base URL (or `''`/`null` to clear it). Named in the same style as the `SKIP_WAITING`
- * handshake workbox-window owns — and deliberately *not* `gubbins:`-prefixed, which is the
+ * handshake workbox-window owns — and deliberately *not* `itemgubbins:`-prefixed, which is the
  * reserved namespace for persisted storage keys (`lib/storage-keys.ts`), not for messages.
  */
 export const BRIDGE_ORIGIN_MESSAGE = 'SET_BRIDGE_ORIGIN';

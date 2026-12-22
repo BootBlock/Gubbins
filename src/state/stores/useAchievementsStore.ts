@@ -1,7 +1,7 @@
 /**
  * useAchievementsStore — device-local record of which achievements have been earned (issue #412).
  *
- * Gubbins celebrated a couple of milestones with the F4 success burst but kept no record of them,
+ * itemGubbins celebrated a couple of milestones with the F4 success burst but kept no record of them,
  * so the firework was the whole of it. This store is that record: an id from
  * {@link ACHIEVEMENTS} maps to *when* it was earned, and the Achievements screen renders the map.
  *
@@ -12,7 +12,7 @@
  * and for the one milestone the previous store recorded as a bare boolean.
  *
  * It is per-device, never synced — the same posture as theme / modules / layout — and needs no
- * database schema or migration. Its `localStorage` key is still `gubbins:milestones`: the key
+ * database schema or migration. Its `localStorage` key is still `itemgubbins:milestones`: the key
  * predates the Achievements screen, and renaming it would silently discard what every existing
  * install has already earned. The persisted *shape* is migrated (v1 → v2) rather than the name.
  */
@@ -76,7 +76,7 @@ export const useAchievementsStore = create<AchievementsStore>()(
       },
     }),
     {
-      name: 'gubbins:milestones',
+      name: 'itemgubbins:milestones',
       // v2 = the achievement map; v1 was the single `firstItemCelebrated` boolean.
       version: 2,
       // The cast is the usual `persist` shape fiction: `migrate` is typed to return the whole

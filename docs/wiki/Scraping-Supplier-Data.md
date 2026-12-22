@@ -1,6 +1,6 @@
 # Scraping supplier data
 
-With the [[companion extension|Companion-Extension-Setup]] installed, Gubbins can **read a supplier
+With the [[companion extension|Companion-Extension-Setup]] installed, itemGubbins can **read a supplier
 or retailer page** and fill an item's details from it — part number, manufacturer, description and
 price — so you don't retype what's already on screen.
 
@@ -8,7 +8,7 @@ price — so you don't retype what's already on screen.
 
 ## What it can pull
 
-Open a product page for a part and scrape it. Gubbins has purpose-built parsers for major
+Open a product page for a part and scrape it. itemGubbins has purpose-built parsers for major
 electronics suppliers and retailers:
 
 - **DigiKey, Mouser, Farnell, LCSC, RS, Adafruit, SparkFun** — dedicated parsers, from a pasted
@@ -17,7 +17,7 @@ electronics suppliers and retailers:
 
 > **ℹ️ Note**
 > Those are the *only* sites a pasted link is fetched from. Paste a link to anywhere else and
-> Gubbins says so straight away, listing the distributors that do work — it never reaches out to a
+> itemGubbins says so straight away, listing the distributors that do work — it never reaches out to a
 > site it has no parser for. You can still save the link on the supplier part and open it normally;
 > it just won't be scraped.
 
@@ -34,7 +34,7 @@ that isn't in your inventory yet, so the new item can be pre‑filled before you
 
 - **With the [[companion extension|Companion-Extension-Setup]]** installed, the extension does the
   lookup for you.
-- **Without it** (for example on a phone), Gubbins can look the barcode up **online itself**. The
+- **Without it** (for example on a phone), itemGubbins can look the barcode up **online itself**. The
   first time, it asks for your permission and explains that it will send *only the barcode number*
   to `openfoodfacts.org` — nothing else about your inventory. It only ever does this when you tap
   **Look up**, never automatically.
@@ -59,8 +59,8 @@ Scraped data is applied carefully:
 > Several distributors quote in US dollars whatever your own currency is. An item's **unit cost**
 > has no currency of its own — it is always your
 > **[[base currency|Language-and-Region]]** — so when a scraped price is quoted in a *different*
-> currency, Gubbins leaves the item's unit cost alone and says why, rather than filing a dollar
-> figure as if it were pounds. Gubbins never converts between currencies, because it holds no
+> currency, itemGubbins leaves the item's unit cost alone and says why, rather than filing a dollar
+> figure as if it were pounds. itemGubbins never converts between currencies, because it holds no
 > exchange rates. Scraping from an existing item's **Supplier data** still records the price on the
 > **[[supplier part|Supplier-Parts-and-Price-History]]**, which keeps its own currency, so the
 > figure is not lost there. Scraping while you *add* an item only fills the form, so note the price
@@ -71,8 +71,8 @@ Scraped data is applied carefully:
 > then use the **price refresh** later to keep costs current without re-entering anything.
 
 > **ℹ️ Note**
-> If a page can't be read — a login wall, a CAPTCHA, an unsupported layout, or a site Gubbins has
-> no parser for — Gubbins tells you which of those it was, rather than failing silently or sending
+> If a page can't be read — a login wall, a CAPTCHA, an unsupported layout, or a site itemGubbins has
+> no parser for — itemGubbins tells you which of those it was, rather than failing silently or sending
 > you off to retry something that can't succeed. A groceries barcode with no match is a simple
 > "not found", not an error. If nothing answers at all — the extension was switched off part-way
 > through, say — the scrape gives up after 30 seconds and tells you it timed out, so the button

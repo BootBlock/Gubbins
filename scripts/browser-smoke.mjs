@@ -1,7 +1,7 @@
 /**
- * End-to-end browser smoke test for Gubbins (run against a live dev server).
+ * End-to-end browser smoke test for itemGubbins (run against a live dev server).
  *
- * Drives the preinstalled Edge via Playwright against http://localhost:5173/Gubbins/
+ * Drives the preinstalled Edge via Playwright against http://localhost:5173/itemGubbins/
  * — a real cross-origin-isolated context, so OPFS + SharedArrayBuffer + the SQLite
  * worker actually run. Exercises the Phase 2 flows: cross-origin isolation, item
  * creation (Bulk + Consumable Gauge), quantity adjustment, the item view mode, and
@@ -82,7 +82,7 @@
  * its own in-process server and skips itself when there is no build.
  *
  * Environment:
- *   SMOKE_BASE              origin + base path to drive (default http://localhost:5173/Gubbins/)
+ *   SMOKE_BASE              origin + base path to drive (default http://localhost:5173/itemGubbins/)
  *   SMOKE_BROWSER_CHANNEL   `msedge` (default) or `chromium` for Playwright's bundled build
  *   SMOKE_TIMEOUT_SCALE     multiplies every wait budget — CI uses this, a slow machine can too
  *   SMOKE_PWA_ONLY          run only the self-contained PWA update-handshake block
@@ -139,7 +139,7 @@ function makePng(size = 8) {
 
 // Defaults to the conventional dev-server origin; override with SMOKE_BASE when the
 // dev server picks a different port (e.g. 5173 already in use → 5174).
-const BASE = process.env.SMOKE_BASE ?? 'http://localhost:5173/Gubbins/';
+const BASE = process.env.SMOKE_BASE ?? 'http://localhost:5173/itemGubbins/';
 const headed = process.argv.includes('--headed');
 // A hosted CI runner is markedly slower than a developer machine — the sqlite-wasm worker boot,
 // the OPFS writes and the virtualised re-renders all take longer — so every wait *budget* in the
@@ -177,13 +177,13 @@ const pageErrors = [];
 // here. Every *other* console error, and any non-allowlisted failed resource, still fails
 // the run (the failed-resource gate below re-surfaces real 404s with their URL).
 const IGNORED_FAILED_RESOURCE_URLS = [
-  // `index.html` loads the COI bootstrap as `<script src="/Gubbins/coi-bootstrap.js">`.
+  // `index.html` loads the COI bootstrap as `<script src="/itemGubbins/coi-bootstrap.js">`.
   // The vite *dev* server re-prepends the configured `base` to that already-absolute path
-  // and requests `/Gubbins/Gubbins/coi-bootstrap.js` (404). The production *build* emits
-  // the correct single-`/Gubbins/` path (verified in dist/index.html), and cross-origin
+  // and requests `/itemGubbins/itemGubbins/coi-bootstrap.js` (404). The production *build* emits
+  // the correct single-`/itemGubbins/` path (verified in dist/index.html), and cross-origin
   // isolation is supplied by vite's dev COOP/COEP headers regardless, so the bootstrap is
   // a documented dev-only no-op. (The "context is cross-origin isolated" step proves it.)
-  'Gubbins/Gubbins/coi-bootstrap.js',
+  'itemGubbins/itemGubbins/coi-bootstrap.js',
 ];
 
 /** True when a console-error message is a known, benign dev-server artefact. */
@@ -1757,7 +1757,7 @@ try {
         await page.keyboard.press('Escape');
 
         // Simulate opening the synced database on a *different* device, then reload.
-        await page.evaluate(() => localStorage.setItem('gubbins:device-id', 'smoke-other-device'));
+        await page.evaluate(() => localStorage.setItem('itemgubbins:device-id', 'smoke-other-device'));
         await page.reload({ waitUntil: 'domcontentloaded' });
         await printerCard()
           .getByRole('button', { name: 'More actions' })
@@ -2420,7 +2420,7 @@ try {
       const manualInput = page.locator('[data-testid="scanner-manual-input"]');
       const manualSubmit = page.locator('[data-testid="scanner-manual-submit"]');
       await manualInput.waitFor({ state: 'visible', timeout: ms(10000) });
-      await manualInput.fill('not-a-gubbins-code');
+      await manualInput.fill('not-a-itemgubbins-code');
       await manualSubmit.click({ force: true });
       await notice
         .getByText('Nothing in your inventory has that code.', { exact: false })
@@ -2616,19 +2616,19 @@ try {
       // overwrite→reread round-trips the exact bytes (the mechanism the restore relies on).
       const ok = await page.evaluate(async () => {
         const root = await navigator.storage.getDirectory();
-        const handle = await root.getFileHandle('gubbins.sqlite3');
+        const handle = await root.getFileHandle('itemgubbins.sqlite3');
         const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
         const magic = 'SQLite format 3';
         for (let i = 0; i < magic.length; i += 1) {
           if (bytes[i] !== magic.charCodeAt(i)) return false;
         }
         // OPFS overwrite round-trip with a throwaway file (does not touch the live DB).
-        const probe = await root.getFileHandle('gubbins-restore-probe.sqlite3', { create: true });
+        const probe = await root.getFileHandle('itemgubbins-restore-probe.sqlite3', { create: true });
         const writable = await probe.createWritable();
         await writable.write(bytes);
         await writable.close();
         const back = new Uint8Array(await (await probe.getFile()).arrayBuffer());
-        await root.removeEntry('gubbins-restore-probe.sqlite3');
+        await root.removeEntry('itemgubbins-restore-probe.sqlite3');
         return back.length === bytes.length && back[0] === bytes[0];
       });
       if (!ok) throw new Error('live OPFS file is not a restorable raw .sqlite binary');
@@ -2706,7 +2706,7 @@ try {
       const download = expectDownload(page, ms(10000));
       await dialog.getByTestId('create-backup').click();
       const file = await download;
-      if (!/^gubbins-backup-.*\.zip$/.test(file.suggestedFilename())) {
+      if (!/^itemgubbins-backup-.*\.zip$/.test(file.suggestedFilename())) {
         throw new Error(`unexpected backup filename: ${file.suggestedFilename()}`);
       }
       const fs = await import('node:fs/promises');
@@ -2746,7 +2746,7 @@ try {
       const dialog = page.getByRole('dialog', { name: 'Backup & restore' });
       await dialog.getByRole('tab', { name: /Restore/ }).click();
       await dialog.getByTestId('restore-backup-input').setInputFiles({
-        name: 'gubbins-backup.zip',
+        name: 'itemgubbins-backup.zip',
         mimeType: 'application/zip',
         buffer: Buffer.from(backupZip),
       });
@@ -3991,7 +3991,7 @@ try {
       await expectComboLabel(pruneWindow, '12 months');
       // Tier-2 preferences persist to localStorage.
       const stored = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem('gubbins:preferences') || '{}'),
+        JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'),
       );
       if (stored?.state?.expirySoonWindowDays !== 45) {
         throw new Error(`expiry window not persisted (got ${stored?.state?.expirySoonWindowDays})`);
@@ -4012,7 +4012,7 @@ try {
       const gauge = page.getByLabel('Low-stock gauge threshold');
       await gauge.fill('25');
       await gauge.blur();
-      let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gubbins:preferences') || '{}'));
+      let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'));
       if (stored?.state?.lowStockQtyThreshold !== 8) {
         throw new Error(`low-stock qty not persisted (got ${stored?.state?.lowStockQtyThreshold})`);
       }
@@ -4022,7 +4022,7 @@ try {
       // Out-of-range gauge clamps to the max bound (99), never reaching the read layer.
       await gauge.fill('500');
       await gauge.blur();
-      stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gubbins:preferences') || '{}'));
+      stored = await page.evaluate(() => JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'));
       if (stored?.state?.lowStockGaugePercent !== 99) {
         throw new Error(`low-stock gauge not clamped (got ${stored?.state?.lowStockGaugePercent})`);
       }
@@ -4054,7 +4054,7 @@ try {
       await chooseOption(page.getByTestId('setting-currency'), 'US Dollar', { exact: false });
       await chooseOption(page.getByTestId('setting-locale'), 'United States', { exact: false });
       const stored = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem('gubbins:preferences') || '{}'),
+        JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'),
       );
       if (stored?.state?.baseCurrency !== 'USD' || stored?.state?.locale !== 'en-US') {
         throw new Error(
@@ -4151,7 +4151,7 @@ try {
         await page.evaluate(() => {
           const event = new Event('beforeinstallprompt');
           event.prompt = async () => {
-            window.__gubbinsInstallPrompted = true;
+            window.__itemGubbinsInstallPrompted = true;
           };
           window.dispatchEvent(event);
         });
@@ -4162,7 +4162,7 @@ try {
 
         // ...and clicking it triggers the native install dialog (our stubbed prompt()).
         await installButton.click();
-        const prompted = await page.evaluate(() => window.__gubbinsInstallPrompted === true);
+        const prompted = await page.evaluate(() => window.__itemGubbinsInstallPrompted === true);
         if (!prompted) throw new Error('install button did not trigger the native install prompt');
 
         // The captured event is single-use, so the control retracts to the manual fallback.
@@ -4178,7 +4178,7 @@ try {
       await openSettingsTab('Scanning & labels');
       await chooseOption(page.getByTestId('setting-scanner-symbology'), 'QR code');
       const stored = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem('gubbins:preferences') || '{}'),
+        JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'),
       );
       if (stored?.state?.scannerSymbology !== 'qr_code') {
         throw new Error(`scanner symbology not persisted (got ${stored?.state?.scannerSymbology})`);
@@ -4196,7 +4196,7 @@ try {
       await chooseOption(page.getByTestId('setting-scanner-beep'), 'Off');
       await chooseOption(page.getByTestId('setting-scanner-haptics'), 'Off');
       const stored = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem('gubbins:preferences') || '{}'),
+        JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'),
       );
       if (stored?.state?.scannerBeep !== false || stored?.state?.scannerHaptics !== false) {
         throw new Error(
@@ -4527,7 +4527,7 @@ try {
         .locator('[data-testid="scanner-engine-wasm"]')
         .waitFor({ state: 'visible', timeout: ms(8000) });
       // Manual entry still works on the fallback path (feed a non-item code: just a notice).
-      await mpage.locator('[data-testid="scanner-manual-input"]').fill('not-a-gubbins-code');
+      await mpage.locator('[data-testid="scanner-manual-input"]').fill('not-a-itemgubbins-code');
       await mpage.locator('[data-testid="scanner-manual-submit"]').click();
       await mpage.getByRole('button', { name: 'Close scanner' }).click();
     });
@@ -4584,7 +4584,7 @@ try {
         .locator('[data-testid="scanner-engine-wasm-canvas"]')
         .waitFor({ state: 'visible', timeout: ms(8000) });
       // Manual entry still works on the fallback path (feed a non-item code: just a notice).
-      await spage.locator('[data-testid="scanner-manual-input"]').fill('not-a-gubbins-code');
+      await spage.locator('[data-testid="scanner-manual-input"]').fill('not-a-itemgubbins-code');
       await spage.locator('[data-testid="scanner-manual-submit"]').click();
       await spage.getByRole('button', { name: 'Close scanner' }).click();
     });
@@ -4604,7 +4604,7 @@ try {
   //   1. Spins up its OWN tiny Node `http` static server over `dist/`, sending the
   //      cross-origin-isolation headers (COOP/COEP + CORP) `vite preview` sets — so the
   //      app boots cross-origin-isolated, SharedArrayBuffer works, and the REAL service
-  //      worker (sw.js, scope /Gubbins/) registers and controls the page. The server
+  //      worker (sw.js, scope /itemGubbins/) registers and controls the page. The server
   //      keeps the CURRENTLY-served sw.js bytes in memory so the update (step 2 below)
   //      is a genuine byte change the browser's SW byte-comparison detects.
   //   2. Loads the app in a FRESH browser context (own console/page-error capture) and
@@ -4647,7 +4647,7 @@ try {
         '  ⚠ PWA update handshake SKIPPED — requires a production build (run `npm run build` to emit dist/), then re-run. The service worker is disabled in dev, so the update contract is only exercisable against the built app.',
       );
     } else {
-      const BASE_PREFIX = '/Gubbins/';
+      const BASE_PREFIX = '/itemGubbins/';
       const swPath = path.join(distDir, 'sw.js');
 
       // The bytes the server currently serves for sw.js. Starts as the real on-disk worker;
@@ -4670,7 +4670,7 @@ try {
         '.map': 'application/json; charset=utf-8',
       };
 
-      // A tiny static server for dist/, mounted under the Vite `base` (/Gubbins/). It sends
+      // A tiny static server for dist/, mounted under the Vite `base` (/itemGubbins/). It sends
       // the cross-origin-isolation headers `vite preview` sets (so the app is COI-capable)
       // and falls back to index.html for SPA navigations. sw.js is served from the in-memory
       // `servedSw` buffer (the real on-disk worker, swapped for a byte-different one mid-test).
@@ -4678,7 +4678,7 @@ try {
         try {
           let urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
           if (urlPath.startsWith(BASE_PREFIX)) urlPath = urlPath.slice(BASE_PREFIX.length - 1);
-          else if (urlPath === '/Gubbins') urlPath = '/';
+          else if (urlPath === '/itemGubbins') urlPath = '/';
           if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
 
           // Resolve inside dist/ and confirm containment. The trailing-separator check
@@ -4705,7 +4705,7 @@ try {
             // The SW script must never be cached by the browser between update() calls, or
             // the byte-comparison that triggers the waiting worker could read a stale copy.
             'Cache-Control': 'no-store',
-            // vite-plugin-pwa registers sw.js with scope /Gubbins/; the default
+            // vite-plugin-pwa registers sw.js with scope /itemGubbins/; the default
             // Service-Worker-Allowed scope is the script's directory, which already
             // satisfies that, but set it explicitly for robustness.
             ...(isSw ? { 'Service-Worker-Allowed': BASE_PREFIX } : {}),
@@ -4802,14 +4802,14 @@ try {
               throw new Error('manifest file_handlers missing');
             }
             const proto = (manifest.protocol_handlers ?? [])[0];
-            if (!proto || proto.protocol !== 'web+gubbins') {
-              throw new Error(`manifest protocol_handlers missing web+gubbins: ${JSON.stringify(proto)}`);
+            if (!proto || proto.protocol !== 'web+itemgubbins') {
+              throw new Error(`manifest protocol_handlers missing web+itemgubbins: ${JSON.stringify(proto)}`);
             }
           },
         );
 
         await step(
-          'PWA: a "Share to Gubbins" POST lands on a pre-filled, reviewable add-item draft (EI-4)',
+          'PWA: a "Share to itemGubbins" POST lands on a pre-filled, reviewable add-item draft (EI-4)',
           async () => {
             // The service worker (now controlling the page) intercepts the share POST, stashes the
             // payload, and 303-redirects to the share-landing route. `fetch` follows the redirect,

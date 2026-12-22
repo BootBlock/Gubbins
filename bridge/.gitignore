@@ -9,10 +9,10 @@ dist/
 local/
 *.sqlite
 *.db
-gubbins-sync.json
+itemgubbins-sync.json
 
 # Local-only deployment config that may carry a token or a real path. The committed
-# examples (.env.example, gubbins-bridge.service) hold placeholders only; a real
-# *.env environment file lives outside the repo (e.g. /etc/gubbins-bridge.env).
+# examples (.env.example, itemgubbins-bridge.service) hold placeholders only; a real
+# *.env environment file lives outside the repo (e.g. /etc/itemgubbins-bridge.env).
 *.env
 !.env.example

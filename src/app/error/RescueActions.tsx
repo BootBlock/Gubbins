@@ -50,7 +50,7 @@ function confirmRestoreLabel(refusal: RestoreRefusal | null): string {
     case 'damaged':
       return 'Restore anyway — this may lose records';
     case 'incompatible':
-      return 'Restore anyway — Gubbins may not start';
+      return 'Restore anyway — itemGubbins may not start';
     default:
       assertExhaustive(refusal);
       return 'Restore anyway';
@@ -92,7 +92,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
   const [actionError, setActionError] = useState<string | null>(null);
   /**
    * Why the pre-flight refused the chosen file (issues #198, #501). Non-null means it is a real
-   * SQLite database that Gubbins will not restore as-is — damaged, or built by a schema this build
+   * SQLite database that itemGubbins will not restore as-is — damaged, or built by a schema this build
    * cannot open — held in state so the user can read *why* and, if they choose, override. Safe
    * Mode must never dead-end a user whose only remaining copy is an imperfect one.
    */
@@ -124,7 +124,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
       await action();
     } catch (error) {
       // Kept for diagnostics — the user-facing sentence is the alert below.
-      console.error('[gubbins] rescue action failed', error);
+      console.error('[itemgubbins] rescue action failed', error);
       setActionError(describeError(error, fallback));
     } finally {
       setBusy(null);
@@ -145,7 +145,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
       const summary =
         `Saved ${result.filename} — ${items} ${items === 1 ? 'item' : 'items'}` +
         (result.manifest.counts.images > 0 ? `, ${result.manifest.counts.images} images` : '') +
-        '. Restore it from Sync → Backup & restore once Gubbins starts again.';
+        '. Restore it from Sync → Backup & restore once itemGubbins starts again.';
       setBackupNote(
         result.skipped.length > 0
           ? `${summary} Some parts could not be read and are not in the file: ${result.skipped.join(', ')}.`
@@ -205,7 +205,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
       }
       await restoreRawSqlite(pending.file, { force, save });
     } catch (error) {
-      console.error('[gubbins] rescue action failed', error);
+      console.error('[itemgubbins] rescue action failed', error);
       // Nothing was written, and the user may simply want another go at saving the copy — so
       // this keeps the chosen file pending rather than sending them back to the file picker.
       if (error instanceof RestorePointNotSavedError) {
@@ -259,7 +259,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
           onClick={() => location.reload()}
           data-testid="reload-after-partial-restore"
         >
-          <RefreshIcon /> Reload Gubbins
+          <RefreshIcon /> Reload itemGubbins
         </Button>
       </div>
     );
@@ -308,7 +308,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
           </Button>
           <p className="text-xs text-muted-foreground">
             Those two are copies to keep or inspect elsewhere — a database file for a SQLite browser, and a
-            plain data dump. Neither can be restored into Gubbins after a reset.
+            plain data dump. Neither can be restored into itemGubbins after a reset.
           </p>
         </>
       )}
@@ -367,20 +367,20 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
           ) : null}
           {/*
            * The other refusal (issue #501): the file is intact, but was written by a version of
-           * Gubbins whose database shape this one cannot open — so restoring it swaps a working
+           * itemGubbins whose database shape this one cannot open — so restoring it swaps a working
            * database for one that will not start. Points at the route that *does* work rather than
            * only saying no.
            */}
           {refusal?.kind === 'incompatible' ? (
             <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-2">
               <p className="font-medium">
-                This file was made by a different version of Gubbins — nothing has been changed.
+                This file was made by a different version of itemGubbins — nothing has been changed.
               </p>
               <p className="mt-1">
-                Gubbins is pre-release and cannot open a database built by another version, so restoring this
+                itemGubbins is pre-release and cannot open a database built by another version, so restoring this
                 one would leave it unable to start. Use{' '}
                 <span className="font-medium">Back up everything (.zip)</span> above instead, then restore
-                that with <span className="font-medium">Merge</span> once Gubbins is running — that brings
+                that with <span className="font-medium">Merge</span> once itemGubbins is running — that brings
                 your records across a change of database shape.
               </p>
             </div>

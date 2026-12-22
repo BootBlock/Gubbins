@@ -12,7 +12,7 @@ import {
 import { useT, type MessageKey } from '@/features/i18n';
 
 /** The wiki page this screen's explainer points at for the full tour of the feature. */
-const PROJECTS_WIKI_URL = 'https://github.com/BootBlock/Gubbins/wiki/Projects-and-BOM';
+const PROJECTS_WIKI_URL = 'https://github.com/BootBlock/itemGubbins/wiki/Projects-and-BOM';
 
 /**
  * What a project *does*, one capability per row. Held as a list rather than five hand-written

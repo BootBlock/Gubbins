@@ -5,13 +5,13 @@
 > describe the View axis *before* those two landed and are kept as the research record; the
 > paragraphs marked **Shipped** say what changed.
 
-Answers issue [#444](https://github.com/BootBlock/Gubbins/issues/444): *what other visual styles do
-people want when they browse an inventory or a collection, and which of them should Gubbins add?*
+Answers issue [#444](https://github.com/BootBlock/itemGubbins/issues/444): *what other visual styles do
+people want when they browse an inventory or a collection, and which of them should itemGubbins add?*
 
 **What this document is not.** No user was interviewed and no telemetry exists, so nothing here is
-evidence of what *Gubbins'* users want. It is desk research: the view types comparable products ship
+evidence of what *itemGubbins'* users want. It is desk research: the view types comparable products ship
 and document publicly, plus a keyword sample of one comparator's issue tracker, read against the
-data Gubbins actually holds. Every claim about the codebase was checked by search against `main` at
+data itemGubbins actually holds. Every claim about the codebase was checked by search against `main` at
 `9e317b18`; every claim about another product is sourced in §3.
 
 ---
@@ -48,7 +48,7 @@ filtering and the URL state for free. A new **whole-collection** view is a scree
 that must fetch its own set, and inherits none of that. The split bounds the work; it does not by
 itself make a per-item view cheap, because the renderer can still be the hard part.
 
-## 2. What Gubbins can key a view on
+## 2. What itemGubbins can key a view on
 
 A view style is only as good as the axis it draws. These exist today:
 
@@ -86,15 +86,15 @@ table, board, timeline, calendar, list, gallery and chart
 grid/table, list, gallery, calendar, timeline and kanban/board — and that is about as close to a
 consensus vocabulary as this space has.
 
-When this was written Gubbins held three of those six on the View axis, two of them loosely. Table
+When this was written itemGubbins held three of those six on the View axis, two of them loosely. Table
 was exact. Card is a responsive multi-column grid of photo-led cards, which is structurally a
 **gallery** rather than a distinct type. Data stood in for **list**, though at 60px a row it is a
 dense row rather than the minimal single line the comparators mean. Calendar exists, but as a
 [separate screen](../../src/features/calendar/CalendarScreen.tsx) rather than a way of looking at
 the inventory. Only **timeline** and **board** were absent outright, and `map` and `treemap` match
-nothing on the list — they are Gubbins' own additions to the vocabulary.
+nothing on the list — they are itemGubbins' own additions to the vocabulary.
 
-**Shipped.** With V1 and V2 in, Gubbins now holds **four** of the six outright — grid/table,
+**Shipped.** With V1 and V2 in, itemGubbins now holds **four** of the six outright — grid/table,
 gallery, list and, still separately, calendar — and neither of the two loose fits is doing
 stand-in duty any more: Gallery is a gallery in the comparators' sense rather than a grid of
 cards, and Compact is the minimal single line they mean by "list", with Card and Data left to be
@@ -106,10 +106,10 @@ record adding cover thumbnails to the plain list view ([CLZ](https://clz.com/)).
 whole identity was a wooden shelf with the spines out, and that is still what it is remembered for
 two decades on ([The Big Bookcase](https://www.bigbookcase.com/articles/delicious-library)).
 
-The gap between the two families is the finding: Gubbins' five modes all sit in the
+The gap between the two families is the finding: itemGubbins' five modes all sit in the
 **workspace-family** vocabulary, and none of them is built to make a collection *look* like one.
 Whether that matters depends on an audience assumption this document cannot test — that some of
-Gubbins' users are collectors rather than stock-keepers. Note it as an assumption, not a fact.
+itemGubbins' users are collectors rather than stock-keepers. Note it as an assumption, not a fact.
 
 **What users actually ask for — a small negative result.** The two paragraphs above are product
 documents, so they show what each vendor *built*, not what anyone *requested*. The nearest thing to
@@ -156,7 +156,7 @@ fork here, and it should be settled before any code:
 - **As a sixth mode.** Honest if the tile differs enough to be a different way of reading the list.
   Costs a renderer, a `LIST_ROW_HEIGHT` entry, an icon and two catalog keys.
 - **As Card options** — image size, and whether the card's field list is shown. Cheaper, and it is
-  the same shape as the one presentation request §3's tracker sample actually found. Gubbins already
+  the same shape as the one presentation request §3's tracker sample actually found. itemGubbins already
   owns the picker that would carry it
   ([`card-fields.ts`](../../src/features/inventory/card-fields.ts)).
 
@@ -194,7 +194,7 @@ thumbnail* — 60px a row
 ([`list-window.ts:25`](../../src/features/inventory/list-window.ts#L25)) — which is still three or
 four times a text line. Whether anyone wants the tighter option is untested here; the argument is
 only that both comparators name a "list" type separate from their table, Notion describes its own
-as a minimal layout, and Gubbins has no equivalent of it.
+as a minimal layout, and itemGubbins has no equivalent of it.
 
 *Data.* None beyond what a row already reads.
 
@@ -213,7 +213,7 @@ Items drawn as spines or boxes standing side by side inside their location, size
 than by the grid. The location is the shelf, and the items sit on it.
 
 *Why.* It is the one candidate here that no comparable product ships, and the only one that would
-make Gubbins look unlike a spreadsheet. It fits Gubbins specifically, because Gubbins already knows
+make itemGubbins look unlike a spreadsheet. It fits itemGubbins specifically, because itemGubbins already knows
 the location tree and already draws it spatially — a shelf view is the Location map's data at
 reading scale, not a new dataset. The precedent is Delicious Library (§3), not a filed request:
 nobody has asked for this, so it is a bet on the collector half rather than a response to demand.
@@ -236,7 +236,7 @@ having asked for it.
 *Data.* Category, tag, location and status all exist, and all four are already faceted.
 
 *Cost.* Moderate, with one caveat that must be stated up front: **the columns are read-only.** Every
-axis Gubbins could group by is either a derived status or a field with its own editor, so dragging a
+axis itemGubbins could group by is either a derived status or a field with its own editor, so dragging a
 card between columns is not a free consequence of drawing the board. A board that looks draggable
 and is not is worse than one that plainly is not, so the first version must not imply it.
 
@@ -288,7 +288,7 @@ Adding a mode is not only the drawing. Each one needs, in the same change:
 - **Chart view.** [Reports](../../src/features/reports) is where analysis lives. A chart *of* the
   inventory is not a way of *browsing* the inventory, and putting one on the View axis would blur a
   boundary that is currently clean.
-- **Form view.** Airtable ships one because it collects other people's submissions. Gubbins has a
+- **Form view.** Airtable ships one because it collects other people's submissions. itemGubbins has a
   create dialog and an import path, so a form view would serve nobody.
 - **Feed view.** [Activity](../../src/features/activity) already is one.
 - **A second map.** The Location map exists. A geographic map would need coordinates the schema does
@@ -309,7 +309,7 @@ unchanged and unstarted.
 - **V3 — does a shelf mean anything outside `grouping=location`?** It is grouped by construction, so
   it either forces that grouping or defines a fallback. Answer it with a throwaway prototype, not on
   paper.
-- **V4 — is a board with read-only columns still worth having?** Nothing Gubbins can group by is
+- **V4 — is a board with read-only columns still worth having?** Nothing itemGubbins can group by is
   draggable, so the answer decides whether V4 exists at all.
 
 Nothing here is urgent. §3 found no comparable tool's users asking for a new view type, and the one
