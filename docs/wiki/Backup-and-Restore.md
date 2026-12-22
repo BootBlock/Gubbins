@@ -72,8 +72,8 @@ thresholds, and vice versa.
 
 There are two ways to restore:
 
-- **Merge** — bring the backup's data *into* your current inventory without destroying what's
-  there. Non-destructive.
+- **Merge** — bring the backup's data *into* your current inventory. It deletes none of your records,
+  but a record that is in both gets the version from the backup, **even if yours is newer**.
 - **Replace** — wipe the current data and restore the backup *exactly*. Destructive.
 
 > **ℹ️ Note**
@@ -81,6 +81,10 @@ There are two ways to restore:
 > backup was taken after you'd deleted. Deletions you've made since are remembered too, so
 > [[Cloud Sync|Cloud-Sync]] won't bring those records back from another device. Do expect a merge
 > to restore records that *are* in the backup but you've since deleted — that's the point of it.
+>
+> A copy of an [[old Gubbins database|Renamed-from-Gubbins#if-a-notice-says-that-there-is-a-separate-database]]
+> is different. There, the newest version of each record stays, and a record that you deleted later
+> stays deleted.
 
 > **ℹ️ Note**
 > A few things are identified by their **name** rather than by which device made them — tags,

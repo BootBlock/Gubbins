@@ -144,7 +144,7 @@ const BUILTIN_ROLE_ID_SET: ReadonlySet<string> = new Set(BUILTIN_ROLE_IDS);
  * — an unfamiliar built-in row from a peer, or a familiar id whose flag did not travel — and
  * both halves read only the row itself, so two devices resolving the same pair still agree.
  */
-function isProtectedRole(row: SqlRow): boolean {
+export function isProtectedRole(row: SqlRow): boolean {
   return num(row.is_builtin) === 1 || BUILTIN_ROLE_ID_SET.has(String(row.id));
 }
 /**

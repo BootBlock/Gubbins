@@ -62,7 +62,7 @@ export const ALWAYS_PRESENT_ROW_IDS: Partial<Record<SyncTable, readonly string[]
  * does on delete, and exists because dropping the row would be far more destructive than the
  * dangling reference: an item whose location was written mid-read is real inventory.
  */
-interface SnapshotFkRef extends FkRef {
+export interface SnapshotFkRef extends FkRef {
   readonly fallback?: string;
 }
 
@@ -98,7 +98,7 @@ const EXTRA_REFS: Partial<Record<SyncTable, readonly SnapshotFkRef[]>> = {
 };
 
 /** Every reference the repair checks for a given table. */
-function refsFor(table: SyncTable): readonly SnapshotFkRef[] {
+export function refsFor(table: SyncTable): readonly SnapshotFkRef[] {
   const base = FK_REFS[table] ?? [];
   const extra = EXTRA_REFS[table] ?? [];
   return extra.length === 0 ? base : [...base, ...extra];

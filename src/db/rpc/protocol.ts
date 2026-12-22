@@ -57,12 +57,22 @@ export interface LeftoverDatabase {
   readonly hasContent: boolean;
 }
 
+/** What the page knows already, so that a start does not have to read a whole database to find it out again. */
+export interface KnownLeftovers {
+  /** Fingerprints of the ones that the user is not to be told about. */
+  readonly ignored: readonly string[];
+  /** Fingerprints of the ones that were found to have content. */
+  readonly withContent: readonly string[];
+}
+
 /** Everything that a backup needs from a {@link LeftoverDatabase}. */
 export interface LeftoverCopy {
-  /** The database file, with its journal applied. */
+  /** The database file, with its journal applied where that is possible. */
   readonly bytes: Uint8Array;
-  /** The same data in the portable form that a backup is merged from. */
-  readonly snapshot: SyncSnapshot;
+  /** The journal, only beside a database that could not be read at all. */
+  readonly journal: Uint8Array | null;
+  /** The same data in the portable form that a backup is merged from, or `null` when it could not be read. */
+  readonly snapshot: SyncSnapshot | null;
   /** What built it, or `null` where it does not say. */
   readonly baselineRevision: string | null;
   /** False when some of it could not be read, so that this is not a reason to delete the original. */
@@ -97,7 +107,7 @@ export type DbRequest =
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }
   | { readonly kind: 'wipeDatabaseFiles' }
   /** The three operations on a database of the former name beside this build's own. */
-  | { readonly kind: 'findLeftoverDatabases'; readonly ignored: readonly string[] }
+  | { readonly kind: 'findLeftoverDatabases'; readonly known: KnownLeftovers }
   | { readonly kind: 'copyLeftoverDatabase'; readonly store: LeftoverDatabase['store'] }
   | {
       readonly kind: 'deleteLeftoverDatabase';

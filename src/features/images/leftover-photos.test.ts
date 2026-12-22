@@ -56,7 +56,7 @@ it('says when a photo could not be read, and still gives the others', async () =
 
 it('has no photos when there is no such directory', async () => {
   new SimulatedOpfs().install();
-  expect(await readLeftoverPhotos(new Set())).toEqual({ photos: [], complete: true });
+  expect(await readLeftoverPhotos(new Set())).toEqual({ photos: [], complete: true, missing: 0 });
   await deleteLeftoverPhotos(['theirs.webp']);
 });
 
@@ -70,9 +70,21 @@ it('deletes the named photos of the old app, and never one of this build', async
   ]);
 });
 
+it('counts the photos that the old database names and that have no file', async () => {
+  recordFormerPhotos(new Set());
+  const named = new Set(['theirs.webp', 'empty.webp', 'gone.webp', 'moved.webp']);
+  expect(await readLeftoverPhotos(named)).toMatchObject({ complete: true, missing: 2 });
+});
+
+it('gives the names of the photos that it could not delete', async () => {
+  recordFormerPhotos(new Set(['ours.webp']));
+  opfs.failBefore = (operation) => operation === 'remove theirs.webp';
+  expect(await deleteLeftoverPhotos(['ours.webp', 'theirs.webp', 'empty.webp'])).toEqual(['theirs.webp']);
+});
+
 it('deletes nothing while it is not known whose the photos are', async () => {
   recordFormerPhotos('all');
   const before = opfs.texts();
-  await deleteLeftoverPhotos(['ours.webp', 'theirs.webp']);
+  expect(await deleteLeftoverPhotos(['ours.webp', 'theirs.webp'])).toEqual(['ours.webp', 'theirs.webp']);
   expect(opfs.texts()).toEqual(before);
 });

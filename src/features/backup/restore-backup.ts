@@ -7,7 +7,8 @@
  *  - **merge** — non-destructive: UPSERT every record from the backup over the current data
  *    (re-creating anything deleted since, keeping records the backup doesn't carry, and never
  *    removing a live record because the backup considered it deleted). Uses the portable
- *    snapshot via {@link restoreSnapshot}.
+ *    snapshot via {@link restoreSnapshot}. The copy of a leftover database is the exception: there the
+ *    newest version of a record stays, as in a sync (see `features/sync/leftover-merge.ts`).
  *  - **replace** — a true point-in-time restore: make the device match the backup exactly.
  *    Prefers the exact `.sqlite` copy when present (overwrite OPFS, like the archive restore);
  *    otherwise wipes and clones from the portable snapshot.
@@ -25,7 +26,8 @@
  * data is already the data on this device, and saying otherwise sends the user looking for
  * records that are no longer anywhere else.
  */
-import { getDatabaseDriver } from '@/db/client';
+import { getDatabaseDriver, listStoredPhotoPaths } from '@/db/client';
+import type { IDatabaseDriver } from '@/db/rpc/driver';
 import { assertPermissions } from '@/features/users/assert-permission';
 import { currentAuthority } from '@/features/users/current-authority';
 import {
@@ -39,6 +41,9 @@ import {
 } from '@/features/sync/snapshot';
 import { ITEM_HISTORY_TABLE, STOCK_DELTAS_TABLE } from '@/db/repositories';
 import { overwriteDatabaseFile, StaleJournalError } from '@/app/error/safe-mode-actions';
+import { ensureStorageWritable } from '@/features/storage/write-gate';
+import { mergeSnapshot } from '@/features/sync/merge';
+import { imageFilenameOf } from '@/features/images/image-directories';
 import { writeImageFiles } from '@/features/images/opfs-images';
 import { BASELINE_REVISION } from '@/db/migrations';
 import { plural } from '@/lib/plural';
@@ -166,8 +171,26 @@ export async function restoreBackup(
 /** Non-destructive UPSERT from the portable snapshot, then re-hydrate images. */
 async function restoreMerge(parsed: ParsedBackup): Promise<number> {
   const driver = getDatabaseDriver();
+  if (parsed.manifest?.origin === 'leftover') return await restoreLeftover(driver, parsed);
   await restoreSnapshot(driver, parsed.snapshot);
   return await rehydrateImages(parsed);
+}
+
+/** Add what the copy of a leftover database has, and keep each record that is here in a later version. */
+async function restoreLeftover(driver: IDatabaseDriver, parsed: ParsedBackup): Promise<number> {
+  await ensureStorageWritable();
+  await mergeSnapshot(driver, {
+    mode: 'leftover',
+    remote: parsed.snapshot,
+    offset: 0,
+    effectiveNow: Date.now(),
+    lastSyncTimestamp: 0,
+    historyPrunedBefore: 0,
+    forceTies: false,
+  });
+  // A photo that was deleted here stays deleted, so its file must not come back without it.
+  const named = new Set((await listStoredPhotoPaths()).map(imageFilenameOf));
+  return await rehydrateImages({ ...parsed, images: parsed.images.filter(({ name }) => named.has(name)) });
 }
 
 /** What {@link restoreReplace} did: whether the worker went, and what the images cost. */

@@ -52,6 +52,7 @@ import type { IDatabaseDriver, SqlRow, SqlStatement, SqlValue } from '@/db/rpc/d
 import { checkInId } from '@/db/repositories/checkout-plan';
 import { decodeRowForTable } from './blob-codec';
 import { defaultLocationWinner } from './location-default-flag';
+import { prepareLeftover } from './leftover-merge';
 import { forceLwwTies } from './lww-tie-override';
 import { historyClearMarks, reconcile } from './reconcile';
 import { stockDeltaCompactionCutoff } from './retention';
@@ -85,8 +86,10 @@ const DICTIONARY_TABLES = [...SYNC_TABLES, ITEM_HISTORY_TABLE, STOCK_DELTAS_TABL
  * - `publish` — no remote yet: nothing to merge, just read local state to push (§7.3 step 1).
  * - `clone` — §7.2 Tombstone-TTL edge: Pre-Wipe Salvage, then clone the remote wholesale.
  * - `delta` — the ordinary reconciliation.
+ * - `leftover` — no sync at all: `remote` is the copy of a database that an old copy of the app left on a
+ *   device, and what it has is added here (see `./leftover-merge`).
  */
-export type SnapshotMergeMode = 'publish' | 'clone' | 'delta';
+export type SnapshotMergeMode = 'publish' | 'clone' | 'delta' | 'leftover';
 
 export interface SnapshotMergeRequest {
   readonly mode: SnapshotMergeMode;
@@ -181,8 +184,10 @@ async function reconcileAndApply(
   dictionary: SchemaDictionary,
   request: SnapshotMergeRequest,
 ): Promise<MergeCounts> {
-  const remote = localFrameRemote(request);
-  const local = await buildLocalSnapshot(driver, request.effectiveNow);
+  const own = await buildLocalSnapshot(driver, request.effectiveNow);
+  const incoming = localFrameRemote(request);
+  const { local, remote } =
+    request.mode === 'leftover' ? prepareLeftover(own, incoming) : { local: own, remote: incoming };
   // `offset: 0` is deliberate: `remote` was converted to this device's local frame above, and
   // `local` is read straight from the DB (also local frame), so the two are directly
   // comparable and reconcile must apply no further shift.

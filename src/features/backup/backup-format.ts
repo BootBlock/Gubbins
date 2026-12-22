@@ -87,6 +87,9 @@ export const DEFAULT_BACKUP_SELECTION: BackupSelection = {
   settingGroups: DEFAULT_SETTINGS_GROUPS,
 };
 
+/** Where a backup comes from, when it is not of the open inventory. */
+export type BackupOrigin = 'leftover';
+
 /** A summary of what a backup contains — written on create, read back on restore for preview. */
 export interface BackupManifest {
   readonly kind: typeof BACKUP_MANIFEST_KIND;
@@ -100,6 +103,13 @@ export interface BackupManifest {
    * refused while the current database is still intact.
    */
   readonly baselineRevision?: string;
+  /**
+   * Set in the copy of a database that an old copy of the app left on a device: see
+   * `features/legacy-data/leftover-database.ts`. The user is asked to merge it into an inventory that can have
+   * later versions of the same records, so a merge must keep those. The file says so itself, because it can
+   * be merged at any time and on any device.
+   */
+  readonly origin?: BackupOrigin;
   /** Creation time (epoch ms). */
   readonly createdAt: number;
   /** Which optional parts are present. */
@@ -357,6 +367,7 @@ export function buildManifest(input: {
   readonly selection: Pick<BackupSelection, 'history' | 'removedItems'>;
   readonly appVersion: string;
   readonly baselineRevision?: string;
+  readonly origin?: BackupOrigin;
   readonly createdAt: number;
   readonly imageCount: number;
   readonly hasSqlite: boolean;
@@ -369,6 +380,7 @@ export function buildManifest(input: {
     formatVersion: BACKUP_FORMAT_VERSION,
     appVersion: input.appVersion,
     ...(input.baselineRevision ? { baselineRevision: input.baselineRevision } : {}),
+    ...(input.origin ? { origin: input.origin } : {}),
     createdAt: input.createdAt,
     contents: {
       snapshot: true,
@@ -400,6 +412,7 @@ export interface BackupSources {
   readonly settings: Record<string, string> | null;
   readonly appVersion: string;
   readonly baselineRevision?: string;
+  readonly origin?: BackupOrigin;
   readonly createdAt: number;
 }
 
@@ -446,6 +459,7 @@ export function assembleBackup(sources: BackupSources): BackupArtifacts {
     selection,
     appVersion: sources.appVersion,
     baselineRevision: sources.baselineRevision,
+    origin: sources.origin,
     createdAt: sources.createdAt,
     // Counted from the entries actually written, not from `sources.images` — a nested name is
     // skipped above, and a manifest that over-counts would fail its own cross-check on restore.
@@ -552,11 +566,13 @@ function parseManifest(entries: Record<string, Uint8Array>): BackupManifest | nu
   if (!isRecord(parsed) || typeof parsed.kind !== 'string') return null;
   if (fromFormerName(parsed.kind) !== BACKUP_MANIFEST_KIND) return null;
 
-  const { formatVersion, appVersion, createdAt, baselineRevision, contents, counts } = parsed;
+  const { formatVersion, appVersion, createdAt, baselineRevision, origin, contents, counts } = parsed;
   if (!isCount(formatVersion) || typeof appVersion !== 'string' || !isTimestamp(createdAt)) return null;
   // Optional, but only ever a string when written: a stamp of any other type is damage, and it
   // gates a destructive restore, so it can never be shrugged off as "this backup predates it".
   if (baselineRevision !== undefined && typeof baselineRevision !== 'string') return null;
+  // As above: it decides which version of a record a merge keeps.
+  if (origin !== undefined && origin !== 'leftover') return null;
   if (!isRecord(contents) || !isRecord(counts)) return null;
   // Whole, non-negative counts only: a `NaN` or fractional count would fail its own cross-check
   // and report "should contain NaN items", which tells the user nothing.
@@ -571,6 +587,7 @@ function parseManifest(entries: Record<string, Uint8Array>): BackupManifest | nu
     appVersion,
     createdAt,
     ...(baselineRevision !== undefined ? { baselineRevision } : {}),
+    ...(origin !== undefined ? { origin } : {}),
     contents: {
       snapshot: true,
       rawSqlite: contents.rawSqlite === true,

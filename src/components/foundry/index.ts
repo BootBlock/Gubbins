@@ -161,6 +161,7 @@ export { useSearchEscapeToClear } from './use-search-escape';
 export { InputClearButton, type InputClearButtonProps } from './input-clear-button';
 export { Kbd, type KbdProps } from './kbd';
 export { Markdown } from './markdown';
+export { escapeMarkdown } from './escape-markdown';
 export { InfoHint } from './info-hint';
 export {
   Tooltip,

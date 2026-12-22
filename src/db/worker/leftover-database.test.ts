@@ -62,6 +62,9 @@ afterEach(() => {
 
 const load = () => import('./leftover-database');
 
+/** What the page knows at its first start. */
+const NOTHING = { ignored: [], withContent: [] };
+
 /** Store a database in the pool of the old app, as that app did. */
 async function storeInFormerPool(bytes: Uint8Array): Promise<void> {
   const sqlite3 = await initBrowserSqlite();
@@ -73,14 +76,14 @@ async function storeInFormerPool(bytes: Uint8Array): Promise<void> {
 describe('findLeftoverDatabases', () => {
   it('finds nothing when the old app has no database', async () => {
     opfs.write(CURRENT, used);
-    expect(await (await load()).findLeftoverDatabases([])).toEqual([]);
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toEqual([]);
   });
 
   it('finds a database with content in each store', async () => {
     await storeInFormerPool(used);
     opfs.write(CURRENT, unused);
     opfs.write(FORMER, used);
-    const found = await (await load()).findLeftoverDatabases([]);
+    const found = await (await load()).findLeftoverDatabases(NOTHING);
     expect(found).toMatchObject([
       { store: 'opfs', hasContent: true },
       { store: 'sahpool', hasContent: true },
@@ -90,13 +93,13 @@ describe('findLeftoverDatabases', () => {
   it('says that nobody used a database which has only what every new one has', async () => {
     opfs.write(CURRENT, used);
     opfs.write(FORMER, unused);
-    expect(await (await load()).findLeftoverDatabases([])).toMatchObject([{ hasContent: false }]);
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toMatchObject([{ hasContent: false }]);
   });
 
   it('counts one row in any table, also where a new database has no rows', async () => {
     opfs.write(CURRENT, used);
     opfs.write(FORMER, await databaseWith("INSERT INTO tags (id, name) VALUES ('t', 'Tools');"));
-    expect(await (await load()).findLeftoverDatabases([])).toMatchObject([{ hasContent: true }]);
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toMatchObject([{ hasContent: true }]);
   });
 
   it('does not count the settings that devices share as content', async () => {
@@ -105,13 +108,32 @@ describe('findLeftoverDatabases', () => {
       FORMER,
       await databaseWith("INSERT INTO settings (id, store_key, field, value) VALUES ('a', 'b', 'c', '1');"),
     );
-    expect(await (await load()).findLeftoverDatabases([])).toMatchObject([{ hasContent: false }]);
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toMatchObject([{ hasContent: false }]);
   });
 
   it('counts a database that it cannot read, so that the user is told', async () => {
     opfs.write(CURRENT, used);
     opfs.write(FORMER, 'not a database, but it was stored as one');
-    expect(await (await load()).findLeftoverDatabases([])).toMatchObject([{ hasContent: true }]);
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toMatchObject([{ hasContent: true }]);
+  });
+
+  it('counts a database of something else, so that the user is told', async () => {
+    opfs.write(CURRENT, used);
+    opfs.write(FORMER, await databaseWith('PRAGMA foreign_keys = OFF; DROP TABLE items;'));
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toMatchObject([{ hasContent: true }]);
+  });
+
+  it('does not read a database again to know that it has content', async () => {
+    opfs.write(CURRENT, used);
+    opfs.write(FORMER, used);
+    const { findLeftoverDatabases } = await load();
+    const [{ fingerprint }] = (await findLeftoverDatabases(NOTHING)) as [{ fingerprint: string }];
+    const memory = await import('./memory-database');
+    const read = vi.spyOn(memory, 'withMemoryDatabase');
+    expect(await findLeftoverDatabases({ ignored: [], withContent: [fingerprint] })).toMatchObject([
+      { hasContent: true },
+    ]);
+    expect(read).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -121,7 +143,7 @@ describe('findLeftoverDatabases', () => {
     for (const [name, content] of Object.entries(others)) opfs.write(name, content);
     opfs.write(FORMER, used);
     const { findLeftoverDatabases, copyLeftoverDatabase, deleteLeftoverDatabase } = await load();
-    expect(await findLeftoverDatabases([])).toEqual([]);
+    expect(await findLeftoverDatabases(NOTHING)).toEqual([]);
     await expect(copyLeftoverDatabase('opfs')).rejects.toThrow(/in use/);
     await expect(deleteLeftoverDatabase('opfs', 'any')).rejects.toThrow(/in use/);
     expect(opfs.has(FORMER)).toBe(true);
@@ -131,14 +153,14 @@ describe('findLeftoverDatabases', () => {
     opfs.write(CURRENT, used);
     opfs.write(FORMER, used);
     const { findLeftoverDatabases } = await load();
-    const [{ fingerprint }] = (await findLeftoverDatabases([])) as [{ fingerprint: string }];
-    expect(await findLeftoverDatabases([fingerprint])).toEqual([]);
+    const [{ fingerprint }] = (await findLeftoverDatabases(NOTHING)) as [{ fingerprint: string }];
+    expect(await findLeftoverDatabases({ ...NOTHING, ignored: [fingerprint] })).toEqual([]);
 
     // The same size, and one more transaction.
     const changed = used.slice();
     changed[27]! += 1;
     opfs.write(FORMER, changed);
-    expect(await findLeftoverDatabases([fingerprint])).toHaveLength(1);
+    expect(await findLeftoverDatabases({ ...NOTHING, ignored: [fingerprint] })).toHaveLength(1);
   });
 
   it('still finds one store when the other cannot be read', async () => {
@@ -146,7 +168,7 @@ describe('findLeftoverDatabases', () => {
     opfs.write(CURRENT, used);
     opfs.write(FORMER, used);
     opfs.unreadable.add(FORMER);
-    expect(await (await load()).findLeftoverDatabases([])).toMatchObject([{ store: 'sahpool' }]);
+    expect(await (await load()).findLeftoverDatabases(NOTHING)).toMatchObject([{ store: 'sahpool' }]);
   });
 });
 
@@ -160,18 +182,48 @@ describe('copyLeftoverDatabase', () => {
     const copy = await (await load()).copyLeftoverDatabase(store);
 
     expect(copy).toMatchObject({ complete: true, baselineRevision: BASELINE_REVISION });
-    expect(copy!.snapshot.tables.locations).toMatchObject([{ id: 'shed', name: 'Shed' }]);
+    expect(copy!.snapshot!.tables.locations).toMatchObject([{ id: 'shed', name: 'Shed' }]);
     expect(Buffer.compare(copy!.bytes, used)).toBe(0);
     expect(opfs.files()).toEqual(before);
   });
 
-  it('says so when a part of it is missing', async () => {
-    opfs.write(CURRENT, unused);
+  it.each([
     // Any table of this build that an older one did not have.
-    opfs.write(FORMER, await databaseWith(LOCATION, 'DROP TABLE item_attachments;'));
+    ['no table of a later build', true, 'DROP TABLE item_attachments;'],
+    ['a table that it cannot read', false, 'DROP TABLE tags; CREATE TABLE tags (other TEXT);'],
+    [
+      'a row whose parent is missing',
+      false,
+      "PRAGMA foreign_keys = OFF; INSERT INTO item_aliases (id, item_id, alias) VALUES ('a', 'gone', 'x');",
+    ],
+  ])('says whether all of it was read when it has %s', async (_, complete, change) => {
+    opfs.write(CURRENT, unused);
+    opfs.write(FORMER, await databaseWith(LOCATION, change));
     const copy = await (await load()).copyLeftoverDatabase('opfs');
-    expect(copy).toMatchObject({ complete: false });
-    expect(copy!.snapshot.tables.locations).toHaveLength(1);
+    expect(copy).toMatchObject({ complete });
+    expect(copy!.snapshot!.tables.locations).toHaveLength(1);
+  });
+
+  it('says so when SQLite reads past damage', async () => {
+    opfs.write(CURRENT, unused);
+    const damaged = await databaseWith(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3000) INSERT INTO tags (id, name) SELECT 't' || i, 'tag ' || i FROM n;",
+      "PRAGMA writable_schema = ON; UPDATE sqlite_schema SET rootpage = (SELECT rootpage FROM sqlite_schema WHERE name = 'contacts') WHERE name = 'wishlist'; PRAGMA writable_schema = OFF;",
+    );
+    opfs.write(FORMER, damaged);
+    expect(await (await load()).copyLeftoverDatabase('opfs')).toMatchObject({ complete: false });
+  });
+
+  it.each([
+    ['is no database', async () => new TextEncoder().encode('not a database')],
+    ['has no items', () => databaseWith(LOCATION, 'PRAGMA foreign_keys = OFF; DROP TABLE items;')],
+  ])('gives the stored files of one that %s', async (_, content) => {
+    const bytes = await content();
+    opfs.write(CURRENT, unused);
+    opfs.write(FORMER, bytes);
+    const copy = await (await load()).copyLeftoverDatabase('opfs');
+    expect(copy).toMatchObject({ complete: false, snapshot: null, journal: null });
+    expect(Buffer.compare(copy!.bytes, bytes)).toBe(0);
   });
 
   it('says so when a journal beside it cannot be applied', async () => {
@@ -238,15 +290,31 @@ describe('deleteLeftoverDatabase', () => {
     expect(opfs.files()).toEqual(before);
   });
 
-  it('reports one that cannot be removed, and leaves all of it', async () => {
+  it.each([
+    ['opfs', () => opfs.unopenable.add(FORMER)],
+    ['sahpool', () => (opfs.failBefore = (operation) => operation.startsWith('remove '))],
+  ] as const)('reports one that the old app has open, and leaves all of it (%s)', async (store, hold) => {
+    opfs.write(CURRENT, used);
+    if (store === 'sahpool') await storeInFormerPool(used);
+    else {
+      opfs.write(FORMER, used);
+      opfs.write(`${FORMER}-journal`, '');
+    }
+    const { copyLeftoverDatabase, deleteLeftoverDatabase } = await load();
+    const { digest } = (await copyLeftoverDatabase(store))!;
+    const before = opfs.files();
+    hold();
+    await expect(deleteLeftoverDatabase(store, digest)).rejects.toThrow();
+    expect(opfs.files()).toEqual(before);
+  });
+
+  it('has deleted it when only the empty file stays', async () => {
     opfs.write(CURRENT, used);
     opfs.write(FORMER, used);
-    opfs.write(`${FORMER}-journal`, '');
-    const { copyLeftoverDatabase, deleteLeftoverDatabase } = await load();
+    const { copyLeftoverDatabase, deleteLeftoverDatabase, findLeftoverDatabases } = await load();
     const { digest } = (await copyLeftoverDatabase('opfs'))!;
-    const before = opfs.files();
     opfs.failBefore = (operation) => operation === `remove ${FORMER}`;
-    await expect(deleteLeftoverDatabase('opfs', digest)).rejects.toThrow(/interrupted/);
-    expect(opfs.files()).toEqual(before);
+    expect(await deleteLeftoverDatabase('opfs', digest)).toBe('deleted');
+    expect(await findLeftoverDatabases(NOTHING)).toEqual([]);
   });
 });

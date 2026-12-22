@@ -62,6 +62,8 @@ interface FsWritable {
   abort?(): Promise<void>;
 }
 interface FsSaveHandle {
+  /** What the user called the file, which can be another name than the one that was suggested. */
+  readonly name?: string;
   createWritable(): Promise<FsWritable>;
 }
 type SaveFilePicker = (options: {
@@ -85,7 +87,7 @@ export async function prepareSave(filename: string, kind: SaveFileKind): Promise
         suggestedName: filename,
         types: [{ description: kind.description, accept: { [kind.mimeType]: kind.extensions } }],
       });
-      return writableSaver(handle, filename);
+      return writableSaver(handle, handle.name || filename);
     } catch (error) {
       if (isAbort(error)) return null;
       // Anything else is not the user's answer — no transient activation left, a permissions

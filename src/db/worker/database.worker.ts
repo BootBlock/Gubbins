@@ -96,7 +96,7 @@ async function dispatch(request: DbRequest): Promise<unknown> {
 
   // Another database altogether, so the open one has no part in it.
   if (request.kind === 'findLeftoverDatabases') {
-    return findLeftoverDatabases(request.ignored);
+    return findLeftoverDatabases(request.known, boot !== null);
   }
   if (request.kind === 'copyLeftoverDatabase') {
     return copyLeftoverDatabase(request.store);

@@ -28,7 +28,7 @@ import {
 import { BASELINE_REVISION_KEY } from '../migrations/migration';
 import { ITEM_HISTORY_TABLE, SYNC_TABLES, type SyncTable } from '../repositories/tombstone';
 import type { SqlParams, SqlRow } from '../rpc/driver';
-import type { LeftoverCopy, LeftoverDatabase, LeftoverDeletion } from '../rpc/protocol';
+import type { KnownLeftovers, LeftoverCopy, LeftoverDatabase, LeftoverDeletion } from '../rpc/protocol';
 import { createLocalDriver } from './local-driver';
 import { openMemoryDatabase, withMemoryDatabase } from './memory-database';
 import { loadSqlite3, locateDatabaseHere, readLocatedDatabase } from './sqlite-bootstrap';
@@ -36,20 +36,26 @@ import { loadSqlite3, locateDatabaseHere, readLocatedDatabase } from './sqlite-b
 type Store = DatabaseLocation['store'];
 
 /**
- * The databases under the former name beside this build's own, except the ones in `ignored`, by fingerprint.
+ * The databases under the former name beside this build's own, except the ones to ignore.
  * A store that cannot be read now is left out, and the next start looks again.
+ *
+ * `isOwnOpen` says that this worker has the database of this build open, so nobody has to look for it.
  */
-export async function findLeftoverDatabases(ignored: readonly string[]): Promise<LeftoverDatabase[]> {
+export async function findLeftoverDatabases(
+  known: KnownLeftovers,
+  isOwnOpen = false,
+): Promise<LeftoverDatabase[]> {
   const found: LeftoverDatabase[] = [];
   for (const store of ['opfs', 'sahpool'] as const) {
     try {
       const files = await filesIn(store);
       if (!files) continue;
       const fingerprint = await fingerprintOf(store, files);
-      if (ignored.includes(fingerprint)) continue;
+      if (known.ignored.includes(fingerprint)) continue;
       // Only now, because the answer can need all of this build's own store to be read.
-      if (!(await hasOwnDatabase())) return [];
-      found.push({ store, fingerprint, hasContent: await hasContent(files) });
+      if (!isOwnOpen && !(await hasOwnDatabase())) return [];
+      const isUsed = known.withContent.includes(fingerprint) || (await hasContent(files));
+      found.push({ store, fingerprint, hasContent: isUsed });
     } catch (error) {
       console.warn(`[itemgubbins] could not look for a former database in ${store}`, error);
     }
@@ -62,10 +68,32 @@ export async function copyLeftoverDatabase(store: Store): Promise<LeftoverCopy |
   await requireOwnDatabase();
   const files = await filesIn(store);
   if (!files) return null;
-  const { bytes, repaired } = await readFiles(files);
   const digest = await digestOf(files);
+  try {
+    const { bytes, repaired } = await readFiles(files);
+    const content = await readContent(bytes);
+    return { bytes, journal: null, digest, ...content, complete: content.complete && repaired };
+  } catch (error) {
+    // SQLite cannot read it, but a recovery tool may. So the user gets it as it is stored.
+    console.warn('[itemgubbins] could not read a former database', error);
+    return {
+      bytes: await bytesOf(files.file),
+      journal: files.journal ? await bytesOf(files.journal) : null,
+      snapshot: null,
+      baselineRevision: null,
+      complete: false,
+      digest,
+    };
+  }
+}
+
+/** Everything that a backup takes from a database. Throws when it is none of the app, or cannot be read at all. */
+async function readContent(
+  bytes: Uint8Array,
+): Promise<Pick<LeftoverCopy, 'snapshot' | 'baselineRevision' | 'complete'>> {
   const db = openMemoryDatabase(await loadSqlite3(), { bytes, readOnly: true });
   try {
+    const present = tablesOf(db);
     const refuse = () => {
       throw new Error('A database under the former name is only read.');
     };
@@ -74,21 +102,35 @@ export async function copyLeftoverDatabase(store: Store): Promise<LeftoverCopy |
       execute: refuse,
       transaction: refuse,
     });
-    const skipped: string[] = [];
-    // An older build can lack a table that this one has.
+    let complete = isSound(db);
     const snapshot = await buildLocalSnapshot(driver, Date.now(), {
       skipUnreadable: true,
-      onSkipped: (part) => skipped.push(part),
+      onSkipped: (part) => {
+        // An older build can lack a table that this one has. Then there is nothing that could be missing.
+        if (present.has(part === GAUGE_HISTORY ? ITEM_HISTORY_TABLE : part)) complete = false;
+      },
     });
-    return {
-      bytes,
-      snapshot,
-      baselineRevision: baselineOf(db),
-      complete: repaired && !skipped.length,
-      digest,
-    };
+    return { snapshot, baselineRevision: baselineOf(db), complete };
   } finally {
     db.close();
+  }
+}
+
+/** What `buildLocalSnapshot` calls the part that it takes from the history table. */
+const GAUGE_HISTORY = 'gauge history';
+
+/**
+ * Whether what SQLite reads is all that was stored. A damaged file can be read past the damage, and then
+ * gives fewer rows without an error. A row whose parent is missing is left out of a backup too.
+ */
+function isSound(db: Database): boolean {
+  try {
+    return (
+      db.selectValue('PRAGMA integrity_check(1);') === 'ok' &&
+      db.selectObjects('PRAGMA foreign_key_check;').length === 0
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -100,19 +142,45 @@ export async function deleteLeftoverDatabase(store: Store, digest: string): Prom
   await requireOwnDatabase();
   const files = await filesIn(store);
   if (files) {
-    if ((await digestOf(files)) !== digest) return 'changed';
-    if (store === 'sahpool') await deletePoolFile(LEGACY_SAHPOOL_DIRECTORY, FORMER_POOL_FILENAME);
-    else await removeFile(await navigator.storage.getDirectory(), LEGACY_DB_BASENAME);
+    if (store === 'opfs') {
+      if (!(await emptyPlainDatabase(files, digest))) return 'changed';
+    } else {
+      if ((await digestOf(files)) !== digest) return 'changed';
+      // This refuses while an old copy of the app is open, because it holds its pool all that time.
+      await deletePoolFile(LEGACY_SAHPOOL_DIRECTORY, FORMER_POOL_FILENAME);
+    }
   }
   if (store === 'sahpool') await deleteLegacySahPoolStore();
   else {
     const root = await navigator.storage.getDirectory();
-    for (const suffix of DB_SIDECAR_SUFFIXES) {
-      // Without its database it does no harm.
+    for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
+      // The database is empty now, and that is the same as none. Without it a journal does no harm.
       await removeFile(root, `${LEGACY_DB_BASENAME}${suffix}`).catch(() => {});
     }
   }
   return 'deleted';
+}
+
+/**
+ * Empty the plain database, if it still has the content with this `digest`. An old copy of the app opens this
+ * file only for each piece of work. So it is held from the comparison on, and nothing can be stored in it
+ * that the copy does not have.
+ */
+async function emptyPlainDatabase({ journal }: DatabaseFiles, digest: string): Promise<boolean> {
+  const root = await navigator.storage.getDirectory();
+  const access = await (await root.getFileHandle(LEGACY_DB_BASENAME)).createSyncAccessHandle();
+  try {
+    const bytes = new Uint8Array(access.getSize());
+    if (access.read(bytes, { at: 0 }) !== bytes.byteLength) {
+      throw new Error('Could not read all of the file.');
+    }
+    if ((await digestOf({ file: new Blob([bytes]), journal })) !== digest) return false;
+    access.truncate(0);
+    access.flush();
+    return true;
+  } finally {
+    access.close();
+  }
 }
 
 const hasOwnDatabase = async () => buildOf(await locateDatabaseHere()) === 'current';
@@ -122,6 +190,8 @@ async function requireOwnDatabase(): Promise<void> {
 }
 
 const filesIn = async (store: Store) => (await (await locateFormerDatabaseIn(store))?.read()) ?? null;
+
+const bytesOf = async (file: Blob) => new Uint8Array(await file.arrayBuffer());
 
 const readFiles = (files: DatabaseFiles) =>
   readLocatedDatabase({ build: 'former', store: 'opfs', read: async () => files });
@@ -156,13 +226,19 @@ async function hasContent(files: DatabaseFiles): Promise<boolean> {
   }
 }
 
+/** The tables of a database of the app. Throws when it is none. */
+function tablesOf(db: Database): ReadonlySet<unknown> {
+  const tables = new Set(db.selectValues("SELECT name FROM sqlite_schema WHERE type = 'table';"));
+  if (!tables.has('items')) throw new Error('This is no database of the app.');
+  return tables;
+}
+
 /** The settings that devices share. A copy leaves them out, so they are no content. */
 const SETTINGS_TABLE: SyncTable = 'settings';
 
 /** Any row that a backup takes and that was not there from the first start. */
 function hasUserContent(db: Database): boolean {
-  const present = new Set(db.selectValues("SELECT name FROM sqlite_schema WHERE type = 'table';"));
-  if (!present.has('items')) throw new Error('This is no database of the app.');
+  const present = tablesOf(db);
   return [...SYNC_TABLES, ITEM_HISTORY_TABLE].some((table) => {
     if (table === SETTINGS_TABLE || !present.has(table)) return false;
     // The rows that every new database has are the ones that a restore cannot delete.

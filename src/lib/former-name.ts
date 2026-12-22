@@ -40,6 +40,12 @@ export const STORAGE_ADOPTED_KEY = 'itemgubbins:former-name-adopted';
 /** Which databases of the former app the user chose not to be told about: see `features/legacy-data`. */
 export const LEFTOVER_DISMISSED_KEY = 'itemgubbins:former-database-dismissed';
 
+/** Which databases of the former app have content, so that no start has to read one again to know. */
+export const LEFTOVER_CONTENT_KEY = 'itemgubbins:former-database-content';
+
+/** Photos of the former app that were copied, and that are to be deleted once no database there can name them. */
+export const LEFTOVER_PHOTOS_KEY = 'itemgubbins:former-photos-to-delete';
+
 /**
  * Set once the photos are adopted from the directory shared with the build from before the rename: a
  * list of the ones that are still there because they could not be moved. See `image-directories.ts`.

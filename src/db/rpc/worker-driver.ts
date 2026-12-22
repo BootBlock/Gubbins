@@ -47,6 +47,7 @@ import {
   type DbDiagnostics,
   type DbRequest,
   type DbRequestKind,
+  type KnownLeftovers,
   type LeftoverCopy,
   type LeftoverDatabase,
   type LeftoverDeletion,
@@ -249,9 +250,9 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
     await this.#send<null>({ kind: 'wipeDatabaseFiles' });
   }
 
-  /** The databases under the app's former name beside the open one, except the `ignored` fingerprints. */
-  findLeftoverDatabases(ignored: readonly string[]): Promise<readonly LeftoverDatabase[]> {
-    return this.#send<readonly LeftoverDatabase[]>({ kind: 'findLeftoverDatabases', ignored });
+  /** The databases under the app's former name beside the open one, except the ones to ignore. */
+  findLeftoverDatabases(known: KnownLeftovers): Promise<readonly LeftoverDatabase[]> {
+    return this.#send<readonly LeftoverDatabase[]>({ kind: 'findLeftoverDatabases', known });
   }
 
   /** Read all of one of them, for a backup. `null` when it is gone. */

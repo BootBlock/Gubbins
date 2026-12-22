@@ -13,21 +13,8 @@
  * first paint.
  */
 import { useEffect } from 'react';
+import { whenIdle } from '@/lib/when-idle';
 import { ORPHAN_SWEEP_INTERVAL_MS, runAutoOrphanSweepInBrowser } from './auto-orphan-sweep';
-
-/** Run the idle callback if the browser has one, else fall back to a short timeout. */
-function whenIdle(run: () => void): () => void {
-  const w = window as typeof window & {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    cancelIdleCallback?: (handle: number) => void;
-  };
-  if (typeof w.requestIdleCallback === 'function') {
-    const handle = w.requestIdleCallback(run, { timeout: 10_000 });
-    return () => w.cancelIdleCallback?.(handle);
-  }
-  const timer = setTimeout(run, 3_000);
-  return () => clearTimeout(timer);
-}
 
 export function OrphanImageSweeper(): null {
   useEffect(() => {

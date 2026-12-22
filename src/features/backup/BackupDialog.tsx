@@ -363,6 +363,7 @@ function RestorePanel({
    */
   readonly mayReplace: boolean;
 }) {
+  const t = useT();
   const fmt = useFormatters();
   const fileRef = useRef<HTMLInputElement>(null);
   const modeName = useId();
@@ -522,6 +523,8 @@ function RestorePanel({
     }
   };
 
+  /** Then a merge keeps the newest version of a record: see `restoreBackup`. */
+  const isLeftover = parsed?.manifest?.origin === 'leftover';
   const backupItems = parsed?.snapshot.tables.items?.length ?? 0;
   const impact = parsed && currentItems !== null ? assessRestoreImpact(currentItems, backupItems) : null;
   const quota =
@@ -584,8 +587,8 @@ function RestorePanel({
               value="merge"
               checked={mode === 'merge'}
               onChange={() => resetMode('merge')}
-              label="Merge into current data"
-              hint="Add and update records from the backup; keep anything you've added since. Non-destructive."
+              label={t('backup.merge.label')}
+              hint={t(isLeftover ? 'backup.merge.hintLeftover' : 'backup.merge.hint')}
               disabled={busy}
             />
             {mayReplace ? (
@@ -667,7 +670,7 @@ function RestorePanel({
                   </>
                 ) : (
                   <>
-                    <p>This adds and updates records from the backup.</p>
+                    <p>{t(isLeftover ? 'backup.merge.confirmLeftover' : 'backup.merge.confirm')}</p>
                     {quota && !quota.willFit ? (
                       <p className="font-medium" data-testid="restore-quota-warning">
                         This backup (~{fmt.bytes(quota.incomingBytes)}) may not fit in the storage still
