@@ -21,6 +21,7 @@
  */
 import { findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
 import { DB_FILENAME } from './db-file';
+import { DbError } from './errors';
 import { PoolUnreadableError, readPoolFiles } from './sahpool-files';
 import { isSameDatabase, isSqliteFile } from './sqlite-header';
 
@@ -63,6 +64,9 @@ export const DB_BASENAME = DB_FILENAME.replace(/^\//, '');
  */
 export const RESTORED_FILENAME = `${DB_FILENAME}.restored`;
 export const RESTORED_BASENAME = `${DB_BASENAME}.restored`;
+
+/** The empty file that stands in for the lock where the browser gives none: see {@link withRestoreLock}. */
+const LOCK_BASENAME = `${DB_BASENAME}.lock`;
 
 /**
  * The journal/WAL sidecar files SQLite keeps beside the database. Shared so every path that
@@ -134,10 +138,22 @@ export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
  * browser did not give says nothing about what is stored.
  *
  * `currentPool` lets a worker that holds the pool open read it through its own handles.
+ *
+ * A plain file can go to another name while it is looked at, because this takes no lock. Then it looks again.
  */
 export async function locateDatabase(
   currentPool: PoolReader = () => readPoolFiles(SAHPOOL_DIRECTORY),
 ): Promise<DatabaseLocation | null> {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await locateOnce(currentPool);
+    } catch (error) {
+      if (!isNotFound(error) || tries === 3) throw error;
+    }
+  }
+}
+
+async function locateOnce(currentPool: PoolReader): Promise<DatabaseLocation | null> {
   const restored = await readRootFile(RESTORED_BASENAME);
   const current =
     (restored && (await isDatabaseFile(restored)) && (await plain('current', RESTORED_BASENAME))) ||
@@ -331,11 +347,11 @@ const holdsBytes = async (file: Blob, bytes: Uint8Array) =>
  * file in place, and the other then replaces it there. So **what is on disk must be located inside `work`**.
  *
  * A browser can refuse the lock itself, and the user can then choose to open the app without one (see
- * `tab-lock.ts`). So that never stops the work.
+ * `tab-lock.ts`). So that does not stop the work: it then holds a file open, which excludes the others too.
  */
 export async function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
-  if (!locks) return work();
+  if (!locks) return withLockFile(work);
   let isStarted = false;
   try {
     return (await locks.request(RESTORE_LOCK, () => {
@@ -345,9 +361,65 @@ export async function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (isStarted) throw error;
     console.warn('[itemgubbins] the browser refused the lock on the database', error);
-    return work();
+    return withLockFile(work);
   }
 }
+
+/** How long to wait for the lock file. A large database can take a while to be copied. */
+const LOCK_TRIES = 300;
+const LOCK_DELAY_MS = 100;
+
+async function withLockFile<T>(work: () => Promise<T>): Promise<T> {
+  const release = await takeLockFile();
+  try {
+    return await work();
+  } finally {
+    await release();
+  }
+}
+
+/**
+ * Hold the lock file open, and return how to let go of it. The browser also lets go when the tab or the worker
+ * ends. The file stays, because a lock on a file that was removed excludes nobody.
+ *
+ * A browser that cannot make such a file does not stop the work. One that says that the file is in use does.
+ */
+async function takeLockFile(): Promise<() => Promise<void> | void> {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      const root = await opfsRoot();
+      if (!root) return () => {};
+      const file = await root.getFileHandle(LOCK_BASENAME, { create: true });
+      // Only a worker has the first. The two exclude each other.
+      if (typeof file.createSyncAccessHandle === 'function') {
+        const handle = await file.createSyncAccessHandle();
+        return () => handle.close();
+      }
+      const stream = await file.createWritable(EXCLUSIVE);
+      return () => stream.abort();
+    } catch (error) {
+      if (!isFileInUse(error)) {
+        console.warn('[itemgubbins] the database is used without a lock', error);
+        return () => {};
+      }
+      if (tries === LOCK_TRIES) {
+        throw new DbError('MULTI_TAB_LOCKED', 'Another itemGubbins tab is at work on the database.', {
+          cause: error,
+        });
+      }
+      await new Promise((resolve) => setTimeout(resolve, LOCK_DELAY_MS));
+    }
+  }
+}
+
+/** Without `mode`, two pages can have the file open, but not a page and a worker. It is not in lib.dom. */
+const EXCLUSIVE = { keepExistingData: false, mode: 'exclusive' } as FileSystemCreateWritableOptions;
+
+/** WebKit had the second name for it before it had the first. */
+const isFileInUse = (error: unknown) =>
+  ['NoModificationAllowedError', 'InvalidStateError'].includes(
+    (error as { name?: string } | null)?.name ?? '',
+  );
 
 const RESTORE_LOCK = 'itemgubbins:db-restore';
 
@@ -392,7 +464,7 @@ export async function deletePlainDatabaseFiles(): Promise<void> {
   const root = await opfsRoot().catch(() => null);
   if (!root) return;
   // The old name goes too: a purge that left it behind would see it adopted on the next boot.
-  for (const name of [RESTORED_BASENAME, DB_BASENAME, LEGACY_DB_BASENAME]) {
+  for (const name of [RESTORED_BASENAME, DB_BASENAME, LEGACY_DB_BASENAME, LOCK_BASENAME]) {
     for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
       try {
         await root.removeEntry(`${name}${suffix}`);

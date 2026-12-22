@@ -152,9 +152,10 @@ export async function readImageBlob(path: string): Promise<Blob | undefined> {
     if (!owns(filename)) continue;
     try {
       const file = await (await handle.getFileHandle(filename)).getFile();
-      if (file.size > 0) return file;
+      // Read now, and not when it is shown: a photo that moves in between takes its `File` with it.
+      if (file.size > 0) return new Blob([await file.arrayBuffer()], { type: file.type });
     } catch {
-      // Not in this directory.
+      // Not in this directory, or not any more.
     }
   }
   return undefined;

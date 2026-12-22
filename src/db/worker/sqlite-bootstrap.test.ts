@@ -216,7 +216,82 @@ it('never puts a former database over one that the page restores at the same mom
     expect(files, `offset ${offset}`).toEqual({ 'itemgubbins.sqlite3': database('restored') });
     seen.add(original);
   }
-  expect(seen.size).toBeGreaterThan(0);
+  // The start came first in some, and adopted the former database. In the others it is still there.
+  expect(seen).toEqual(new Set([undefined, database('former')]));
+});
+
+describe('two starts at the same moment, in a browser that gives no lock', () => {
+  const database = (content: string) => `SQLite format 3\0${content}`;
+  const LOCK = 'itemgubbins.sqlite3.lock';
+  const refused = () => Promise.reject(new DOMException('Denied.', 'SecurityError'));
+  const browsers = { 'refuses it': { locks: { request: refused } }, 'has none': { locks: undefined } };
+
+  /** Wait for the lock file for no time at all, but let the other start go on. */
+  const waitForNothing = () => {
+    const { setTimeout } = globalThis;
+    vi.stubGlobal('setTimeout', (work: () => void) => setTimeout(work));
+  };
+
+  it.each(
+    Object.keys(browsers).flatMap((browser) =>
+      (['every-form', 'none'] as const).flatMap((move) =>
+        ['gubbins.sqlite3', 'itemgubbins.sqlite3.restored'].map((name) => [browser, move, name] as const),
+      ),
+    ),
+  )('keep the only database when the browser %s (move: %s, from %s)', async (browser, move, name) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    waitForNothing();
+    stubSqlite({ primaryVfs: true });
+    vi.resetModules();
+    const { bootstrapDatabase } = await import('./sqlite-bootstrap');
+    for (let offset = 0; offset < 80; offset += 1) {
+      const opfs = new SimulatedOpfs();
+      opfs.move = move;
+      opfs.write(name, database('only'));
+      opfs.install(browsers[browser as keyof typeof browsers]);
+      const start = () => bootstrapDatabase(name === 'gubbins.sqlite3' ? 'former' : 'current');
+      const one = start();
+      for (let tick = 0; tick < offset; tick += 1) await Promise.resolve();
+      await Promise.all([one, start()]);
+      expect(opfs.texts(), `offset ${offset}`).toEqual({
+        'itemgubbins.sqlite3': database('only'),
+        [LOCK]: '',
+      });
+    }
+  });
+
+  it('stop with a clear message when the other one does not let go, and change nothing', async () => {
+    waitForNothing();
+    const opened = vi.fn();
+    stubSqlite({ primaryVfs: true, onOpen: opened });
+    const opfs = new SimulatedOpfs();
+    opfs.write('gubbins.sqlite3', database('only'));
+    opfs.install({ locks: undefined });
+    const root = await navigator.storage.getDirectory();
+    const held = await (await root.getFileHandle(LOCK, { create: true })).createSyncAccessHandle();
+    vi.resetModules();
+    const { bootstrapDatabase } = await import('./sqlite-bootstrap');
+    await expect(bootstrapDatabase('former')).rejects.toMatchObject({ code: 'MULTI_TAB_LOCKED' });
+    expect(opened).not.toHaveBeenCalled();
+    expect(opfs.texts()).toEqual({ 'gubbins.sqlite3': database('only'), [LOCK]: '' });
+
+    held.close();
+    expect((await bootstrapDatabase('former')).vfs).toBe('opfs');
+  });
+
+  it('go on when the browser cannot make the lock file', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    stubSqlite({ primaryVfs: true });
+    const opfs = new SimulatedOpfs();
+    opfs.write('gubbins.sqlite3', database('only'));
+    opfs.install({ locks: undefined });
+    const root = await navigator.storage.getDirectory();
+    const handles = Object.getPrototypeOf(await root.getFileHandle('gubbins.sqlite3'));
+    vi.spyOn(handles, 'createSyncAccessHandle').mockRejectedValue(new DOMException('', 'UnknownError'));
+    vi.resetModules();
+    const { bootstrapDatabase } = await import('./sqlite-bootstrap');
+    expect((await bootstrapDatabase('former')).vfs).toBe('opfs');
+  });
 });
 
 describe('resolveVfsTarget — where a restore must write', () => {

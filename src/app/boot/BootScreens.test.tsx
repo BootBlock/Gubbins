@@ -246,4 +246,9 @@ describe('BootErrorScreen for a database that is there and does not open', () =>
     expect(screen.getByText(/A database was found on this device/)).toBeInTheDocument();
     expect(screen.queryByText(/is unavailable here/)).not.toBeInTheDocument();
   });
+
+  it('says to close the other tab when that one is at work on the database', () => {
+    render(<BootErrorScreen error={new DbError('MULTI_TAB_LOCKED', 'busy')} />);
+    expect(screen.getByText(/open in another tab or window. Close it/)).toBeInTheDocument();
+  });
 });

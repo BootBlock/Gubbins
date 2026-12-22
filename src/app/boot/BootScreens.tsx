@@ -408,8 +408,15 @@ const ERROR_HINTS: Partial<Record<DbErrorCode, string>> = {
   WORKER_TIMEOUT: 'The database took too long to start. Reload the page to try again.',
 };
 
+/** The hints that are in the catalogue. The reset button is on this screen too, so none may say that no data is there. */
+const ERROR_HINT_KEYS: Partial<Record<DbErrorCode, MessageKey>> = {
+  DATABASE_UNREACHABLE: 'boot.error.databaseUnreachable',
+  MULTI_TAB_LOCKED: 'db.error.multiTab',
+};
+
 export function BootErrorScreen({ error }: { error: DbError }) {
   const t = useT();
+  const hintKey = ERROR_HINT_KEYS[error.code];
   // Both schema mismatches — data ahead of this build, or behind it — get the same
   // pre-1.0 explanation and the same backup-then-reset rescue.
   const isSchemaMismatch = error.code === 'SCHEMA_TOO_NEW' || error.code === 'SCHEMA_STALE';
@@ -424,9 +431,8 @@ export function BootErrorScreen({ error }: { error: DbError }) {
       icon={<CriticalIcon />}
       title="Couldn't start the database"
       subtitle={
-        // The reset button is on this screen too, so here the text must not say that there is no data.
-        error.code === 'DATABASE_UNREACHABLE'
-          ? t('boot.error.databaseUnreachable')
+        hintKey
+          ? t(hintKey)
           : (ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting itemGubbins.')
       }
     >

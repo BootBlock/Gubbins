@@ -3,7 +3,8 @@
  *
  * The rules that decide whether data survives are kept: a sync access handle is exclusive, a file
  * that it or an open `createWritable` stream holds cannot be moved, replaced or removed, a stream
- * commits only when it is closed, and a missing entry is a `NotFoundError`. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
+ * commits only when it is closed, a missing entry is a `NotFoundError`, and so is a `File` of an entry that
+ * went since. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
  * because it copies the bytes as they are and holds none of the handles.
  */
 import { vi } from 'vitest';
@@ -44,6 +45,21 @@ const notFound = (name: string) => new DOMException(`No entry "${name}".`, 'NotF
 const isInUse = (file: FileNode) => file.locked || file.streams > 0;
 const locked = (name: string) => new DOMException(`"${name}" is in use.`, 'NoModificationAllowedError');
 const mismatch = (name: string) => new DOMException(`"${name}" is another kind.`, 'TypeMismatchError');
+
+/** Web Locks for one origin: each request waits for the one before it under the same name. */
+export function simulatedLocks() {
+  const last = new Map<string, Promise<unknown>>();
+  return {
+    request<T>(name: string, work: () => Promise<T>): Promise<T> {
+      const result = (last.get(name) ?? Promise.resolve()).then(work);
+      last.set(
+        name,
+        result.catch(() => {}),
+      );
+      return result;
+    },
+  };
+}
 
 export class SimulatedOpfs {
   move: MoveSupport = 'every-form';
@@ -169,12 +185,13 @@ export class SimulatedOpfs {
     this.log.push(operation);
   }
 
-  /** Make this the origin's file system, with the globals that sqlite-wasm looks for. */
+  /** Make this the origin's file system, with the globals that sqlite-wasm looks for, and Web Locks. */
   install(extraNavigator: Record<string, unknown> = {}): this {
     vi.stubGlobal('FileSystemHandle', class {});
     vi.stubGlobal('FileSystemDirectoryHandle', SimulatedDirectoryHandle);
     vi.stubGlobal('FileSystemFileHandle', SimulatedFileHandle);
     vi.stubGlobal('navigator', {
+      locks: simulatedLocks(),
       ...extraNavigator,
       storage: { getDirectory: async () => new SimulatedDirectoryHandle(this, '', this.root) },
     });
@@ -296,7 +313,21 @@ class SimulatedFileHandle {
     }
     const node = this.#node();
     if (this.opfs.refusesHeldFiles && node.locked) throw locked(this.name);
-    return new File([node.bytes.slice()], this.name, { lastModified: node.modified });
+    const file = new File([node.bytes.slice()], this.name, { lastModified: node.modified });
+    return this.#whileThere(node, file);
+  }
+
+  /** A `File` is a view of the entry, and not a copy. So it can no longer be read when that went. */
+  #whileThere<T extends Blob>(node: FileNode, blob: T): T {
+    const { slice, arrayBuffer, text } = blob;
+    const check = () => {
+      if (this.parent.entries.get(this.name) !== node) throw notFound(this.name);
+    };
+    return Object.assign(blob, {
+      slice: (...range: Parameters<Blob['slice']>) => this.#whileThere(node, slice.apply(blob, range)),
+      arrayBuffer: async () => (check(), await arrayBuffer.call(blob)),
+      text: async () => (check(), await text.call(blob)),
+    });
   }
 
   async createWritable() {
