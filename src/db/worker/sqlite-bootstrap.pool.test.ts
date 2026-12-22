@@ -28,6 +28,8 @@ const CURRENT = { directory: '.itemgubbins-sahpool', database: '/itemgubbins.sql
 const ROWS = 400;
 /** Smaller than the database, so that a write of it has a middle. */
 const PIECE_BYTES = 16 * 1024;
+/** Write the header that names a file in the pool in two parts, so that a write of a name has a middle. */
+const SECTOR_BYTES = (length: number) => (length < 4096 ? 512 : Infinity);
 
 let opfs: SimulatedOpfs;
 
@@ -483,6 +485,40 @@ describe('the current fallback database', () => {
     expectSaved((await bootstrapDatabase()).db);
   });
 
+  it('gets the slots that it is short of, so that it can be written to', async () => {
+    await storePool(CURRENT);
+    const free = Object.entries(opfs.files()).filter(([, bytes]) => bytes[0] === 0);
+    for (const [path] of free) opfs.remove(path);
+
+    const { db } = await (await freshBootstrap()).bootstrapDatabase();
+    db.exec("UPDATE items SET name = 'x' || name;");
+    expect(Object.keys(opfs.files())).toHaveLength(8);
+  });
+
+  it('opens although the device has no room for the slots that it is short of', async () => {
+    await storePool(CURRENT);
+    const free = Object.entries(opfs.files()).filter(([, bytes]) => bytes[0] === 0);
+    for (const [path] of free) opfs.remove(path);
+    opfs.quota = Object.values(opfs.files()).reduce((total, each) => total + each.byteLength, 0);
+
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
+  });
+
+  it('is the one written last when two files in the pool have its name', async () => {
+    // The library opens the one that it lists last. A user would work in the older database.
+    await storePool(CURRENT, 'older');
+    const slot = `${CURRENT.directory}/.opaque/${databaseSlot()}`;
+    const older = opfs.files()[slot];
+    await storePool(CURRENT);
+    opfs.write(`${CURRENT.directory}/.opaque/listed-last`, older);
+    opfs.touch(slot);
+
+    const { db } = await (await freshBootstrap()).bootstrapDatabase();
+    expectSaved(db);
+    db.close();
+    expect(slotsStarting(DATABASE_MAGIC)).toEqual([slot]);
+  });
+
   it('has an interrupted transaction rolled back when it is opened', async () => {
     await storeInterruptedPool(CURRENT);
     const { db } = await (await freshBootstrap()).bootstrapDatabase();
@@ -630,68 +666,72 @@ describe('a rescue copy of a database that could not be adopted', () => {
 
 describe('a restore', () => {
   // A stop before each change that the restore makes, from the interrupted database it replaces.
-  it.each(['the pool', 'the pool, which the device writes in pieces', 'a plain file'])(
-    'into %s leaves one whole database wherever it is stopped',
-    async (store) => {
-      await storeInterruptedPool(CURRENT);
-      if (store === 'a plain file') await storePlainFrom(CURRENT);
-      // Then a stop can leave the first part of the new database, which must not have its name yet.
-      if (store.endsWith('pieces')) opfs.pieceBytes = PIECE_BYTES;
-      const start = opfs;
-      const restored = await databaseBytes('restored');
+  it.each([
+    'the pool',
+    'the pool, which the device writes in pieces',
+    'the pool, where a name can be half written',
+    'a plain file',
+  ])('into %s leaves one whole database wherever it is stopped', async (store) => {
+    await storeInterruptedPool(CURRENT);
+    if (store === 'a plain file') await storePlainFrom(CURRENT);
+    // Then a stop can leave the first part of the new database, which must not have its name yet.
+    if (store.endsWith('pieces')) opfs.pieceBytes = PIECE_BYTES;
+    // And then the file that was being named has no name, and the library discards it.
+    if (store.endsWith('half written')) opfs.pieceBytes = SECTOR_BYTES;
+    const start = opfs;
+    const restored = await databaseBytes('restored');
 
-      const run = async (at: number) => {
-        opfs = start.clone().install();
-        const tab = opfs;
-        let killed: SimulatedOpfs | null = null;
-        let count = 0;
-        tab.failBefore = () => {
-          if (count++ === at) killed = tab.clone();
-          return false;
-        };
-        await freshBootstrap();
-        await (await import('./db-file-store')).writeDatabaseFile(restored);
-        opfs = (killed ?? tab.clone()).install();
-
-        await freshBootstrap();
-        const names = async () => {
-          const { withMemoryDatabase } = await import('./memory-database');
-          return withMemoryDatabase(
-            await initBrowserSqlite(),
-            { bytes: (await readStoredFile())!.bytes, readOnly: true },
-            (db) => [
-              db.selectValue('PRAGMA integrity_check;'),
-              ...db.selectValues("SELECT DISTINCT substr(name, 1, instr(name, '-') - 1) FROM items;"),
-            ],
-          );
-        };
-        const copy = await names();
-        if (store !== 'a plain file') {
-          // The rescue copy and the next start must agree on which of the two it is.
-          const { db } = await (await freshBootstrap()).bootstrapDatabase();
-          expectSaved(db, copy[1] as string);
-        } else {
-          await (await import('../db-storage')).finishPlainRestore();
-          expect(await names()).toEqual(copy);
-          expect(opfs.has('itemgubbins.sqlite3.restored')).toBe(false);
-        }
-        return { copy, changes: count };
+    const run = async (at: number) => {
+      opfs = start.clone().install();
+      const tab = opfs;
+      let killed: SimulatedOpfs | null = null;
+      let count = 0;
+      tab.failBefore = () => {
+        if (count++ === at) killed = tab.clone();
+        return false;
       };
+      await freshBootstrap();
+      await (await import('./db-file-store')).writeDatabaseFile(restored);
+      opfs = (killed ?? tab.clone()).install();
 
-      const whole = await run(-1);
-      expect(whole.copy).toEqual(['ok', 'restored']);
-      expect(whole.changes).toBeGreaterThan(3);
-      const seen = new Set<unknown>();
-      for (let at = 0; at < whole.changes; at += 1) {
-        const { copy } = await run(at);
-        expect(copy).toHaveLength(2);
-        expect(copy[0]).toBe('ok');
-        expect(['saved', 'restored']).toContain(copy[1]);
-        seen.add(copy[1]);
+      await freshBootstrap();
+      const names = async () => {
+        const { withMemoryDatabase } = await import('./memory-database');
+        return withMemoryDatabase(
+          await initBrowserSqlite(),
+          { bytes: (await readStoredFile())!.bytes, readOnly: true },
+          (db) => [
+            db.selectValue('PRAGMA integrity_check;'),
+            ...db.selectValues("SELECT DISTINCT substr(name, 1, instr(name, '-') - 1) FROM items;"),
+          ],
+        );
+      };
+      const copy = await names();
+      if (store !== 'a plain file') {
+        // The rescue copy and the next start must agree on which of the two it is.
+        const { db } = await (await freshBootstrap()).bootstrapDatabase();
+        expectSaved(db, copy[1] as string);
+      } else {
+        await (await import('../db-storage')).finishPlainRestore();
+        expect(await names()).toEqual(copy);
+        expect(opfs.has('itemgubbins.sqlite3.restored')).toBe(false);
       }
-      expect(seen).toEqual(new Set(['saved', 'restored']));
-    },
-  );
+      return { copy, changes: count };
+    };
+
+    const whole = await run(-1);
+    expect(whole.copy).toEqual(['ok', 'restored']);
+    expect(whole.changes).toBeGreaterThan(3);
+    const seen = new Set<unknown>();
+    for (let at = 0; at < whole.changes; at += 1) {
+      const { copy } = await run(at);
+      expect(copy).toHaveLength(2);
+      expect(copy[0]).toBe('ok');
+      expect(['saved', 'restored']).toContain(copy[1]);
+      seen.add(copy[1]);
+    }
+    expect(seen).toEqual(new Set(['saved', 'restored']));
+  });
 
   /** The values that the rows are named for, or a fault: exactly one value means one whole database. */
   const NAMES = "SELECT DISTINCT substr(name, 1, instr(name, '-') - 1) AS name FROM items;";
@@ -706,6 +746,8 @@ describe('a restore', () => {
     const start = opfs.clone();
     let send = await startWorker();
     expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: true });
+    // The database that it replaced is gone at once, and not at the next start.
+    expect(slotsStarting(DATABASE_MAGIC)).toHaveLength(1);
     expect(await send({ kind: 'query', sql: NAMES })).toMatchObject({ result: [{ name: 'restored' }] });
 
     opfs = start.clone().install();
@@ -725,6 +767,7 @@ describe('a restore', () => {
   it.each([
     ['', Infinity],
     [' of a piece', PIECE_BYTES],
+    [' of half a name', SECTOR_BYTES],
   ])('leaves one whole database, which later work goes to, wherever one write%s fails', async (_, piece) => {
     await storeInterruptedPool(CURRENT);
     opfs.pieceBytes = piece;
@@ -773,6 +816,35 @@ describe('a restore', () => {
     opfs = opfs.clone().install();
     const { readPoolFiles } = await import('../sahpool-files');
     expect([...(await readPoolFiles(CURRENT.directory))!.keys()]).toEqual([CURRENT.database]);
+  });
+
+  /** Leave the pool with its database and this many free slots, as a full device did when it made the pool. */
+  function leaveFreeSlots(count: number): void {
+    const free = Object.entries(opfs.files())
+      .filter(([path, bytes]) => path.startsWith(CURRENT.directory) && bytes[0] === 0)
+      .map(([path]) => path);
+    for (const path of free.slice(count)) opfs.remove(path);
+  }
+  const UPDATE = "UPDATE items SET name = 'newer-' || id;";
+
+  it('gives a pool that is short of slots the slot that the journal of the new database needs', async () => {
+    await storePool(CURRENT);
+    leaveFreeSlots(0);
+    const send = await startWorker();
+    const bytes = await databaseBytes('restored');
+    expect(await send({ kind: 'writeDatabaseFile', bytes })).toMatchObject({ ok: true });
+    expect(await send({ kind: 'execute', sql: UPDATE })).toMatchObject({ ok: true });
+  });
+
+  it('changes nothing in a pool that is short of slots when the device has no room for more', async () => {
+    await storePool(CURRENT);
+    leaveFreeSlots(1);
+    opfs.quota = Object.values(opfs.files()).reduce((total, each) => total + each.byteLength, 0);
+    const before = digest();
+    const send = await startWorker();
+    const bytes = (await databaseBytes('restored')).subarray(0, 0);
+    expect(await send({ kind: 'writeDatabaseFile', bytes })).toMatchObject({ ok: false });
+    expect(digest()).toEqual(before);
   });
 
   it('opens a restored database that was made for a write-ahead log, which the pool cannot keep', async () => {

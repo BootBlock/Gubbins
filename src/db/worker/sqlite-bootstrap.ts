@@ -30,6 +30,7 @@ import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile, removeAdoptedOriginal
 import {
   DB_SIDECAR_SUFFIXES,
   OPFS_VFS,
+  PREVIOUS_FILENAME,
   RESTORED_FILENAME,
   SAHPOOL_DIRECTORY,
   deleteLegacySahPoolStore,
@@ -49,7 +50,9 @@ import { installSahPool, openSahPoolDatabase, releaseSahPool } from './sah-pool'
 import {
   PoolUnreadableError,
   addPoolFile,
+  clearDuplicateSlots,
   deletePoolFile,
+  ensurePoolSlots,
   hasPoolSlots,
   readPoolFiles,
   removePoolFile,
@@ -99,8 +102,7 @@ export function loadSahPool(): Promise<SAHPoolUtil> {
         'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so itemGubbins has nowhere to store your data.',
       );
     }
-    // First, while nothing holds the files. The library would open the database that is to be replaced.
-    await finishPoolRestore();
+    await preparePool();
     return installSahPool(sqlite3, SAHPOOL_DIRECTORY);
   });
   // A failure is not kept: what stopped it is usually another tab that is about to let go.
@@ -276,6 +278,21 @@ async function releaseHeldPool(): Promise<void> {
 }
 
 /**
+ * Put the files of the pool in order while nothing holds them, which the library cannot do once it has them
+ * open: it would open the database that is to be replaced, or the older of two that have one name.
+ */
+async function preparePool(): Promise<void> {
+  await clearDuplicateSlots(SAHPOOL_DIRECTORY);
+  await finishPoolRestore();
+  try {
+    await ensurePoolSlots(SAHPOOL_DIRECTORY);
+  } catch (error) {
+    // The device is full. The database can still be read, and a write says what is wrong.
+    console.warn('[itemgubbins] the database store is short of files, and none could be added', error);
+  }
+}
+
+/**
  * Replace the database in the pool with `bytes`, so that a stop or a failure at any step leaves one of the
  * two whole. It needs room for the new one once, beside the present one.
  *
@@ -284,9 +301,10 @@ async function releaseHeldPool(): Promise<void> {
  */
 export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unfinished: unknown } | null> {
   assertDatabaseBytes(bytes);
-  // Only the library makes a new pool, with all the slots that it needs.
+  // Only the library makes a new pool.
   if (!(await hasPoolSlots(SAHPOOL_DIRECTORY))) await loadSahPool();
   await releaseHeldPool();
+  await clearDuplicateSlots(SAHPOOL_DIRECTORY);
   // One that waits already is the user's database, and this gives it the name of the present one.
   await finishPoolRestore();
 
@@ -302,25 +320,65 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   }
 }
 
+const JOURNAL_FILENAME = `${DB_FILENAME}-journal`;
+const PREVIOUS_JOURNAL_FILENAME = `${PREVIOUS_FILENAME}-journal`;
+
 /**
  * Put a restored database in its place, if one waits: see {@link RESTORED_FILENAME}. The pool must not be
- * open. It can be run again after a stop at any step, because until the last one the waiting database is
- * the only one that counts, and that step only changes its name.
+ * open. It can be run again after a stop at any step.
+ *
+ * Each step is one write of a name, and such a write can be cut off and leave a file with no name, which
+ * the library then discards. So the database that is replaced is not removed first. It is set aside, with
+ * its journal, and goes only when the new one has its final name on the device. At every moment one whole
+ * database has a name:
+ *
+ *  - While the restored one waits, it is the database, and this goes on from wherever it stopped.
+ *  - With neither it nor one in place, the write of the final name was cut off. The database that was set
+ *    aside comes back, journal first, because without its journal it may be torn.
+ *  - With one in place, whatever is still set aside is left from a restore that is done.
  */
 async function finishPoolRestore(): Promise<void> {
-  const files = await readPoolFiles(SAHPOOL_DIRECTORY);
-  const waiting = files?.get(RESTORED_FILENAME);
-  if (!waiting) return;
-  if (!(await isDatabaseFile(waiting))) {
+  const pool = SAHPOOL_DIRECTORY;
+  const files = await readPoolFiles(pool);
+  if (!files) return;
+  const has = (name: string) => files.has(name);
+  const removeSetAside = async () => {
+    await removePoolFile(pool, PREVIOUS_JOURNAL_FILENAME);
+    await removePoolFile(pool, PREVIOUS_FILENAME);
+  };
+
+  let waiting = has(RESTORED_FILENAME);
+  if (waiting && !(await isDatabaseFile(files.get(RESTORED_FILENAME)))) {
     // Never written whole, so the present database stays.
     console.warn('[itemgubbins] discarded a restored file that is not a database');
-    await removePoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME);
-    return;
+    await removePoolFile(pool, RESTORED_FILENAME);
+    waiting = false;
   }
-  for (const suffix of [...DB_SIDECAR_SUFFIXES, '']) {
-    await removePoolFile(SAHPOOL_DIRECTORY, `${DB_FILENAME}${suffix}`);
+
+  if (waiting) {
+    if (has(DB_FILENAME)) {
+      // Beside a database in place, one that is set aside is from an earlier restore.
+      if (has(PREVIOUS_FILENAME)) await removeSetAside();
+      if (has(JOURNAL_FILENAME)) {
+        await removePoolFile(pool, PREVIOUS_JOURNAL_FILENAME);
+        await renamePoolFile(pool, JOURNAL_FILENAME, PREVIOUS_JOURNAL_FILENAME);
+      }
+      await renamePoolFile(pool, DB_FILENAME, PREVIOUS_FILENAME);
+    }
+    // Nothing of the database that was here may be applied to the new one.
+    for (const suffix of DB_SIDECAR_SUFFIXES) await removePoolFile(pool, `${DB_FILENAME}${suffix}`);
+    await renamePoolFile(pool, RESTORED_FILENAME, DB_FILENAME);
+    await removeSetAside();
+  } else if (has(DB_FILENAME)) {
+    if (has(PREVIOUS_FILENAME) || has(PREVIOUS_JOURNAL_FILENAME)) await removeSetAside();
+  } else if (has(PREVIOUS_FILENAME)) {
+    console.warn('[itemgubbins] a restore was cut off, and the previous database is back in its place');
+    if (has(PREVIOUS_JOURNAL_FILENAME)) {
+      await removePoolFile(pool, JOURNAL_FILENAME);
+      await renamePoolFile(pool, PREVIOUS_JOURNAL_FILENAME, JOURNAL_FILENAME);
+    }
+    await renamePoolFile(pool, PREVIOUS_FILENAME, DB_FILENAME);
   }
-  await renamePoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, DB_FILENAME);
 }
 
 function removeStoredDatabase(pool: SAHPoolUtil): void {

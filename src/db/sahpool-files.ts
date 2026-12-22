@@ -20,6 +20,15 @@ const DIGEST_OFFSET = PATH_BYTES + 4;
 const HEADER_BYTES = DIGEST_OFFSET + 8;
 const DATA_OFFSET = 4096;
 
+/**
+ * How many files the SAHPool VFS keeps open. One database needs slots for itself, its rollback
+ * journal and a temp file; the library's guidance is "at least twice the number of expected
+ * database files… may need to be higher than three times". Eight is that, with room for the
+ * database that a restore sets aside until the new one is in its place — and eight open handles
+ * cost nothing.
+ */
+export const SAHPOOL_CAPACITY = 8;
+
 const MAIN_DB_FLAG = 0x100;
 /** `SQLITE_OPEN_MAIN_DB | MAIN_JOURNAL | SUPER_JOURNAL | WAL`: the kinds of file a pool keeps. */
 const PERSISTENT_FLAGS = MAIN_DB_FLAG | 0x800 | 0x4000 | 0x80000;
@@ -36,13 +45,8 @@ const DIGEST_FLAG = 0x80;
 export async function readPoolFiles(directoryName: string): Promise<ReadonlyMap<string, Blob> | null> {
   const slots = await listSlots(directoryName);
   if (!slots) return null;
-  const files = new Map<string, File>();
-  for (const { path, file } of slots) {
-    // Two slots never have one name, unless a build that could leave them so was here. Then the later one
-    // is the one that was in use.
-    if (path !== null && file.lastModified >= (files.get(path)?.lastModified ?? 0)) files.set(path, file);
-  }
-  return new Map([...files].map(([path, file]) => [path, file.slice(DATA_OFFSET)]));
+  const files = newestByPath(slots);
+  return new Map([...files].map(([path, slot]) => [path, slot.file.slice(DATA_OFFSET)]));
 }
 
 /** One file of a pool. `path` is null when it holds nothing. */
@@ -50,6 +54,21 @@ interface PoolSlot {
   readonly handle: FileSystemFileHandle;
   readonly file: File;
   readonly path: string | null;
+}
+
+/**
+ * The slot that counts for each path. Two slots never have one path, unless a build that could leave them so
+ * was here. Then the one that was written last is the one that was in use.
+ */
+function newestByPath(slots: readonly PoolSlot[]): Map<string, PoolSlot> {
+  const newest = new Map<string, PoolSlot>();
+  for (const slot of slots) {
+    if (slot.path === null) continue;
+    if (slot.file.lastModified >= (newest.get(slot.path)?.file.lastModified ?? 0)) {
+      newest.set(slot.path, slot);
+    }
+  }
+  return newest;
 }
 
 /**
@@ -120,7 +139,8 @@ export async function hasPoolSlots(directoryName: string): Promise<boolean> {
  * The changes below go straight to the files, because the library cannot rename one, and because it
  * forgets a name in memory even when it could not remove that name from the device. They need a worker,
  * and nothing may hold the pool open (see `releaseSahPool`). Each one takes effect in a single write of a
- * header, so a stop at any moment leaves the pool as it was before, or as it is after.
+ * header. A stop during that write can leave a header that is neither, and such a file has no name. So no
+ * caller may give a new name to the only copy of something: see `finishPoolRestore`.
  */
 
 /** Open one slot, do something with it, and make sure that it is on the device. */
@@ -151,13 +171,14 @@ function clearSlot(access: FileSystemSyncAccessHandle): void {
  * the device and was read back, so a failure or a stop leaves the pool without it.
  */
 export async function addPoolFile(directoryName: string, path: string, bytes: Uint8Array): Promise<void> {
-  const directory = await slotDirectory(directoryName);
+  // First, so that the database has a slot for its journal once it is in use. A pool can be short of
+  // slots when the device was full as it was made, and then every later write would fail.
+  await ensurePoolSlots(directoryName);
   const slots = await listSlots(directoryName);
-  if (!directory || !slots) throw new Error('There is no database store to write to.');
+  if (!slots) throw new Error('There is no database store to write to.');
   if (slots.some((slot) => slot.path === path)) throw new Error(`The database store already has ${path}.`);
-  const slot =
-    slots.find((each) => each.path === null)?.handle ??
-    (await directory.getFileHandle(crypto.randomUUID(), { create: true }));
+  const slot = slots.find((each) => each.path === null)?.handle;
+  if (!slot) throw new Error('The database store has no room for another file.');
 
   await changeSlot(slot, (access) => {
     try {
@@ -183,13 +204,68 @@ export async function addPoolFile(directoryName: string, path: string, bytes: Ui
   });
 }
 
-/** Give a stored file another name, which must not be in use. */
+/**
+ * Give a stored file another name, which must not be in use. It has the new name only when that was read
+ * back from the device. A name that is half written is no name at all, and the library discards a file
+ * without one, so a failure puts the first name back.
+ */
 export async function renamePoolFile(directoryName: string, from: string, to: string): Promise<void> {
   const slots = (await listSlots(directoryName)) ?? [];
   if (slots.some((slot) => slot.path === to)) throw new Error(`The database store still has ${to}.`);
   const slot = slots.find((each) => each.path === from);
   if (!slot) throw new Error(`The database store has no ${from}.`);
-  await changeSlot(slot.handle, (access) => writeAll(access, headerOf(to), 0));
+  await changeSlot(slot.handle, (access) => {
+    const before = new Uint8Array(HEADER_BYTES);
+    access.read(before, { at: 0 });
+    try {
+      // The kind of file stays as the library stored it.
+      writeAll(access, headerOf(to, new DataView(before.buffer).getUint32(PATH_BYTES)), 0);
+      access.flush();
+      const stored = new Uint8Array(HEADER_BYTES);
+      access.read(stored, { at: 0 });
+      if (pathOf(stored) !== to) throw new Error('The new name of the database was not stored.');
+    } catch (error) {
+      try {
+        writeAll(access, before, 0);
+      } catch {
+        // The first failure is the one to report.
+      }
+      throw error;
+    }
+  });
+}
+
+/**
+ * Make the slots that a pool is short of. Nothing may hold the pool open. It does nothing where there is no
+ * pool, because only the library makes one.
+ */
+export async function ensurePoolSlots(directoryName: string, capacity = SAHPOOL_CAPACITY): Promise<void> {
+  const directory = await slotDirectory(directoryName);
+  const slots = await listSlots(directoryName);
+  if (!directory || !slots) return;
+  for (let count = slots.length; count < capacity; count += 1) {
+    const name = crypto.randomUUID();
+    const slot = await directory.getFileHandle(name, { create: true });
+    try {
+      await changeSlot(slot, clearSlot);
+    } catch (error) {
+      // An empty file is no slot, and the library would try to make it one each time that it opens the pool.
+      await directory.removeEntry(name).catch(() => {});
+      throw error;
+    }
+  }
+}
+
+/**
+ * Leave one slot for each path: see {@link newestByPath}. The library opens the slot that it lists last,
+ * which can be the older one. Nothing may hold the pool open.
+ */
+export async function clearDuplicateSlots(directoryName: string): Promise<void> {
+  const slots = (await listSlots(directoryName)) ?? [];
+  const newest = newestByPath(slots);
+  for (const slot of slots) {
+    if (slot.path !== null && newest.get(slot.path) !== slot) await changeSlot(slot.handle, clearSlot);
+  }
 }
 
 /** Remove every file of this name from the pool. One that is not there is not an error. */
@@ -211,13 +287,13 @@ export async function deletePoolFile(directoryName: string, path: string): Promi
 }
 
 /** The header of a slot that holds a database under this path. {@link pathOf} is its inverse. */
-function headerOf(path: string): Uint8Array {
+function headerOf(path: string, kind = MAIN_DB_FLAG): Uint8Array {
   const header = new Uint8Array(HEADER_BYTES);
   const name = new TextEncoder().encode(path);
   if (name.byteLength >= PATH_BYTES) throw new Error('The name of the database is too long.');
   header.set(name);
   const view = new DataView(header.buffer);
-  const flags = MAIN_DB_FLAG | DIGEST_FLAG;
+  const flags = kind | DIGEST_FLAG;
   view.setUint32(PATH_BYTES, flags);
   const [first, second] = digestOf(header.subarray(0, DIGEST_OFFSET), flags);
   view.setUint32(DIGEST_OFFSET, first, true);

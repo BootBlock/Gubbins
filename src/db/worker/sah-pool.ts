@@ -5,15 +5,7 @@
  * `sqlite-bootstrap.pool.test.ts`.
  */
 import type { OpfsDatabase, SAHPoolUtil, Sqlite3Static, WasmPointer } from '@sqlite.org/sqlite-wasm';
-import { SLOT_DIRECTORY } from '../sahpool-files';
-
-/**
- * How many files the SAHPool VFS keeps open. One database needs slots for itself, its rollback
- * journal and a temp file; the library's guidance is "at least twice the number of expected
- * database files… may need to be higher than three times". Eight is that, with room for the
- * transient extra a restore's import takes — and eight open handles cost nothing.
- */
-const SAHPOOL_CAPACITY = 8;
+import { SAHPOOL_CAPACITY, SLOT_DIRECTORY } from '../sahpool-files';
 
 /**
  * Install the VFS over the pool in `directory`, creating the pool if there is none.

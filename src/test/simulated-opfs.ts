@@ -15,6 +15,8 @@ interface FileNode {
   locked: boolean;
   /** How many `createWritable` streams are open on it. They exclude everything except each other. */
   streams: number;
+  /** When it was last written, as a count that only goes up. */
+  modified: number;
 }
 interface DirectoryNode {
   readonly kind: 'directory';
@@ -28,6 +30,15 @@ interface DirectoryNode {
  * `refused` is one that has it and rejects every call.
  */
 export type MoveSupport = 'every-form' | 'directory-and-name' | 'onto-nothing' | 'refused' | 'none';
+
+let lastWrite = 0;
+const newFile = (bytes: Uint8Array<ArrayBuffer> = new Uint8Array()): FileNode => ({
+  kind: 'file',
+  bytes,
+  locked: false,
+  streams: 0,
+  modified: (lastWrite += 1),
+});
 
 const notFound = (name: string) => new DOMException(`No entry "${name}".`, 'NotFoundError');
 const isInUse = (file: FileNode) => file.locked || file.streams > 0;
@@ -51,10 +62,11 @@ export class SimulatedOpfs {
   /** Set for a browser that gives a file with an open sync access handle to nothing but that handle. */
   refusesHeldFiles = false;
   /**
-   * How many bytes a sync access handle puts on the device at a time. Each piece is a change of its own, so
-   * a tab can be closed, or a write can fail, with only the first part of a file there.
+   * How many bytes a sync access handle puts on the device at a time, which can depend on the length of the
+   * write. Each piece is a change of its own, so a tab can be closed, or a write can fail, with only the
+   * first part of a file there.
    */
-  pieceBytes = Infinity;
+  pieceBytes: number | ((length: number) => number) = Infinity;
   /** Set to open sync access handles a moment later, so that one can fail before the others open. */
   slowToOpen = false;
 
@@ -68,7 +80,7 @@ export class SimulatedOpfs {
   clone(): SimulatedOpfs {
     const copy = <T extends FileNode | DirectoryNode>(node: T): T =>
       (node.kind === 'file'
-        ? { kind: 'file', bytes: node.bytes.slice(), locked: false, streams: 0 }
+        ? { ...newFile(node.bytes.slice()), modified: node.modified }
         : {
             kind: 'directory',
             entries: new Map([...node.entries].map(([name, child]) => [name, copy(child)])),
@@ -92,7 +104,28 @@ export class SimulatedOpfs {
       directory = next;
     }
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
-    directory.entries.set(name, { kind: 'file', bytes: new Uint8Array(bytes), locked: false, streams: 0 });
+    directory.entries.set(name, newFile(new Uint8Array(bytes)));
+  }
+
+  /** Make the file at `path` the one that was written last, and change nothing in it. */
+  touch(path: string): void {
+    let node: FileNode | DirectoryNode | undefined = this.root;
+    for (const part of path.split('/')) {
+      node = node?.kind === 'directory' ? node.entries.get(part) : undefined;
+    }
+    if (node?.kind !== 'file') throw notFound(path);
+    node.modified = lastWrite += 1;
+  }
+
+  /** Remove the entry at `path`, whatever holds it. */
+  remove(path: string): void {
+    const names = path.split('/');
+    const name = names.pop()!;
+    let directory: FileNode | DirectoryNode | undefined = this.root;
+    for (const part of names) {
+      directory = directory?.kind === 'directory' ? directory.entries.get(part) : undefined;
+    }
+    if (directory?.kind !== 'directory' || !directory.entries.delete(name)) throw notFound(path);
   }
 
   /** Every file as text, by path. */
@@ -171,7 +204,7 @@ class SimulatedDirectoryHandle {
     let node = this.node.entries.get(name);
     if (!node) {
       if (!options.create) throw notFound(name);
-      node = { kind: 'file', bytes: new Uint8Array(), locked: false, streams: 0 };
+      node = newFile();
       this.node.entries.set(name, node);
     }
     if (node.kind !== 'file') throw mismatch(name);
@@ -258,7 +291,7 @@ class SimulatedFileHandle {
     }
     const node = this.#node();
     if (this.opfs.refusesHeldFiles && node.locked) throw locked(this.name);
-    return new File([node.bytes.slice()], this.name);
+    return new File([node.bytes.slice()], this.name, { lastModified: node.modified });
   }
 
   async createWritable() {
@@ -284,6 +317,7 @@ class SimulatedFileHandle {
         this.opfs.change(`write ${this.name}`);
         this.opfs.grow(bytes.byteLength - node.bytes.byteLength);
         node.bytes = bytes;
+        node.modified = lastWrite += 1;
       },
       abort: async () => {
         if (open) end();
@@ -310,6 +344,7 @@ class SimulatedFileHandle {
       const next = new Uint8Array(size);
       next.set(opened().bytes.subarray(0, size));
       node.bytes = next;
+      node.modified = lastWrite += 1;
     };
     return {
       getSize: () => opened().bytes.byteLength,
@@ -328,14 +363,17 @@ class SimulatedFileHandle {
       write: (data: ArrayBufferView, { at = 0 } = {}) => {
         opened();
         const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        const { pieceBytes } = opfs;
+        const size = typeof pieceBytes === 'number' ? pieceBytes : pieceBytes(bytes.byteLength);
         let written = 0;
         do {
-          const piece = bytes.subarray(written, written + opfs.pieceBytes);
+          const piece = bytes.subarray(written, written + size);
           opfs.change(`write ${name}`);
           if (at + written + piece.byteLength > node.bytes.byteLength) {
             resize(at + written + piece.byteLength);
           }
           node.bytes.set(piece, at + written);
+          node.modified = lastWrite += 1;
           written += piece.byteLength;
         } while (written < bytes.byteLength);
         return written;

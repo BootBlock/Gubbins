@@ -65,6 +65,14 @@ export const RESTORED_FILENAME = `${DB_FILENAME}.restored`;
 export const RESTORED_BASENAME = `${DB_BASENAME}.restored`;
 
 /**
+ * Where the pool keeps the database that a restore replaces, with its journal beside it under the same
+ * rule, until the restored one has its final name. The pool gives a file a name by one write, and that
+ * write can be cut off and leave no name at all. Then this is the database, and the next start gives it
+ * its name back.
+ */
+export const PREVIOUS_FILENAME = `${DB_FILENAME}.previous`;
+
+/**
  * The journal/WAL sidecar files SQLite keeps beside the database. Shared so every path that
  * replaces or purges the database can never disagree about what counts as a sidecar.
  */
@@ -117,6 +125,8 @@ export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
  *    empty database of its own. That one must never hide the real one.
  *  - A restored database that is not in its place yet wins over the one that it replaces. A file of that
  *    name that is not a database does not.
+ *  - The database that a restore set aside in the pool counts only when the pool has no other: see
+ *    {@link PREVIOUS_FILENAME}.
  *
  * A pool of this build that was found and cannot be read is in use, so it counts, and
  * {@link DatabaseLocation.read} rejects. Every other failure is an error here: a storage root that the
@@ -137,7 +147,8 @@ export async function locateDatabase(
     const found =
       ((await isDatabaseFile(files?.get(RESTORED_FILENAME))) &&
         pooled('current', RESTORED_FILENAME, files)) ||
-      pooled('current', DB_FILENAME, files);
+      pooled('current', DB_FILENAME, files) ||
+      pooled('current', PREVIOUS_FILENAME, files);
     if (found) return found;
   } catch (error) {
     // Only a pool that was found. When the browser does not give the storage root, nothing is known.
