@@ -19,7 +19,7 @@ import {
   readPlainDatabaseFile,
   writePlainDatabaseFile,
 } from '../db-storage';
-import { loadSahPool, resolveVfsTarget } from './sqlite-bootstrap';
+import { loadLegacySahPool, loadSahPool, readLegacyPoolDatabase, resolveVfsTarget } from './sqlite-bootstrap';
 import type { WriteDatabaseFileResult } from '../rpc/protocol';
 
 /**
@@ -32,7 +32,7 @@ import type { WriteDatabaseFileResult } from '../rpc/protocol';
 export async function readDatabaseFile(): Promise<Uint8Array | null> {
   if ((await resolveVfsTarget()) === 'sahpool') {
     const pool = await loadSahPool();
-    if (!pool.getFileNames().includes(DB_FILENAME)) return null;
+    if (!pool.getFileNames().includes(DB_FILENAME)) return await readLegacyPoolDatabase();
     return await pool.exportFile(DB_FILENAME);
   }
   const file = await readPlainDatabaseFile();
@@ -72,6 +72,8 @@ export async function wipeDatabaseFiles(): Promise<void> {
   if ((await resolveVfsTarget()) === 'sahpool') {
     const pool = await loadSahPool();
     await pool.wipeFiles();
+    // A pool left under the former name would otherwise be adopted by the next boot.
+    await (await loadLegacySahPool())?.removeVfs();
     return;
   }
   await deletePlainDatabaseFiles();

@@ -24,8 +24,7 @@ export interface PrecacheEntry {
 }
 
 /**
- * Shared prefix of every precache this app has ever named, including the retired constant
- * `itemgubbins-precache-v1`. Exposed through {@link isPrecacheName} rather than directly: what the
+ * Shared prefix of every precache this app names. Exposed through {@link isPrecacheName} rather than directly: what the
  * worker needs is to recognise *its own* superseded precaches among `caches.keys()` — the one
  * class of cache it may delete without knowing which build wrote it — not the prefix itself.
  */

@@ -24,6 +24,9 @@ If you installed the app, do these steps:
 
 Printed QR labels continue to work.
 
+If you keep `web+gubbins://…` links in notes or in another app, change them to
+`web+itemgubbins://…`.
+
 ## Cloud sync
 
 The sync file has a new name, `itemgubbins-sync.json`. Update every device before you sync again,

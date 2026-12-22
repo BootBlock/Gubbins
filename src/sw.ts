@@ -301,13 +301,8 @@ async function recordInServicePrecache(): Promise<void> {
  * Deliberately conservative: without a recorded in-service name nothing is deleted. Guessing
  * wrong here means deleting the cache the running app is being served from — a blank page, and
  * offline it would not even recover — whereas guessing nothing merely defers the sweep to the
- * next `activate`, which deletes every superseded cache regardless. Two cases have no record:
- * a CacheStorage read that failed, and — until the first `activate` after this shipped — a user
- * whose worker still serves the old shared `itemgubbins-precache-v1`. For that second case the bound
- * above does not yet hold, and an update ignored across several deploys can leave more than one
- * cache behind; a single accepted update, or simply closing every tab, records a name and
- * restores it. That is the right way round: the cost of waiting is disk, the cost of guessing is
- * an app that will not start.
+ * next `activate`, which deletes every superseded cache regardless. That is the right way round:
+ * the cost of waiting is disk, the cost of guessing is an app that will not start.
  *
  * Nothing here is allowed to fail `install`. The sweep is housekeeping — an update that cannot
  * be installed because CacheStorage hiccuped while tidying is a far worse outcome than a cache

@@ -180,7 +180,7 @@ describe('src/sw.ts — an installing build precaches into its own cache, never 
   ];
   /** The cache the build described by {@link MANIFEST} owns. */
   const THIS_BUILD = precacheCacheName(MANIFEST);
-  /** The constant name every build shared before this fix — now just another superseded cache. */
+  /** A precache from an earlier build. */
   const RETIRED = 'itemgubbins-precache-v1';
 
   /** Re-stub `caches` with a fixed key set, collecting every name the worker deletes. */
@@ -257,8 +257,7 @@ describe('src/sw.ts — an installing build precaches into its own cache, never 
   });
 
   it('deletes nothing on install when no live precache has been recorded', async () => {
-    // The build that ships this fix installs beside a worker still serving `itemgubbins-precache-v1`,
-    // and no activate has ever recorded a name. Deleting on a guess would blank the running app —
+    // A read of the recorded name can fail or find nothing. Deleting on a guess would blank the running app —
     // offline, it could not even recover — so the sweep waits for the next activate, which drops
     // every superseded cache anyway.
     stubServiceWorkerGlobals({ state: 'activated' }, MANIFEST);

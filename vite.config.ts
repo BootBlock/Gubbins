@@ -159,8 +159,8 @@ function versionManifestPlugin(): Plugin {
  *
  * Resolved once, here, because more than one part of the config has to agree on it: Vite's
  * `base` (which drives asset URLs, the router basepath and the precache manifest) *and* the
- * web-app manifest's `id` / `scope` / `start_url`. Those three used to be `/itemGubbins/`
- * literals, which made every self-hosted install launch onto the not-found screen and put
+ * web-app manifest's `id` / `scope` / `start_url`. Written as
+ * `/itemGubbins/` literals, those three made every self-hosted install launch onto the not-found screen and put
  * the share/file/protocol entry points outside the declared scope (issue #648).
  */
 const basePath = resolveBasePath(process.env.ITEMGUBBINS_BASE_PATH);

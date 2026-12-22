@@ -87,7 +87,9 @@ bridge/mqtt-retained.json
 # The bridge's documented input snapshot (real inventory — bridge/README.md) and the app's
 # backup archive (itemgubbins-backup-<stamp>.zip). bridge/.gitignore also covers itemgubbins-sync.json;
 # this catches one produced from the repo root.
+gubbins-sync.json
 itemgubbins-sync.json
+gubbins-backup*.zip
 itemgubbins-backup*.zip
 
 # Keys, certificates, and keystores — never commit a private key or credential store.

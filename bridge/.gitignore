@@ -9,6 +9,7 @@ dist/
 local/
 *.sqlite
 *.db
+gubbins-sync.json
 itemgubbins-sync.json
 
 # Local-only deployment config that may carry a token or a real path. The committed

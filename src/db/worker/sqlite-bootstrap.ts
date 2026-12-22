@@ -79,55 +79,66 @@ let poolPromise: Promise<SAHPoolUtil> | null = null;
  * what reads, replaces or clears them (see db-file-store.ts).
  */
 export function loadSahPool(): Promise<SAHPoolUtil> {
-  poolPromise ??= loadSqlite3().then(async (sqlite3) => {
+  poolPromise ??= loadSqlite3().then((sqlite3) => {
     if (typeof sqlite3.installOpfsSAHPoolVfs !== 'function') {
       throw new DbError(
         'OPFS_UNAVAILABLE',
         'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so itemGubbins has nowhere to store your data.',
       );
     }
-    const pool = await sqlite3.installOpfsSAHPoolVfs({
+    return sqlite3.installOpfsSAHPoolVfs({
       directory: SAHPOOL_DIRECTORY,
       initialCapacity: SAHPOOL_CAPACITY,
     });
-    await adoptLegacyPool(sqlite3, pool);
-    return pool;
   });
   return poolPromise;
 }
 
-/**
- * Bring in a database the pool stored under the app's former name, Gubbins.
- *
- * `importDb` gives the new file its name only after every byte is written, so a database present
- * in this pool is always whole, and one that is present is never replaced. The old pool is removed
- * last, so an interruption at any point leaves it in place for the next boot to try again.
- */
-async function adoptLegacyPool(sqlite3: Sqlite3Static, pool: SAHPoolUtil): Promise<void> {
-  if (pool.getFileNames().includes(DB_FILENAME)) return;
-  if (!(await hasDirectory(LEGACY_SAHPOOL_DIRECTORY))) return;
-  const legacyName = `/${LEGACY_DB_BASENAME}`;
-  const legacy = await sqlite3.installOpfsSAHPoolVfs({
+/** The database's name inside a pool from before the app was renamed from Gubbins. */
+const LEGACY_POOL_FILENAME = `/${LEGACY_DB_BASENAME}`;
+
+/** The pool the app used under its former name, or `null` where this origin has none. */
+export async function loadLegacySahPool(): Promise<SAHPoolUtil | null> {
+  if (!(await hasDirectory(LEGACY_SAHPOOL_DIRECTORY))) return null;
+  return (await loadSqlite3()).installOpfsSAHPoolVfs({
     name: 'opfs-sahpool-legacy',
     directory: LEGACY_SAHPOOL_DIRECTORY,
     initialCapacity: SAHPOOL_CAPACITY,
   });
-  if (legacy.getFileNames().includes(legacyName)) {
-    // The export copies the database file alone. Reading the schema first makes SQLite roll back
-    // any journal an unclean shutdown left, which would otherwise be lost with the old pool. A
-    // damaged database fails that read and is still copied, so Safe Mode can offer it for rescue.
-    try {
-      const db = new legacy.OpfsSAHPoolDb(legacyName);
-      try {
-        db.exec('SELECT count(*) FROM sqlite_schema;');
-      } finally {
-        db.close();
-      }
-    } catch (error) {
-      console.warn('[itemgubbins] the database stored under the old name did not open cleanly', error);
-    }
-    await pool.importDb(DB_FILENAME, await legacy.exportFile(legacyName));
+}
+
+/**
+ * The raw bytes of a database still under the former name, or `null` when there is none. For Safe
+ * Mode: a database that could not be adopted must still be one the user can save a copy of.
+ */
+export async function readLegacyPoolDatabase(): Promise<Uint8Array | null> {
+  const legacy = await loadLegacySahPool();
+  if (!legacy?.getFileNames().includes(LEGACY_POOL_FILENAME)) return null;
+  return await legacy.exportFile(LEGACY_POOL_FILENAME);
+}
+
+/**
+ * Bring in a database the pool stored under the app's former name.
+ *
+ * A database already in the current pool is never replaced. `importDb` gives the new file its name
+ * only after every byte is written, so one that is present is always whole. The old pool is removed
+ * only after that, and any failure before then reaches the caller with the old pool untouched.
+ */
+async function adoptLegacyPool(pool: SAHPoolUtil): Promise<void> {
+  if (pool.getFileNames().includes(DB_FILENAME)) return;
+  const legacy = await loadLegacySahPool();
+  if (!legacy?.getFileNames().includes(LEGACY_POOL_FILENAME)) return;
+
+  // `exportFile` copies the database file alone. Reading the schema first makes SQLite apply any
+  // journal an unclean shutdown left behind. If that fails, nothing may be copied: the journal is
+  // what repairs the database, and removing the old pool would discard it.
+  const db = new legacy.OpfsSAHPoolDb(LEGACY_POOL_FILENAME);
+  try {
+    db.exec('SELECT count(*) FROM sqlite_schema;');
+  } finally {
+    db.close();
   }
+  await pool.importDb(DB_FILENAME, await legacy.exportFile(LEGACY_POOL_FILENAME));
   await legacy.removeVfs();
 }
 
@@ -208,6 +219,7 @@ async function openOnSahPool(): Promise<{ db: OpfsDatabase; vfs: string }> {
   let pool: SAHPoolUtil;
   try {
     pool = await loadSahPool();
+    await adoptLegacyPool(pool);
     return { db: new pool.OpfsSAHPoolDb(DB_FILENAME), vfs: pool.vfsName };
   } catch (err) {
     throw DbError.fromUnknown(err, 'OPFS_UNAVAILABLE');

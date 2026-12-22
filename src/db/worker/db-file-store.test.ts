@@ -17,8 +17,13 @@ const pool = vi.hoisted(() => ({
   wipeFiles: vi.fn(async () => {}),
 }));
 
+const legacyPool = vi.hoisted(() => ({ removeVfs: vi.fn(async () => true) }));
+const readLegacyPoolDatabase = vi.hoisted(() => vi.fn(async () => null as Uint8Array | null));
+
 vi.mock('./sqlite-bootstrap', () => ({
   resolveVfsTarget,
+  loadLegacySahPool: async () => legacyPool,
+  readLegacyPoolDatabase,
   loadSahPool: async () => pool,
 }));
 
@@ -54,6 +59,18 @@ describe('on the opfs-sahpool VFS', () => {
     pool.getFileNames.mockReturnValue([]);
     expect(await readDatabaseFile()).toBeNull();
     expect(pool.exportFile).not.toHaveBeenCalled();
+  });
+
+  it('exports a database still under the former name when the pool holds none', async () => {
+    pool.getFileNames.mockReturnValue([]);
+    readLegacyPoolDatabase.mockResolvedValueOnce(new Uint8Array([7]));
+    expect(await readDatabaseFile()).toEqual(new Uint8Array([7]));
+  });
+
+  it('wipes the pool under the former name too, so the next boot cannot adopt it', async () => {
+    await wipeDatabaseFiles();
+    expect(pool.wipeFiles).toHaveBeenCalled();
+    expect(legacyPool.removeVfs).toHaveBeenCalled();
   });
 
   it('imports a restore into the pool and clears the sidecars it left behind', async () => {

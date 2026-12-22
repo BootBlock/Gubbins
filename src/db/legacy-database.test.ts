@@ -86,12 +86,18 @@ describe('adoptLegacyDatabaseFile', () => {
     expect(store.size).toBe(0);
   });
 
-  it.each([true, false])('finishes on the next boot when interrupted (in place: %s)', async (movable) => {
+  it.each([
+    [true, 'itemgubbins.sqlite3-journal'],
+    [true, 'itemgubbins.sqlite3'],
+    [false, 'itemgubbins.sqlite3-journal'],
+    [false, 'itemgubbins.sqlite3'],
+  ])('finishes on the next boot when interrupted (in place: %s, at %s)', async (movable, failOn) => {
     const store = stubOpfs(
       { 'gubbins.sqlite3': 'data', 'gubbins.sqlite3-journal': 'log' },
-      { movable, failOn: 'itemgubbins.sqlite3' },
+      { movable, failOn },
     );
     await expect(adoptLegacyDatabaseFile()).rejects.toThrow('interrupted');
+    // The database is what marks the work as still to do, so it must not have moved yet.
     expect(store.get('gubbins.sqlite3')).toBe('data');
 
     const resumed = stubOpfs(Object.fromEntries(store), { movable });
