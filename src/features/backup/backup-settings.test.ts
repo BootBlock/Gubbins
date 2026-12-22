@@ -32,7 +32,7 @@ describe('sanitiseSettingsRecord', () => {
     const out = sanitiseSettingsRecord({
       'itemgubbins:layout': '{"state":{}}',
       'itemgubbins:auth': '{"state":{"providerId":"google-drive"}}',
-      'itemgubbins:google-drive-token': 'ya29.secret',
+      'itemgubbins:google-drive-token': 'ya29.placeholder',
       'evil-key': 'nope',
     });
     expect(Object.keys(out)).toEqual(['itemgubbins:layout']);
