@@ -48,6 +48,13 @@ export class SimulatedOpfs {
   readonly unlistable = new Set<string>();
   /** How many bytes all the files together may have. A write that needs more fails, and changes nothing. */
   quota = Infinity;
+  /** Set for a browser that gives a file with an open sync access handle to nothing but that handle. */
+  refusesHeldFiles = false;
+  /**
+   * How many bytes a sync access handle puts on the device at a time. Each piece is a change of its own, so
+   * a tab can be closed, or a write can fail, with only the first part of a file there.
+   */
+  pieceBytes = Infinity;
   /** Set to open sync access handles a moment later, so that one can fail before the others open. */
   slowToOpen = false;
 
@@ -68,6 +75,8 @@ export class SimulatedOpfs {
           }) as T;
     const next = new SimulatedOpfs(copy(this.root));
     next.move = this.move;
+    next.refusesHeldFiles = this.refusesHeldFiles;
+    next.pieceBytes = this.pieceBytes;
     return next;
   }
 
@@ -247,7 +256,9 @@ class SimulatedFileHandle {
     if (this.opfs.unreadable.has(this.name)) {
       throw new DOMException(`"${this.name}" cannot be read.`, 'NotReadableError');
     }
-    return new File([this.#node().bytes.slice()], this.name);
+    const node = this.#node();
+    if (this.opfs.refusesHeldFiles && node.locked) throw locked(this.name);
+    return new File([node.bytes.slice()], this.name);
   }
 
   async createWritable() {
@@ -316,10 +327,18 @@ class SimulatedFileHandle {
       },
       write: (data: ArrayBufferView, { at = 0 } = {}) => {
         opened();
-        opfs.change(`write ${name}`);
-        if (at + data.byteLength > node.bytes.byteLength) resize(at + data.byteLength);
-        node.bytes.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), at);
-        return data.byteLength;
+        const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        let written = 0;
+        do {
+          const piece = bytes.subarray(written, written + opfs.pieceBytes);
+          opfs.change(`write ${name}`);
+          if (at + written + piece.byteLength > node.bytes.byteLength) {
+            resize(at + written + piece.byteLength);
+          }
+          node.bytes.set(piece, at + written);
+          written += piece.byteLength;
+        } while (written < bytes.byteLength);
+        return written;
       },
     };
   }

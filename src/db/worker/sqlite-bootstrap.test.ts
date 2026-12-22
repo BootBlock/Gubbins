@@ -43,14 +43,14 @@ const installSahPool = vi.fn(async (_directory: string) => ({
 }));
 
 /** Configure the loaded module: `primaryVfs` mirrors sqlite-wasm registering `oo1.OpfsDb`. */
-function stubSqlite(options: { primaryVfs: boolean; onOpen?: () => void }) {
+function stubSqlite(options: { primaryVfs: boolean; onOpen?: (flags: string) => void }) {
   initModule.mockResolvedValue({
     version: { libVersion: '3.53.0' },
     installOpfsSAHPoolVfs: () => {},
     oo1: options.primaryVfs
       ? {
-          OpfsDb: function OpfsDb() {
-            options.onOpen?.();
+          OpfsDb: function OpfsDb(_filename: string, flags: string) {
+            options.onOpen?.(flags);
             return primaryDb;
           },
         }
@@ -150,6 +150,23 @@ it('adopts a plain database from before the rename before it opens one', async (
   expect((await bootstrapDatabase()).vfs).toBe('opfs');
 
   expect(foundOnOpen).toEqual({ 'itemgubbins.sqlite3': 'data' });
+});
+
+it.each([
+  ['creates a database only on a device that has none', {}, 'c'],
+  ['never creates one where this build has a database', { 'itemgubbins.sqlite3': 'data' }, 'w'],
+  ['never creates one where it adopted a database', { 'gubbins.sqlite3': 'data' }, 'w'],
+])('%s', async (_, files, expected) => {
+  // A database that was found and is gone at the open must be an error, not a new and empty one.
+  const opfs = new SimulatedOpfs();
+  for (const [name, content] of Object.entries(files)) opfs.write(name, content);
+  opfs.install();
+  const flags: string[] = [];
+  stubSqlite({ primaryVfs: true, onOpen: (given) => flags.push(given) });
+
+  await (await freshBootstrap()).bootstrapDatabase();
+
+  expect(flags).toEqual([expected]);
 });
 
 describe('resolveVfsTarget — where a restore must write', () => {

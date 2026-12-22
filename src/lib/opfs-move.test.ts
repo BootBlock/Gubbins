@@ -68,8 +68,18 @@ describe('moveFile, in a browser that must copy', () => {
     expect(opfs.texts()).toEqual({ b: 'data' });
   });
 
+  it('takes the copy away when the original grew since, because the copy is the older one', async () => {
+    const opfs = holding('data');
+    opfs.failBefore = (operation) => {
+      if (operation === 'remove a') opfs.write('a', 'data and more');
+      return operation === 'remove a';
+    };
+    await expect(move(opfs)).rejects.toThrow('interrupted before: remove a');
+    expect(opfs.texts()).toEqual({ a: 'data and more' });
+  });
+
   it.each([
-    ['has another size now', (opfs: SimulatedOpfs) => opfs.write('a', 'da')],
+    ['is shorter now', (opfs: SimulatedOpfs) => opfs.write('a', 'da')],
     ['cannot be read', (opfs: SimulatedOpfs) => void opfs.unreadable.add('a')],
   ])('keeps the copy when the original %s', async (_, change) => {
     const opfs = holding('data');

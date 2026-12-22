@@ -47,6 +47,7 @@ import {
 import { applyJournal, openMemoryDatabase, withMemoryDatabase } from './memory-database';
 import { installSahPool, openSahPoolDatabase, releaseSahPool } from './sah-pool';
 import {
+  PoolUnreadableError,
   addPoolFile,
   deletePoolFile,
   hasPoolSlots,
@@ -116,8 +117,12 @@ async function heldPoolReader() {
   if (!pool) return undefined;
   return async () => {
     const files = new Map<string, Blob>();
-    for (const name of pool.getFileNames()) {
-      files.set(name, new Blob([(await pool.exportFile(name)).slice()]));
+    try {
+      for (const name of pool.getFileNames()) {
+        files.set(name, new Blob([(await pool.exportFile(name)).slice()]));
+      }
+    } catch (error) {
+      throw new PoolUnreadableError(error);
     }
     return files;
   };

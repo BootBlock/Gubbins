@@ -102,6 +102,23 @@ describe('adoptLegacyDatabaseFile', () => {
   });
 
   it.each([
+    ['', ['gubbins.sqlite3']],
+    [', and nothing can say whose the database is', ['gubbins.sqlite3', 'itemgubbins.sqlite3']],
+  ])('keeps the journal of the copy when the old file can be neither removed nor read%s', async (_, lost) => {
+    // The copy is then the only database that can be opened, and without its journal it may be torn.
+    const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', 'gubbins.sqlite3-journal': 'log' }, 'none');
+    opfs.failBefore = (operation) => {
+      if (operation === 'remove gubbins.sqlite3') for (const name of lost) opfs.unreadable.add(name);
+      return operation === 'remove gubbins.sqlite3';
+    };
+    await expect(adoptLegacyDatabaseFile()).rejects.toThrow(/interrupted/);
+    expect(opfs.texts()).toMatchObject({
+      'itemgubbins.sqlite3': 'data',
+      'itemgubbins.sqlite3-journal': 'log',
+    });
+  });
+
+  it.each([
     ['ended cleanly', {}],
     ['was cut off too', { 'gubbins.sqlite3-journal': 'newer log' }],
   ])('never puts a stale journal beside a database the old build used since (it %s)', async (_, journal) => {
@@ -165,6 +182,40 @@ describe('detectDbStorageLayout', () => {
     await expect(locateDatabase()).rejects.toMatchObject({ name: 'UnknownError' });
     await expect(detectDbStorageLayout()).rejects.toMatchObject({ name: 'UnknownError' });
     await expect(hasUnadoptedDatabase()).rejects.toMatchObject({ name: 'UnknownError' });
+  });
+
+  it('never takes storage that fails once for a pool of this build that is in use', async () => {
+    // Otherwise the old database is not adopted, and an empty one opens beside it.
+    stubOpfs({ 'gubbins.sqlite3': 'data' });
+    const getDirectory = navigator.storage.getDirectory.bind(navigator.storage);
+    const calls = vi.spyOn(navigator.storage, 'getDirectory');
+    await locateDatabase();
+    const lookups = calls.mock.calls.length;
+    expect(lookups).toBeGreaterThan(2);
+
+    for (let failing = 1; failing <= lookups; failing += 1) {
+      let call = 0;
+      calls.mockImplementation(async () => {
+        call += 1;
+        if (call === failing) throw new DOMException('', 'UnknownError');
+        return getDirectory();
+      });
+      await expect(locateDatabase()).rejects.toMatchObject({ name: 'UnknownError' });
+    }
+  });
+
+  it.each([
+    ['one of its files cannot be read', 'slot', (opfs: SimulatedOpfs) => opfs.unreadable.add('slot')],
+    ['its files cannot be listed', 'slot', (opfs: SimulatedOpfs) => opfs.unlistable.add('.opaque')],
+    ['its directory of files is not one', '', () => {}],
+  ])('counts a pool of this build that was found as in use when %s', async (_, slot, fail) => {
+    // It may hold the database, so the old one beside it must not be adopted over it.
+    const opaque = `.itemgubbins-sahpool/.opaque${slot && `/${slot}`}`;
+    const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', [opaque]: 'held' });
+    fail(opfs);
+    const found = await locateDatabase();
+    expect(found).toMatchObject({ build: 'current', store: 'sahpool' });
+    await expect(found!.read()).rejects.toMatchObject({ name: 'PoolUnreadableError' });
   });
 
   it('reports a store it cannot look up, instead of calling it absent', async () => {

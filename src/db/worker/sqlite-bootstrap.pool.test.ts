@@ -26,6 +26,8 @@ vi.mock('@sqlite.org/sqlite-wasm', () => ({
 const OLD = { directory: '.gubbins-sahpool', database: '/gubbins.sqlite3' };
 const CURRENT = { directory: '.itemgubbins-sahpool', database: '/itemgubbins.sqlite3' };
 const ROWS = 400;
+/** Smaller than the database, so that a write of it has a middle. */
+const PIECE_BYTES = 16 * 1024;
 
 let opfs: SimulatedOpfs;
 
@@ -290,6 +292,73 @@ describe('a fallback database from before the rename', () => {
     },
   );
 
+  /** Start on a stored old pool, and do `at` just before the original is removed. */
+  async function adoptUntilRemoval(at: (tab: SimulatedOpfs) => boolean) {
+    await storePool(OLD);
+    const original = databaseSlot();
+    const tab = opfs;
+    tab.failBefore = (operation) => operation === `remove ${original}` && at(tab);
+    return (await freshBootstrap()).bootstrapDatabase();
+  }
+
+  it('leaves only the copy when the tab is closed after the copy and before the original goes', async () => {
+    // Two whole databases would stay for ever, and an old copy of the app would go on with the original.
+    let killed: SimulatedOpfs | null = null;
+    await adoptUntilRemoval((tab) => {
+      killed ??= tab.clone();
+      return false;
+    });
+    opfs = killed!.install();
+    expect(slotsStarting(DATABASE_MAGIC)).toHaveLength(2);
+
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
+    expect(opfs.has(OLD.directory)).toBe(false);
+  });
+
+  it('stays the only database when it cannot be removed after the copy, and is adopted later', async () => {
+    await expect(adoptUntilRemoval(() => true)).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
+    opfs = opfs.clone().install();
+
+    const { hasUnadoptedDatabase } = await import('../db-storage');
+    expect(await hasUnadoptedDatabase()).toBe(true);
+    expect(slotsStarting(DATABASE_MAGIC)).toHaveLength(1);
+
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
+    expect(opfs.has(OLD.directory)).toBe(false);
+  });
+
+  it('is kept, and this build keeps its own, when an old copy of the app changed it after the copy', async () => {
+    // The same size, so only the content can tell them apart.
+    await storePool(CURRENT, 'moved');
+    await storePool(OLD);
+    const before = digest();
+    const old = Object.keys(before).filter((path) => path.startsWith(OLD.directory));
+
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db, 'moved');
+    for (const path of old) expect(digest()[path]).toBe(before[path]);
+    expect(old).not.toHaveLength(0);
+  });
+
+  it('refuses to start, and makes no empty database, when its copy is gone once the pool is open', async () => {
+    await storePool(CURRENT);
+    vi.resetModules();
+    vi.doMock('./sah-pool', async (original) => {
+      const actual = await original<typeof import('./sah-pool')>();
+      const installSahPool: typeof actual.installSahPool = async (...given) => {
+        const pool = await actual.installSahPool(...given);
+        pool.unlink(CURRENT.database);
+        return pool;
+      };
+      return { ...actual, installSahPool };
+    });
+    try {
+      const { bootstrapDatabase } = await import('./sqlite-bootstrap');
+      await expect(bootstrapDatabase()).rejects.toThrow(/was found, but it cannot be read now/);
+    } finally {
+      vi.doUnmock('./sah-pool');
+    }
+  });
+
   it('passes the check that runs before the photos move, which changes nothing in it', async () => {
     await storeInterruptedPool(OLD);
     const before = digest();
@@ -529,6 +598,30 @@ describe('a rescue copy of a database that could not be adopted', () => {
     expect(await send(count)).toMatchObject({ ok: true, result: [{ n: ROWS }] });
   });
 
+  it('is named by the worker, which holds the pool that the page cannot read', async () => {
+    // The page would say that this build has the database, and the photos would then not go back.
+    await storePool(OLD);
+    opfs.refusesHeldFiles = true;
+    const send = await startWorker();
+    const { locateDatabase } = await import('../db-storage');
+
+    expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: 'former' });
+    expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: true, result: 'former' });
+    // The check opened the current pool, and holds it.
+    expect((await locateDatabase())?.build).toBe('current');
+    expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: 'former' });
+
+    expect(await send({ kind: 'init' })).toMatchObject({ ok: true });
+    expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: 'current' });
+    expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: true, result: 'current' });
+  });
+
+  it('is not named on a device that has no database', async () => {
+    const send = await startWorker();
+    expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: null });
+    expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: true, result: null });
+  });
+
   it('is not needed once this build has the database', async () => {
     await storePool(CURRENT);
     expect(await (await freshBootstrap()).openFormerCopy()).toBeNull();
@@ -537,11 +630,13 @@ describe('a rescue copy of a database that could not be adopted', () => {
 
 describe('a restore', () => {
   // A stop before each change that the restore makes, from the interrupted database it replaces.
-  it.each(['the pool', 'a plain file'])(
+  it.each(['the pool', 'the pool, which the device writes in pieces', 'a plain file'])(
     'into %s leaves one whole database wherever it is stopped',
     async (store) => {
       await storeInterruptedPool(CURRENT);
       if (store === 'a plain file') await storePlainFrom(CURRENT);
+      // Then a stop can leave the first part of the new database, which must not have its name yet.
+      if (store.endsWith('pieces')) opfs.pieceBytes = PIECE_BYTES;
       const start = opfs;
       const restored = await databaseBytes('restored');
 
@@ -571,7 +666,7 @@ describe('a restore', () => {
           );
         };
         const copy = await names();
-        if (store === 'the pool') {
+        if (store !== 'a plain file') {
           // The rescue copy and the next start must agree on which of the two it is.
           const { db } = await (await freshBootstrap()).bootstrapDatabase();
           expectSaved(db, copy[1] as string);
@@ -615,6 +710,8 @@ describe('a restore', () => {
 
     opfs = start.clone().install();
     opfs.quota = sizeOf(opfs.files()) + 20_000;
+    // The first piece of the new database fits, so there is room to give back.
+    opfs.pieceBytes = PIECE_BYTES;
     send = await startWorker();
     const before = sizeOf(opfs.files());
     expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: false });
@@ -625,8 +722,12 @@ describe('a restore', () => {
     expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
   });
 
-  it('leaves one whole database, which later work goes to, wherever one write fails', async () => {
+  it.each([
+    ['', Infinity],
+    [' of a piece', PIECE_BYTES],
+  ])('leaves one whole database, which later work goes to, wherever one write%s fails', async (_, piece) => {
     await storeInterruptedPool(CURRENT);
+    opfs.pieceBytes = piece;
     const start = opfs;
     const restored = await databaseBytes('restored');
     const seen = new Set<unknown>();

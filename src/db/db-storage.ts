@@ -21,7 +21,7 @@
  */
 import { findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
 import { DB_FILENAME } from './db-file';
-import { readPoolFiles } from './sahpool-files';
+import { PoolUnreadableError, readPoolFiles } from './sahpool-files';
 import { isSqliteFile } from './sqlite-header';
 
 /** The primary VFS name as registered by sqlite-wasm (spec §2.2.1). */
@@ -118,8 +118,9 @@ export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
  *  - A restored database that is not in its place yet wins over the one that it replaces. A file of that
  *    name that is not a database does not.
  *
- * A pool of this build that cannot be read is in use, so it counts, and {@link DatabaseLocation.read}
- * rejects. Every other store that cannot be looked up is an error here.
+ * A pool of this build that was found and cannot be read is in use, so it counts, and
+ * {@link DatabaseLocation.read} rejects. Every other failure is an error here: a storage root that the
+ * browser did not give says nothing about what is stored.
  *
  * `currentPool` lets a worker that holds the pool open read it through its own handles.
  */
@@ -139,6 +140,8 @@ export async function locateDatabase(
       pooled('current', DB_FILENAME, files);
     if (found) return found;
   } catch (error) {
+    // Only a pool that was found. When the browser does not give the storage root, nothing is known.
+    if (!(error instanceof PoolUnreadableError)) throw error;
     return { build: 'current', store: 'sahpool', read: () => Promise.reject(error) };
   }
   return locateFormerDatabase();

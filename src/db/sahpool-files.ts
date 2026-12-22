@@ -52,33 +52,63 @@ interface PoolSlot {
   readonly path: string | null;
 }
 
+/**
+ * A pool that is there and cannot be read: something has it open, or the device failed for a moment. It is
+ * never thrown for a pool that was not found, nor when the browser did not give the storage root.
+ */
+export class PoolUnreadableError extends Error {
+  constructor(cause: unknown) {
+    super(`The database store cannot be read. (${String(cause)})`, { cause });
+    this.name = 'PoolUnreadableError';
+  }
+}
+
+/** Run `read` on a pool that was found, so that its failure cannot be taken for a store that is absent. */
+async function inFoundPool<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    throw error instanceof PoolUnreadableError ? error : new PoolUnreadableError(error);
+  }
+}
+
 async function slotDirectory(directoryName: string): Promise<FileSystemDirectoryHandle | null> {
   const root = await navigator.storage.getDirectory();
+  let pool: FileSystemDirectoryHandle;
   try {
-    const pool = await root.getDirectoryHandle(directoryName);
-    return await pool.getDirectoryHandle(SLOT_DIRECTORY);
+    pool = await root.getDirectoryHandle(directoryName);
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;
   }
+  return inFoundPool(async () => {
+    try {
+      return await pool.getDirectoryHandle(SLOT_DIRECTORY);
+    } catch (error) {
+      if (isNotFound(error)) return null;
+      throw error;
+    }
+  });
 }
 
 async function listSlots(directoryName: string): Promise<PoolSlot[] | null> {
   const directory = await slotDirectory(directoryName);
   if (!directory) return null;
-  const slots: PoolSlot[] = [];
-  // Async-iterable in every browser that has OPFS, but not yet in lib.dom.
-  const entries = (
-    directory as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
-  ).entries();
-  for await (const [, entry] of entries) {
-    if (entry.kind !== 'file') continue;
-    const handle = entry as FileSystemFileHandle;
-    const file = await handle.getFile();
-    const path = pathOf(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()));
-    slots.push({ handle, file, path });
-  }
-  return slots;
+  return inFoundPool(async () => {
+    const slots: PoolSlot[] = [];
+    // Async-iterable in every browser that has OPFS, but not yet in lib.dom.
+    const entries = (
+      directory as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+    ).entries();
+    for await (const [, entry] of entries) {
+      if (entry.kind !== 'file') continue;
+      const handle = entry as FileSystemFileHandle;
+      const file = await handle.getFile();
+      const path = pathOf(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()));
+      slots.push({ handle, file, path });
+    }
+    return slots;
+  });
 }
 
 /** True when the pool has slots, whether or not they hold anything. */
