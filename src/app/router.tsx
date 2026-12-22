@@ -1,9 +1,6 @@
 import { createRouter } from '@tanstack/react-router';
 import { routeTree } from '@/routeTree.gen';
-import {
-  resolveRouteViewTransitionTypes,
-  viewTransitionTypesSupported,
-} from '@/components/foundry/view-transition';
+import { startRouteViewTransition } from '@/components/foundry/view-transition';
 import { NotFoundScreen } from '@/features/not-found/NotFoundScreen';
 import { RouteErrorScreen } from '@/features/not-found/RouteErrorScreen';
 
@@ -25,26 +22,6 @@ export function resolveBasepath(baseUrl: string): string | undefined {
   return baseUrl === '/' ? undefined : baseUrl.replace(/\/+$/, '');
 }
 
-/**
- * Choose which `defaultViewTransition` form to configure, given whether this browser understands
- * `:active-view-transition-type()`.
- *
- * TanStack Router reads the object form's `types` resolver — the app's single ON/OFF gate,
- * {@link resolveRouteViewTransitionTypes} — only where that selector is supported. Everywhere
- * else the very same object means `document.startViewTransition(update)` with nothing in front of
- * it: a full-document cross-fade on *every* location change, including the same-path ones the gate
- * exists to refuse, and including every dialog opened or Back-dismissed now that an open dialog is
- * a history entry (issue #590). Off is the honest answer there — those browsers lose a decorative
- * cross-fade rather than gain one nobody asked for.
- *
- * @internal Exported for unit tests only — the live value is read from the browser once, at import.
- */
-export function resolveDefaultViewTransition(
-  typesSupported: boolean,
-): { types: typeof resolveRouteViewTransitionTypes } | false {
-  return typesSupported ? { types: resolveRouteViewTransitionTypes } : false;
-}
-
 const basepath = resolveBasepath(import.meta.env.BASE_URL);
 
 export const router = createRouter({
@@ -52,16 +29,6 @@ export const router = createRouter({
   basepath,
   defaultPreload: 'intent',
   scrollRestoration: true,
-  // Cross-fade every top-level screen navigation via the View Transitions API (visual-flair
-  // F6). The gate lives in one place: `resolveRouteViewTransitionTypes` returns `false` — so
-  // TanStack Router runs the navigation directly, with no `startViewTransition` — where the
-  // API is unavailable or the user prefers reduced motion, and only cross-fades on an actual
-  // pathname change (not an in-screen search/hash update). The cross-fade itself is styled on
-  // the `::view-transition-*` pseudo-elements in `styles/index.css`.
-  //
-  // Which *form* that gate can be configured in depends on the browser — see
-  // {@link resolveDefaultViewTransition}.
-  defaultViewTransition: resolveDefaultViewTransition(viewTransitionTypesSupported()),
   // A URL that resolves to no route renders the styled 404 screen (issue #41) inside the normal
   // app chrome, with fuzzy "did you mean…?" suggestions, rather than the router's bare fallback.
   defaultNotFoundComponent: NotFoundScreen,
@@ -69,6 +36,19 @@ export const router = createRouter({
   // Safe Mode boundary still backstops a total render collapse; this handles the recoverable case.
   defaultErrorComponent: RouteErrorScreen,
 });
+
+// Cross-fade every top-level screen navigation via the View Transitions API (visual-flair F6). The
+// router's own version of this method keeps only `updateCallbackDone` of the transition it starts, so
+// nothing can handle the rejections of a transition whose animation the browser skips, and each skip is
+// reported as an uncaught error. The replacement also keeps the whole decision in one place: only a
+// pathname change is cross-faded, and only where the API and the motion preferences allow it. The
+// cross-fade itself is styled on the `::view-transition-*` pseudo-elements in `styles/index.css`.
+//
+// The replacement ignores the per-navigation `viewTransition` option and `router.shouldViewTransition`.
+router.startViewTransition = (update) =>
+  startRouteViewTransition(update, {
+    pathChanged: router.state.resolvedLocation?.pathname !== router.latestLocation.pathname,
+  });
 
 declare module '@tanstack/react-router' {
   interface Register {
