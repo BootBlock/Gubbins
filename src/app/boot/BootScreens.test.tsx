@@ -3,8 +3,15 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BootErrorScreen, DataLossScreen, MultiTabScreen, UnsupportedScreen } from './BootScreens';
 import { DbError } from '@/db/errors';
+import { restoreRawSqlite } from '@/app/error/safe-mode-actions';
+import { NOTHING_MISSED } from '@/app/error/restore-shortfall';
 import { ISOLATION_WAIVER_KEY, TAB_LOCK_OVERRIDE_KEY } from '@/lib/storage-keys';
 import type { SupportCause, SupportDiagnosis } from '@/lib/env/support-diagnosis';
+
+vi.mock('@/app/error/safe-mode-actions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/error/safe-mode-actions')>()),
+  restoreRawSqlite: vi.fn(),
+}));
 
 /**
  * The boot gate's support screen must present each diagnosed cause as what it *is* (issue #105):
@@ -237,6 +244,23 @@ describe('DataLossScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue with an empty inventory' }));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers only the reload once a restore is stored, and no longer says that the data is gone', async () => {
+    vi.mocked(restoreRawSqlite).mockResolvedValue({ ...NOTHING_MISSED, unfinished: true });
+    render(<DataLossScreen loss={loss} onContinue={() => {}} />);
+
+    await userEvent.upload(screen.getByTestId('restore-sqlite-input'), new File(['x'], 'copy.sqlite'));
+    await userEvent.click(screen.getByTestId('confirm-archive-restore'));
+
+    // The way on would open the app on the settings from before the restore.
+    const reload = await screen.findByTestId('reload-after-partial-restore');
+    expect(screen.getAllByRole('button')).toEqual([reload]);
+    expect(screen.getAllByText('Your data was restored')).toEqual([
+      screen.getByRole('heading', { level: 1 }),
+    ]);
+    expect(screen.queryByText(/is gone|can bring it back/)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Then reload this page to finish the restore.');
   });
 });
 

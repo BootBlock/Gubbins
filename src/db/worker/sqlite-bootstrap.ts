@@ -396,7 +396,7 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
     // It had its name and its mark. Only an answer from the device can say that both are gone.
     if (await isNextDatabase(stored).catch(() => true)) return { unfinished: error };
     throw new DbError(
-      'UNKNOWN',
+      'RESTORE_LOST',
       'The device lost the restored database while it was stored. Keep your backup file, and restore it again.',
       { cause: error },
     );

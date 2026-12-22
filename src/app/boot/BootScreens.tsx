@@ -1,9 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Surface, Button, Spinner } from '@/components/foundry';
 import { BlockedIcon, CriticalIcon, DuplicateTabIcon, StorageIcon, WarningIcon } from '@/components/icons';
 import { BrandMark } from '@/components/BrandMark';
 import { RescueActions } from '@/app/error/RescueActions';
+import { RestoredReload } from '@/app/error/RestoredReload';
+import type { RestoreShortfall } from '@/app/error/restore-shortfall';
 import { labFlag } from '@/state/stores/useLabStore';
 import { useT, type MessageKey } from '@/features/i18n';
 import { useFormatters } from '@/lib/useFormatters';
@@ -347,6 +349,22 @@ export function MultiTabScreen({
 export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onContinue: () => void }) {
   const t = useT();
   const formatters = useFormatters();
+  const [restored, setRestored] = useState<RestoreShortfall | null>(null);
+
+  // "Your data is gone" is not true any more, and the way on would open the app on a database that is not
+  // connected and on the settings from before the restore.
+  if (restored) {
+    return (
+      <BootShell
+        accent="warning"
+        icon={<StorageIcon />}
+        title={t('restore.result.heading')}
+        testId="boot-data-restored"
+      >
+        <RestoredReload shortfall={restored} withHeading={false} />
+      </BootShell>
+    );
+  }
 
   // Say only what was actually recorded. A device whose marker predates the count — or could not
   // be read at all — still gets the fact that a database was here, without inventing a figure.
@@ -386,7 +404,7 @@ export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onCon
          * data would be worse than useless, and the purge is the very thing that has already
          * happened.
          */}
-        <RescueActions restoreOnly />
+        <RescueActions restoreOnly onReloadRequired={setRestored} />
       </div>
 
       <Button variant="ghost" className="mt-4 w-full" onClick={onContinue}>
