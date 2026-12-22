@@ -2,15 +2,23 @@
  * Test support for the View Transitions API, which happy-dom does not have.
  */
 
+/** The promises of a transition that {@link stubBrowserViewTransitions} started. */
+export type StubbedViewTransition = Pick<ViewTransition, 'updateCallbackDone' | 'finished' | 'ready'>;
+
 /**
  * Install a `document.startViewTransition` that settles its promises as a browser does: the update
  * runs after the call returns, a failed update rejects all three promises, and a skipped animation
  * rejects `ready` alone. `skip` is the error of every transition, or a function that gives the error
- * of the transition with that index, if it has one. Remove it with {@link removeViewTransitionStub}.
+ * of the transition with that index, if it has one. `onStart` receives each transition as it starts,
+ * for a test that must wait for one of its promises. Remove it with {@link removeViewTransitionStub}.
  */
 export function stubBrowserViewTransitions({
   skip,
-}: { skip?: DOMException | ((index: number) => DOMException | undefined) } = {}) {
+  onStart,
+}: {
+  skip?: DOMException | ((index: number) => DOMException | undefined);
+  onStart?: (transition: StubbedViewTransition) => void;
+} = {}) {
   const calls: { types?: string[] }[] = [];
   const start = (arg: (() => unknown) | { update: () => unknown; types: string[] }) => {
     const { update, types } = typeof arg === 'function' ? { update: arg, types: undefined } : arg;
@@ -20,13 +28,15 @@ export function stubBrowserViewTransitions({
     const updated = Promise.resolve().then(async () => {
       await update();
     });
-    return {
+    const transition: StubbedViewTransition = {
       updateCallbackDone: updated.then(() => {}),
       finished: updated.then(() => {}),
       ready: updated.then(() => {
         if (skipped) throw skipped;
       }),
     };
+    onStart?.(transition);
+    return transition;
   };
   (document as { startViewTransition?: unknown }).startViewTransition = start;
   return calls;
@@ -47,18 +57,35 @@ export const SKIPPED_ANIMATIONS = [
  * Run `action` and return every rejection that nothing handled, which is what a browser reports as an
  * uncaught error. Vitest's own listeners are set aside meanwhile, or an expected report would fail
  * the run.
+ *
+ * They are put back on every path. An `action` that throws, rejects or never settles would otherwise
+ * leave this collector in their place, and it would swallow every later rejection in the worker. So
+ * an `action` that has not settled after `timeout` milliseconds fails the collection.
  */
-export async function collectUnhandledRejections(action: () => unknown): Promise<unknown[]> {
+export async function collectUnhandledRejections(
+  action: () => unknown,
+  { timeout = 2000 }: { timeout?: number } = {},
+): Promise<unknown[]> {
   const reported: unknown[] = [];
   const listener = (reason: unknown) => reported.push(reason);
   const others = process.listeners('unhandledRejection');
   process.removeAllListeners('unhandledRejection');
   process.on('unhandledRejection', listener);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await action();
+    await Promise.race([
+      action(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`the action did not settle within ${timeout} ms`)),
+          timeout,
+        );
+      }),
+    ]);
     // Node reports a rejection once the microtask queue drains, so give it whole turns to do so.
     await new Promise((resolve) => setTimeout(resolve, 50));
   } finally {
+    clearTimeout(timer);
     process.off('unhandledRejection', listener);
     for (const other of others) process.on('unhandledRejection', other);
   }

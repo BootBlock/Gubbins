@@ -225,3 +225,40 @@ describe('startRouteViewTransition', () => {
     expect(start).not.toHaveBeenCalled();
   });
 });
+
+describe('collectUnhandledRejections', () => {
+  // The collector takes Vitest's own listeners away while it runs. One that it did not put back would
+  // swallow every later rejection in the worker, so each way out of it is pinned here.
+  const listeners = () => process.listeners('unhandledRejection');
+
+  it.each([
+    { path: 'settles', action: () => Promise.resolve(), error: undefined },
+    {
+      path: 'throws',
+      action: () => {
+        throw new Error('the action threw');
+      },
+      error: 'the action threw',
+    },
+    {
+      path: 'rejects',
+      action: () => Promise.reject(new Error('the action rejected')),
+      error: 'the action rejected',
+    },
+    {
+      path: 'never settles',
+      action: () => new Promise(() => {}),
+      error: 'the action did not settle within 20 ms',
+    },
+  ])('puts the listeners back when the action $path', async ({ action, error }) => {
+    const before = listeners();
+    expect(before.length).toBeGreaterThan(0);
+
+    const collection = collectUnhandledRejections(action, { timeout: 20 });
+
+    await (error === undefined
+      ? expect(collection).resolves.toEqual([])
+      : expect(collection).rejects.toThrow(error));
+    expect(listeners()).toEqual(before);
+  });
+});

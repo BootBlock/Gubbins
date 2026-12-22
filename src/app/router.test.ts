@@ -6,6 +6,7 @@ import {
   removeViewTransitionStub,
   SKIPPED_ANIMATIONS,
   stubBrowserViewTransitions,
+  type StubbedViewTransition,
 } from '@/test/view-transition-stub';
 import { resolveBasepath } from './router';
 
@@ -90,24 +91,65 @@ describe('route view transitions', () => {
     expect(reported).toEqual([]);
   });
 
-  it('reports nothing when a newer navigation cuts the animation of an older one short', async () => {
+  /**
+   * Keep the first update of `router` open: it starts, and then waits for `release`. `opened`
+   * resolves when it has started.
+   *
+   * As in the mounted app, the update is applied when the router asks, and what the router then
+   * waits for is the word that the screen has rendered.
+   */
+  function holdFirstUpdate(router: Awaited<ReturnType<typeof loadRouter>>) {
+    const startTransition = router.startTransition;
+    let open!: () => void;
+    let release!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    router.startTransition = async (fn) => {
+      router.startTransition = startTransition;
+      fn();
+      open();
+      await released;
+      return false;
+    };
+    return { opened, release };
+  }
+
+  it('reports nothing when a newer navigation starts while the update of an older one is open', async () => {
     const router = await loadRouter();
-    const calls = stubBrowserViewTransitions({
+    const transitions: StubbedViewTransition[] = [];
+    stubBrowserViewTransitions({
+      // The browser skips the animation of a transition when the next one starts.
       skip: (index) => (index === 0 ? SKIPPED_ANIMATIONS[0] : undefined),
+      onStart: (transition) => transitions.push(transition),
     });
+    const resolved: string[] = [];
+    router.subscribe('onResolved', ({ toLocation }) => resolved.push(toLocation.pathname));
+    const held = holdFirstUpdate(router);
 
     const reported = await collectUnhandledRejections(async () => {
       const older = router.navigate({ to: '/contacts' });
-      await vi.waitFor(() => expect(calls).toHaveLength(1));
-      await Promise.all([older, router.navigate({ to: '/bookings' })]);
+      await held.opened;
+      expect(transitions).toHaveLength(1);
+
+      // The newer navigation runs from start to finish inside the update of the older one.
+      await router.navigate({ to: '/bookings' });
+      expect(transitions).toHaveLength(2);
+      expect(resolved).toEqual(['/bookings']);
+
+      held.release();
+      await Promise.all([older, transitions[0].updateCallbackDone]);
     });
 
-    expect(calls).toHaveLength(2);
+    // The older update found itself replaced, so it resolved nothing.
+    expect(resolved).toEqual(['/bookings']);
     expect(router.state.resolvedLocation?.pathname).toBe('/bookings');
     expect(reported).toEqual([]);
   });
 
-  /** Make every update of `router` fail, and resolve `attempted` when the router tries the first. */
+  /**
+   * Make every update of `router` fail, and resolve `attempted` when the router tries the first. If
+   * the router never tries one, the collection that waits for `attempted` fails on its own deadline.
+   */
   function failUpdates(router: Awaited<ReturnType<typeof loadRouter>>, failure: Error) {
     let attempt!: () => void;
     const attempted = new Promise<void>((resolve) => (attempt = resolve));
@@ -153,5 +195,24 @@ describe('route view transitions', () => {
     });
 
     expect(reported).toEqual([failure, failure]);
+  });
+
+  it('leaves a navigation pending when its update fails', async () => {
+    stubBrowserViewTransitions();
+    const router = await loadRouter();
+    const failure = new Error('the update failed');
+    const attempted = failUpdates(router, failure);
+
+    // The router settles the promise of `navigate()` at the end of an update that completes, and
+    // nowhere else. So a caller that waits for it learns nothing of the failure.
+    let settled = false;
+    const reported = await collectUnhandledRejections(() => {
+      const settle = () => (settled = true);
+      void router.navigate({ to: '/contacts' }).then(settle, settle);
+      return attempted;
+    });
+
+    expect(reported).toEqual([failure]);
+    expect(settled).toBe(false);
   });
 });

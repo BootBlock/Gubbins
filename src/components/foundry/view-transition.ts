@@ -161,8 +161,12 @@ export function resolveRouteViewTransitionTypes({ pathChanged }: RouteChangeInfo
  * here, and must not be hidden here: the router's load rejects with it, and nothing handles that load
  * for a navigation, so it already appears. It appears once for each navigation that waited for the
  * update, because the load of a navigation that a newer one replaced settles as the newer one does.
- * To resolve here after a report would stop the repeats, but a caller that waits for a navigation
- * would then see a failed one succeed. `src/app/router.test.ts` pins each of these counts.
+ * To resolve here after a report would stop the repeats, but a caller that waits for a load
+ * (`router.load()`, `router.invalidate()`) would then see a failed one succeed.
+ *
+ * A caller of `router.navigate()` sees neither outcome. The router settles that promise only at the
+ * end of an update that completes, so after a failed update it stays pending, whatever this function
+ * returns. `src/app/router.test.ts` pins each of these counts, and the pending navigation.
  */
 export function startRouteViewTransition(
   update: () => Promise<void>,
