@@ -59,6 +59,8 @@ async function shot(name, locator, opts = {}) {
     if (locator) {
       await locator.waitFor({ state: 'visible', timeout: 8000 });
       await page.waitForTimeout(opts.settle ?? 350);
+      // A panel that is still loading documents nothing, so a spinner that never clears is a failure.
+      await locator.locator('.animate-spin').first().waitFor({ state: 'hidden', timeout: 30000 });
       await locator.screenshot({ path });
     } else {
       await page.waitForTimeout(opts.settle ?? 350);
@@ -79,6 +81,29 @@ async function attempt(name, steps) {
   } catch (err) {
     failed += 1;
     console.warn(`  ✗ ${name} — ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/**
+ * Run `steps` in a window tall enough to show all of `content`, which scrolls inside a pane.
+ *
+ * Such a pane never grows past the window, so a capture of it stops at the fold.
+ */
+async function withFullHeight(content, steps) {
+  const hidden = await content.evaluate((el) => {
+    const panes = [el, ...el.querySelectorAll('*')];
+    return Math.max(
+      ...panes.map((pane) =>
+        /auto|scroll/.test(getComputedStyle(pane).overflowY) ? pane.scrollHeight - pane.clientHeight : 0,
+      ),
+      0,
+    );
+  });
+  await page.setViewportSize({ ...VIEWPORT, height: VIEWPORT.height + hidden });
+  try {
+    await steps();
+  } finally {
+    await page.setViewportSize(VIEWPORT);
   }
 }
 
@@ -966,7 +991,7 @@ await attempt('projects.png', async () => {
   }
   await waitForToastsToClear();
   await page.mouse.move(10, 10);
-  await shot('projects', detail, { settle: 600 });
+  await withFullHeight(detail, () => shot('projects', detail, { settle: 600 }));
 });
 
 // ── Webhooks ─────────────────────────────────────────────────────────────────
