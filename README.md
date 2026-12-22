@@ -29,7 +29,7 @@ A **local-first, offline-capable Progressive Web App** for tracking *anything* �
 
 itemGubbins is built first and foremost for its maintainer's own inventory, and published in case anyone else finds it useful. That shapes what it is: features exist because they solved a real problem here, and it is offered as-is rather than as a supported product. You are very welcome to use it — just don't mistake it for something with a roadmap you can rely on or a support desk behind it.
 
-> Status: **v0.3.0** (pre-release) — the master specification (phases 1–9) and the consolidation roadmap that followed it are implemented, so every feature listed below is built and usable. Development continues as issue-driven work: the open backlogs are the `🟢 ACTIVE` plans in [`docs/todo/`](docs/todo), alongside the trigger-gated items in `docs/dev/deferred-features.md`. While itemGubbins is before **1.0**, database schema changes between updates are not migrated — an update may need your local data to be reset (back up first).
+> Status: **pre-release** — the master specification (phases 1–9) and the consolidation roadmap that followed it are implemented, so every feature listed below is built and usable. Development continues as issue-driven work: the open backlogs are the `🟢 ACTIVE` plans in [`docs/todo/`](docs/todo), alongside the trigger-gated items in `docs/dev/deferred-features.md`. While itemGubbins is before **1.0**, database schema changes between updates are not migrated — an update may need your local data to be reset (back up first).
 
 ## Features
 
