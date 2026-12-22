@@ -29,6 +29,13 @@ let failed = 0;
 
 const browser = await chromium.launch({ channel: 'msedge' });
 const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 });
+// The app shows a "Grant persistent storage" banner above every screen until the browser grants
+// it, and a headless browser never does. The banner is not what any page documents, and it moves
+// everything below it down, so the captures run as a profile whose storage is already persistent.
+await context.addInitScript(() => {
+  StorageManager.prototype.persisted = async () => true;
+  StorageManager.prototype.persist = async () => true;
+});
 const page = await context.newPage();
 page.setDefaultTimeout(12000);
 page.setDefaultNavigationTimeout(20000);
@@ -58,6 +65,22 @@ async function shot(name, locator, opts = {}) {
     console.warn(`  ✗ ${name}.png — ${err instanceof Error ? err.message : String(err)}`);
   }
 }
+
+/**
+ * A full-width clip that starts just above `anchor` and runs for `height`.
+ *
+ * The top is measured rather than hardcoded: anything that changes the height of the page above
+ * the anchor would otherwise make a fixed offset slice through a toolbar.
+ */
+async function clipFrom(anchor, height) {
+  await anchor.waitFor({ state: 'visible', timeout: 8000 });
+  const box = await anchor.boundingBox();
+  const y = Math.max(0, (box?.y ?? 0) - 12);
+  return { x: 0, y, width: VIEWPORT.width, height: Math.min(height, VIEWPORT.height - y) };
+}
+
+/** The screen's own header row: the app name, the title and the actions. */
+const pageHeader = () => page.locator('header').first();
 
 /**
  * Set the shared items-per-page preference from Settings.
@@ -260,10 +283,10 @@ async function addLocation(name, { description, colour, parent } = {}) {
   await dialog.getByLabel('Name').fill(name);
   if (description) await dialog.getByLabel('Description (optional)').fill(description);
   if (colour) await dialog.getByRole('radio', { name: colour }).click();
-  if (parent) {
-    await dialog.getByRole('combobox', { name: 'Parent (optional)' }).click();
-    await page.getByRole('option', { name: parent }).click();
-  }
+  // Always chosen, never left alone: the dialog offers the selected location as the parent, and
+  // creating a location selects it, so an untouched picker nests each one inside the last.
+  await dialog.getByRole('combobox', { name: 'Parent (optional)' }).click();
+  await page.getByRole('option', { name: parent ?? '— Top level —' }).click();
   await dialog.getByRole('button', { name: 'Create' }).click();
   await dialog.waitFor({ state: 'hidden', timeout: 8000 });
   await page.getByText(name).first().waitFor({ state: 'visible', timeout: 8000 });
@@ -399,7 +422,16 @@ await gotoInventory();
 await shot('inventory-workspace', page.locator('#main-content'), { settle: 600 });
 
 // The location tree on its own.
-await shot('locations-tree', page.getByRole('tree', { name: 'Locations' }));
+// Clipped to its rows: the tree element itself stretches to the foot of the window.
+{
+  const tree = page.getByRole('tree', { name: 'Locations' });
+  await tree.waitFor({ state: 'visible', timeout: 8000 });
+  const treeBox = await tree.boundingBox();
+  const lastRow = await tree.getByRole('treeitem').last().boundingBox();
+  await shot('locations-tree', null, {
+    clip: treeBox && lastRow ? { ...treeBox, height: lastRow.y + lastRow.height - treeBox.y + 8 } : undefined,
+  });
+}
 
 // --- Location photos & regions (issue #81) ---------------------------------------
 // The photo is *generated in-page* rather than loaded from a fixture: it keeps the repo free
@@ -554,8 +586,7 @@ await page.getByRole('button', { name: 'Add item' }).click();
 await gotoInventory();
 await page.getByLabel('Search items').fill('screw');
 await page.waitForTimeout(600);
-// Start a little below the top so the transient storage-permission banner isn't half-caught.
-await shot('search-quick', null, { settle: 400, clip: { x: 0, y: 48, width: VIEWPORT.width, height: 540 } });
+await shot('search-quick', null, { settle: 400, clip: await clipFrom(pageHeader(), 500) });
 await page.getByLabel('Search items').fill('');
 
 // Visual builder: open it from the More menu and capture the panel (its NL box, text-query
@@ -607,7 +638,7 @@ try {
   await page.waitForTimeout(500);
   await shot('inventory-table', null, {
     settle: 400,
-    clip: { x: 0, y: 48, width: VIEWPORT.width, height: 620 },
+    clip: await clipFrom(pageHeader(), 620),
   });
   // Restore Card view for any later shots.
   await page.getByRole('button', { name: 'More inventory actions' }).click();
@@ -634,7 +665,7 @@ for (const [name, mode, height] of [
     // Cropped below the app header, so the shot is the list itself rather than a sliced toolbar.
     await shot(name, null, {
       settle: 500,
-      clip: { x: 0, y: 96, width: VIEWPORT.width, height },
+      clip: await clipFrom(page.locator('#main-content'), height),
     });
   } catch (err) {
     failed += 1;
@@ -886,9 +917,8 @@ try {
 
   // The clip is *measured*, not hardcoded. An element shot of `#main-content` is mostly empty
   // space — main is a flex column that stretches to the viewport, and one webhook fills little of
-  // it — but a fixed top-region clip is no better: the transient storage-permission banner shifts
-  // the whole page down on the runs where it appears, so the same numbers frame the content on one
-  // run and cut it off on the next. Measuring main and its last child instead brackets exactly the
+  // it — but a fixed top-region clip is no better: it cuts the content off as soon as anything
+  // above it changes height. Measuring main and its last child instead brackets exactly the
   // content, whatever sits above it.
   const main = page.locator('#main-content');
   const mainBox = await main.boundingBox();
@@ -920,12 +950,12 @@ try {
   await page.waitForTimeout(700);
   await shot('purchase-orders', null, {
     settle: 400,
-    clip: { x: 0, y: 48, width: VIEWPORT.width, height: 420 },
+    clip: await clipFrom(pageHeader(), 420),
   });
   // Then the Wishlist tab with the seeded entry.
   await page.getByText('Wishlist', { exact: true }).first().click();
   await page.waitForTimeout(600);
-  await shot('wishlist', null, { settle: 400, clip: { x: 0, y: 48, width: VIEWPORT.width, height: 480 } });
+  await shot('wishlist', null, { settle: 400, clip: await clipFrom(pageHeader(), 480) });
 } catch (err) {
   failed += 1;
   console.warn(`  ✗ purchase-orders/wishlist.png — ${err instanceof Error ? err.message : String(err)}`);
