@@ -4,11 +4,13 @@
  * transition) and — by stubbing the API onto `document` — the enhanced path, including the
  * robustness guarantees: the update still runs when the API throws or its promises reject.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ignoreSkippedTransition,
   resolveRouteViewTransitionTypes,
   ROUTE_VIEW_TRANSITION_TYPE,
   shouldViewTransition,
+  startRouteViewTransition,
   viewTransitionsSupported,
   viewTransitionTypesSupported,
   withViewTransition,
@@ -148,22 +150,47 @@ describe('withViewTransition', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
-  it('swallows a rejected ready/finished promise (update already ran)', async () => {
-    stubViewTransitions({
-      ready: Promise.reject(new Error('skipped')),
-      finished: Promise.reject(new Error('skipped')),
-    });
-    prefersReducedMotion.mockReturnValue(false);
+  it('handles a transition the browser skips (update already ran)', async () => {
+    const ready = Promise.reject(new DOMException('Transition was skipped', 'AbortError'));
+    stubViewTransitions({ ready, finished: Promise.resolve() });
     const update = vi.fn();
 
-    expect(() => withViewTransition(update)).not.toThrow();
+    withViewTransition(update);
+
     expect(update).toHaveBeenCalledTimes(1);
-    // Let the swallowed rejections settle; the test fails on an unhandled rejection otherwise.
-    await Promise.resolve();
+    // The run fails on an unhandled rejection if nothing handled `ready`.
+    await expect(ready).rejects.toThrow('skipped');
+  });
+});
+
+describe('ignoreSkippedTransition', () => {
+  it('resolves when the transition was skipped', async () => {
+    const ready = Promise.reject(new DOMException('Transition was skipped', 'AbortError'));
+    await expect(ignoreSkippedTransition({ ready })).resolves.toBeUndefined();
+  });
+
+  it.each([
+    new DOMException('Transition was aborted because of invalid state', 'InvalidStateError'),
+    new Error('the update failed'),
+  ])('passes on any other rejection (%s)', async (error) => {
+    await expect(ignoreSkippedTransition({ ready: Promise.reject(error) })).rejects.toBe(error);
   });
 });
 
 describe('resolveRouteViewTransitionTypes', () => {
+  beforeEach(() => {
+    vi.stubGlobal('CSS', { ...(window.CSS ?? {}), supports: vi.fn(() => true) });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns false (skip) where the browser does not know transition types', () => {
+    stubViewTransitions();
+    vi.stubGlobal('CSS', { ...(window.CSS ?? {}), supports: vi.fn(() => false) });
+    expect(resolveRouteViewTransitionTypes({ pathChanged: true })).toBe(false);
+  });
+
   it('returns false (skip) when the pathname did not change', () => {
     stubViewTransitions();
     prefersReducedMotion.mockReturnValue(false);
@@ -185,5 +212,16 @@ describe('resolveRouteViewTransitionTypes', () => {
     stubViewTransitions();
     prefersReducedMotion.mockReturnValue(false);
     expect(resolveRouteViewTransitionTypes({ pathChanged: true })).toEqual([ROUTE_VIEW_TRANSITION_TYPE]);
+  });
+});
+
+describe('startRouteViewTransition', () => {
+  it('returns the outcome of the update when no transition is warranted', async () => {
+    const start = stubViewTransitions();
+    const failure = new Error('the update failed');
+    await expect(
+      startRouteViewTransition(() => Promise.reject(failure), { pathChanged: false }),
+    ).rejects.toBe(failure);
+    expect(start).not.toHaveBeenCalled();
   });
 });
