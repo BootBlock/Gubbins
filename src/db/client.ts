@@ -54,7 +54,7 @@ export async function findDatabaseBuild(): Promise<DatabaseBuild | null> {
 
 /** The stored path of every photo that the database names. It runs at the start, as {@link countStoredItems}. */
 export async function listStoredPhotoPaths(): Promise<string[]> {
-  const rows = await getDatabaseDriver().query<{ path: string }>(PHOTO_PATHS_SQL);
+  const rows = await getDatabaseDriver().query<{ path: string }>(`${PHOTO_PATHS_SQL};`);
   return rows.map(({ path }) => path);
 }
 

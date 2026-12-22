@@ -307,61 +307,62 @@ export interface PlainWriteResult {
  * closed mid-write, any OPFS error) must find it still there.
  *
  * The caller must have released the database connection beforehand, and must reload afterwards
- * so it is re-opened.
+ * so it is re-opened. Call it inside {@link withRestoreLock}.
  */
-export function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteResult> {
+export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteResult> {
   assertDatabaseBytes(bytes);
-  return withRestoreLock(async () => {
-    const root = await navigator.storage.getDirectory();
-    const handle = await root.getFileHandle(RESTORED_BASENAME, { create: true });
-    const writable = await handle.createWritable();
-    try {
-      await writable.write(bytes as BufferSource);
-      await writable.close();
-    } catch (error) {
-      // Discard the staged write instead of committing a partial file. Best-effort: the stream
-      // may already be errored, and that must not mask the failure the caller needs to see.
-      await writable.abort?.().catch(() => {});
-      const stored = await handle.getFile().catch(() => null);
-      if (stored?.size === 0) await removeFile(root, RESTORED_BASENAME).catch(() => {});
-      // A failure can come after the file was committed. The next start opens it then, so it is restored.
-      if (!stored || !(await holdsBytes(stored, bytes).catch(() => false))) throw error;
-    }
-    try {
-      return await finishPlainRestore();
-    } catch (error) {
-      // The restore is certain from the moment that the file has its name, so this is not a failure of it.
-      return { staleSidecar: DB_BASENAME, cause: error };
-    }
-  });
+  const root = await navigator.storage.getDirectory();
+  const handle = await root.getFileHandle(RESTORED_BASENAME, { create: true });
+  const writable = await handle.createWritable();
+  try {
+    await writable.write(bytes as BufferSource);
+    await writable.close();
+  } catch (error) {
+    // Discard the staged write instead of committing a partial file. Best-effort: the stream
+    // may already be errored, and that must not mask the failure the caller needs to see.
+    await writable.abort?.().catch(() => {});
+    const stored = await handle.getFile().catch(() => null);
+    if (stored?.size === 0) await removeFile(root, RESTORED_BASENAME).catch(() => {});
+    // A failure can come after the file was committed. The next start opens it then, so it is restored.
+    if (!stored || !(await holdsBytes(stored, bytes).catch(() => false))) throw error;
+  }
+  try {
+    return await finishPlainRestore();
+  } catch (error) {
+    // The restore is certain from the moment that the file has its name, so this is not a failure of it.
+    return { staleSidecar: DB_BASENAME, cause: error };
+  }
 }
 
 const holdsBytes = async (file: Blob, bytes: Uint8Array) =>
   file.size === bytes.byteLength && isSameDatabase(new Uint8Array(await file.arrayBuffer()), bytes);
 
 /**
- * Do one piece of work on the plain database at a time, in every tab and worker of this origin.
+ * Do one piece of work on the stored database at a time, in every tab and worker of this origin.
  *
- * The page writes a restored file, and a worker that starts at that moment finishes a restore that it finds,
- * or adopts a former database. Each step of the two is safe by itself, but together one puts the restored
- * file in place, and the other then replaces it there. So **what is on disk must be located inside `work`**.
+ * A restore writes a new database, and a start finishes a restore that it finds, or adopts a former database.
+ * Each step of the two is safe by itself, but together one puts the restored database in place, and the other
+ * then replaces it there. So `work` is **the whole** of a restore or of a start, in either store, and what is
+ * on disk must be located inside it. Nothing in `work` may ask for the lock again, because it would wait for
+ * itself.
  *
  * A browser can refuse the lock itself, and the user can then choose to open the app without one (see
- * `tab-lock.ts`). So that does not stop the work: it then holds a file open, which excludes the others too.
+ * `tab-lock.ts`). So that does not stop the work: a file that is held open excludes the others too. Work that
+ * has the lock holds the file as well, because another tab can be one that was refused.
  */
 export async function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
-  if (!locks) return withLockFile(work);
+  if (!locks) return withLockFile(work, { isAlone: false });
   let isStarted = false;
   try {
     return (await locks.request(RESTORE_LOCK, () => {
       isStarted = true;
-      return work();
+      return withLockFile(work, { isAlone: true });
     })) as T;
   } catch (error) {
     if (isStarted) throw error;
     console.warn('[itemgubbins] the browser refused the lock on the database', error);
-    return withLockFile(work);
+    return withLockFile(work, { isAlone: false });
   }
 }
 
@@ -369,12 +370,22 @@ export async function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
 const LOCK_TRIES = 300;
 const LOCK_DELAY_MS = 100;
 
-async function withLockFile<T>(work: () => Promise<T>): Promise<T> {
-  const release = await takeLockFile();
+/** `isAlone` says that the browser gave its own lock to this work. */
+interface LockFileOptions {
+  readonly isAlone: boolean;
+}
+
+async function withLockFile<T>(work: () => Promise<T>, options: LockFileOptions): Promise<T> {
+  const release = await takeLockFile(options);
   try {
     return await work();
   } finally {
-    await release();
+    try {
+      await release();
+    } catch (error) {
+      // What the work did is what counts.
+      console.warn('[itemgubbins] the lock file of the database could not be closed', error);
+    }
   }
 }
 
@@ -382,9 +393,11 @@ async function withLockFile<T>(work: () => Promise<T>): Promise<T> {
  * Hold the lock file open, and return how to let go of it. The browser also lets go when the tab or the worker
  * ends. The file stays, because a lock on a file that was removed excludes nobody.
  *
- * A browser that cannot make such a file does not stop the work. One that says that the file is in use does.
+ * A browser that cannot make such a file does not stop the work. One that says that the file is in use does,
+ * but not for ever when the work has the lock of the browser. The file is then mostly one that the browser did
+ * not let go of, and that must not keep the user out.
  */
-async function takeLockFile(): Promise<() => Promise<void> | void> {
+async function takeLockFile({ isAlone }: LockFileOptions): Promise<() => Promise<void> | void> {
   for (let tries = 1; ; tries += 1) {
     try {
       const root = await opfsRoot();
@@ -398,8 +411,8 @@ async function takeLockFile(): Promise<() => Promise<void> | void> {
       const stream = await file.createWritable(EXCLUSIVE);
       return () => stream.abort();
     } catch (error) {
-      if (!isFileInUse(error)) {
-        console.warn('[itemgubbins] the database is used without a lock', error);
+      if (!isFileInUse(error) || (isAlone && tries === LOCK_TRIES)) {
+        console.warn('[itemgubbins] the database is used without the lock file', error);
         return () => {};
       }
       if (tries === LOCK_TRIES) {

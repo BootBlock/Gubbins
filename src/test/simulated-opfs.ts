@@ -18,6 +18,8 @@ interface FileNode {
   locked: boolean;
   /** How many `createWritable` streams are open on it. They exclude everything except each other. */
   streams: number;
+  /** The one stream was opened with the mode `exclusive`, so it excludes other streams too. */
+  hasExclusiveStream: boolean;
   /** When it was last written, as a count that only goes up. */
   modified: number;
 }
@@ -41,12 +43,14 @@ const newFile = (bytes: Uint8Array<ArrayBuffer> = new Uint8Array()): FileNode =>
   flushed: null,
   locked: false,
   streams: 0,
+  hasExclusiveStream: false,
   modified: (lastWrite += 1),
 });
 
 const notFound = (name: string) => new DOMException(`No entry "${name}".`, 'NotFoundError');
 const isInUse = (file: FileNode) => file.locked || file.streams > 0;
-const locked = (name: string) => new DOMException(`"${name}" is in use.`, 'NoModificationAllowedError');
+const locked = (name: string, error = 'NoModificationAllowedError') =>
+  new DOMException(`"${name}" is in use.`, error);
 const mismatch = (name: string) => new DOMException(`"${name}" is another kind.`, 'TypeMismatchError');
 
 /** Web Locks for one origin: each request waits for the one before it under the same name. */
@@ -93,6 +97,8 @@ export class SimulatedOpfs {
    * first part of a file there.
    */
   pieceBytes: number | ((length: number) => number) = Infinity;
+  /** What opening a file that is in use is refused with. Older WebKit says `InvalidStateError`. */
+  inUseError = 'NoModificationAllowedError';
   /** Set to open sync access handles a moment later, so that one can fail before the others open. */
   slowToOpen = false;
 
@@ -127,6 +133,7 @@ export class SimulatedOpfs {
     next.move = this.move;
     next.refusesHeldFiles = this.refusesHeldFiles;
     next.pieceBytes = this.pieceBytes;
+    next.inUseError = this.inUseError;
     return next;
   }
 
@@ -350,10 +357,14 @@ class SimulatedFileHandle {
     });
   }
 
-  async createWritable() {
+  async createWritable({ mode = 'siloed' }: { mode?: 'siloed' | 'exclusive' } = {}) {
     const node = this.#node();
-    if (node.locked) throw locked(this.name);
+    const isExclusive = mode === 'exclusive';
+    if (node.locked || node.hasExclusiveStream || (isExclusive && node.streams > 0)) {
+      throw locked(this.name, this.opfs.inUseError);
+    }
     node.streams += 1;
+    node.hasExclusiveStream = isExclusive;
     const staged: Blob[] = [];
     let open = true;
     /** Give the file back once, however the stream ends. A stream that has ended takes no more. */
@@ -361,6 +372,7 @@ class SimulatedFileHandle {
       if (!open) throw new TypeError(`The stream for "${this.name}" is closed.`);
       open = false;
       node.streams -= 1;
+      node.hasExclusiveStream = false;
     };
     return {
       write: async (data: BlobPart) => {
@@ -387,7 +399,9 @@ class SimulatedFileHandle {
       await new Promise((resolve) => setTimeout(resolve));
     }
     const node = this.#node();
-    if (isInUse(node) || this.opfs.unopenable.has(this.name)) throw locked(this.name);
+    if (isInUse(node) || this.opfs.unopenable.has(this.name)) {
+      throw locked(this.name, this.opfs.inUseError);
+    }
     node.locked = true;
     const { opfs, name } = this;
     let open = true;

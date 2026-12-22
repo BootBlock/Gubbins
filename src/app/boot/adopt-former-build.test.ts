@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
 import { locateDatabase, type StartPlan } from '@/db/db-storage';
 import { checkLegacyDatabaseFile, settlePlainDatabase } from '@/db/legacy-database';
+import { DbError } from '@/db/errors';
 import { recordFormerPhotos } from '@/features/images/image-directories';
 import { readAllImages, readImageBlob } from '@/features/images/opfs-images';
 import { OWN_DATABASE_KEY } from '@/lib/former-name';
@@ -446,6 +447,21 @@ describe('openAdoptedDatabase', () => {
       'itemgubbins-images/a.webp': 'A',
       'itemgubbins-images/b.webp': 'B',
     });
+  });
+
+  it('gives nothing back while another tab is at work on the database', async () => {
+    // That tab can be the one that takes all of it, and then a photo that goes back is lost to the app.
+    const opfs = install(OLD_APP);
+    bootDatabase.mockRejectedValue(new DbError('MULTI_TAB_LOCKED', 'busy'));
+    await expect(openAdoptedDatabase()).rejects.toThrow('busy');
+    const { 'itemgubbins-images/a.webp': a, 'itemgubbins-images/b.webp': b } = opfs.texts();
+    expect([a, b]).toEqual(['A', 'B']);
+    expect(stored.has('gubbins:db-presence')).toBe(false);
+
+    // The next start goes on from there, whichever build has the database.
+    bootDatabase.mockImplementation(async () => (await adoptDatabase(), BOOTED));
+    await openAdoptedDatabase();
+    expect(opfs.texts()).toEqual(ADOPTED);
   });
 
   it('moves no photo when the database cannot be adopted', async () => {

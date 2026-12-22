@@ -121,6 +121,12 @@ async function storeInterruptedFirstRun(
   opfs = (point === 'at the start' ? killed! : tab.clone()).install();
 }
 
+/** Wait a short time where the code waits long. */
+function hurry(): void {
+  const { setTimeout: wait } = globalThis;
+  vi.stubGlobal('setTimeout', (done: () => void, delay = 0) => wait(done, Math.min(delay, 5)));
+}
+
 /** How many rows of a copied-out database are the saved ones, or a fault when it cannot be read. */
 async function savedRows(bytes: Uint8Array): Promise<unknown> {
   const { withMemoryDatabase } = await import('./memory-database');
@@ -194,8 +200,8 @@ async function storePlainFrom(where: typeof OLD): Promise<void> {
   for (const [path, file] of files) opfs.write(path.slice(1), new Uint8Array(await file.arrayBuffer()));
 }
 
-/** What is on disk, short enough to compare and to print. */
-const digest = (files = opfs.files()): Record<string, string> =>
+/** What is on disk, short enough to compare and to print, without the empty file that stands in for a lock. */
+const digest = ({ 'itemgubbins.sqlite3.lock': _, ...files } = opfs.files()): Record<string, string> =>
   Object.fromEntries(
     Object.entries(files).map(([path, bytes]) => [path, createHash('sha256').update(bytes).digest('hex')]),
   );
@@ -600,7 +606,11 @@ describe('a start while the empty pool of this build cannot be read', () => {
         expect([...opfs.root.entries.keys()]).toContain('itemgubbins.sqlite3');
       } else {
         await expect(start).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
-        expect([...opfs.root.entries.keys()].sort()).toEqual([CURRENT.directory, 'gubbins.sqlite3']);
+        expect([...opfs.root.entries.keys()].sort()).toEqual([
+          CURRENT.directory,
+          'gubbins.sqlite3',
+          'itemgubbins.sqlite3.lock',
+        ]);
         expect(slotsStarting(DATABASE_MAGIC)).toEqual([]);
       }
     },
@@ -616,6 +626,48 @@ describe('a start while the empty pool of this build cannot be read', () => {
     pool.exportFile = exportFile;
     expectSaved((await bootstrapDatabase('current')).db);
   });
+
+  it.each(['has a lock', 'has no lock'])(
+    'keeps the plain file that the page restores at that moment, where the browser %s',
+    async (browser) => {
+      await storePool(OLD);
+      await storePlainFrom(OLD);
+      await (await freshModule()).loadSahPool();
+      const start = opfs.clone();
+      const restored = await databaseBytes('restored');
+      openPrimary = function () {
+        return { exec: () => {}, close: () => {}, selectValue: () => 1 };
+      };
+      hurry();
+      for (let at = 0, events = 1; at < events; at += 1) {
+        opfs = start.clone().install(browser === 'has a lock' ? {} : { locks: undefined });
+        const slots = new Set(Object.keys(opfs.files()).map((path) => path.split('.opaque/')[1]));
+        const { bootstrapDatabase, loadSqlite3 } = await freshModule();
+        await loadSqlite3();
+        const { withRestoreLock, writePlainDatabaseFile } = await import('../db-storage');
+        let count = 0;
+        let page: Promise<unknown> | undefined;
+        /** The page begins at one of the moments at which the start reads, opens or changes a file. */
+        const event = () => {
+          if (count++ === at) page = withRestoreLock(() => writePlainDatabaseFile(restored));
+        };
+        let isRead = true;
+        vi.spyOn(opfs.unreadable, 'has').mockImplementation((name) => {
+          event();
+          const fails = isRead && slots.has(name);
+          if (fails) isRead = false;
+          return fails;
+        });
+        vi.spyOn(opfs.unopenable, 'has').mockImplementation(() => (event(), false));
+        opfs.failBefore = () => (event(), false);
+        await bootstrapDatabase('former');
+        expect(isRead).toBe(false);
+        if (page) events = at + 2;
+        await page;
+        if (page) expect(opfs.files()['itemgubbins.sqlite3'], `event ${at}`).toEqual(restored);
+      }
+    },
+  );
 
   it('refuses the check, and names no build, while the pool cannot be opened either', async () => {
     await storeCheckedPool();
@@ -790,7 +842,7 @@ describe('the current fallback database', () => {
 
     const { db } = await (await freshBootstrap()).bootstrapDatabase();
     db.exec("UPDATE items SET name = 'x' || name;");
-    expect(Object.keys(opfs.files())).toHaveLength(8);
+    expect(Object.keys(digest())).toHaveLength(8);
   });
 
   it('opens although the device has no room for the slots that it is short of', async () => {
@@ -1484,6 +1536,54 @@ describe('a restore', () => {
     },
   );
 
+  // Two tabs that were opened all the same, where the browser gives no lock.
+  it.each(['another start', 'a start'])(
+    'that waits, or is made, is not lost to %s at any moment',
+    async (second) => {
+      await storePool(CURRENT);
+      const restored = await databaseBytes('restored');
+      if (second === 'another start') await storeWaiting(restored);
+      const start = opfs;
+      hurry();
+      for (let offset = 0; offset < 100; offset += 1) {
+        opfs = start.clone().install({ locks: undefined });
+        const other = await freshModule();
+        const first = await freshModule();
+        const { writeDatabaseFile } = await import('./db-file-store');
+        // Else the two would not be at work at the same time.
+        await Promise.all([first.loadSqlite3(), other.loadSqlite3()]);
+        const work =
+          second === 'another start' ? first.bootstrapDatabase('current') : writeDatabaseFile(restored);
+        for (let tick = 0; tick < offset; tick += 1) await Promise.resolve();
+        // The one that comes second cannot open a pool that the first has open.
+        await Promise.allSettled([work, other.bootstrapDatabase('current')]);
+
+        opfs = opfs.clone().install();
+        const { db } = await (await freshBootstrap()).bootstrapDatabase();
+        expect(db.selectValues(NAMES), `offset ${offset}`).toEqual(['restored']);
+      }
+    },
+  );
+
+  it('is not removed when another tab gave it the final name, and the copy here then fails', async () => {
+    await storePool(CURRENT);
+    const header = opfs.files()[slotNamed(CURRENT.database)].slice(0, 4096);
+    await storeWaiting(await databaseBytes('restored'));
+    const waiting = slotNamed(RESTORED);
+    let isFinished = false;
+    opfs.failBefore = () => {
+      const files = Object.values(opfs.files());
+      if (isFinished || files.some((bytes) => isNamed(bytes, CURRENT.database))) return false;
+      isFinished = true;
+      opfs.write(waiting, new Uint8Array([...header, ...opfs.files()[waiting].subarray(4096)]));
+      return true;
+    };
+    await expect((await freshBootstrap()).bootstrapDatabase()).rejects.toThrow();
+    expect(isFinished).toBe(true);
+    opfs = opfs.clone().install();
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db, 'restored');
+  });
+
   it('stops the start while its first name cannot be removed, so that it never replaces later work', async () => {
     await storePool(CURRENT);
     await storeWaiting(await databaseBytes('restored'));
@@ -1535,11 +1635,16 @@ describe('a restore', () => {
     expectSaved(db, isRestored ? 'restored' : 'saved');
   });
 
-  it('changes nothing when the device refuses the mark, and says that the restore failed', async () => {
+  it.each([
+    // Without its mark, a restore on a full device can end with the database of an old copy of the app.
+    ['and takes the next write', 1],
+    ['and each later write', Infinity],
+  ])('changes nothing when the device refuses the mark %s, and says that it failed', async (_, failures) => {
     await storePool(CURRENT);
     const before = digest();
     const send = await startWorker();
-    opfs.failBefore = () => true;
+    let writes = 0;
+    opfs.failBefore = () => ++writes <= failures;
     const bytes = await databaseBytes('restored');
     expect(await send({ kind: 'writeDatabaseFile', bytes })).toMatchObject({ ok: false });
     expect(digest()).toEqual(before);

@@ -105,6 +105,8 @@ let poolHadDatabase = false;
  * what reads, replaces or clears them (see db-file-store.ts).
  *
  * `hadDatabase` says that this build had a database here: see {@link returnLostDatabase}.
+ *
+ * It puts the files of the pool in order first, so a start and a restore call it under the restore lock.
  */
 export function loadSahPool(hadDatabase = false): Promise<SAHPoolUtil> {
   poolPromise ??= loadSqlite3().then(async (sqlite3) => {
@@ -152,7 +154,8 @@ type KnownLocation = DatabaseLocation & { readonly build: DatabaseBuild };
 
 /**
  * As {@link locateDatabaseHere}, but it opens the pool when only that can say whose the database is. It
- * throws when the pool does not open: another page has it, or let go of it only a moment ago.
+ * throws when the pool does not open: another page has it, or let go of it only a moment ago. Call it inside
+ * {@link withRestoreLock}.
  */
 async function locateDatabaseForCertain(hadDatabase = false): Promise<KnownLocation | null> {
   const found = await locateDatabaseHere();
@@ -381,6 +384,8 @@ async function preparePool(hadDatabase: boolean): Promise<void> {
  * It throws when the present database stays, and also in the one case that is worse: when the device then
  * loses both. Once the new one has its name the restore is certain, and a later failure is returned: the next
  * start finishes it.
+ *
+ * Call it inside {@link withRestoreLock}.
  */
 export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unfinished: unknown } | null> {
   assertDatabaseBytes(bytes);
@@ -472,6 +477,8 @@ async function putRestoredInPlace(restored: Blob): Promise<void> {
   try {
     await addPoolFile(pool, DB_FILENAME, await bytesOf(restored));
   } catch (error) {
+    // What has the final name can go only while the one that it is a copy of is there.
+    if (!(await isDatabaseFile((await readPoolFiles(pool))?.get(RESTORED_FILENAME)))) throw error;
     console.warn('[itemgubbins] the restored database could not be copied, so it is renamed', error);
     await removePoolFile(pool, DB_FILENAME);
     await renamePoolFile(pool, RESTORED_FILENAME, DB_FILENAME);
@@ -506,6 +513,10 @@ function removeStoredDatabase(pool: SAHPoolUtil): void {
  */
 export async function checkLegacyAdoption(hadDatabase: boolean): Promise<StartPlan> {
   const sqlite3 = await loadSqlite3();
+  return withRestoreLock(() => planStart(sqlite3, hadDatabase));
+}
+
+async function planStart(sqlite3: Sqlite3Static, hadDatabase: boolean): Promise<StartPlan> {
   let found: KnownLocation | null = null;
   try {
     found = await locateDatabaseForCertain(hadDatabase);
@@ -603,7 +614,8 @@ export async function bootstrapDatabase(expected?: StartPlan): Promise<Bootstrap
  * screen can run when the start has refused to, and must still be able to read the user's data.
  */
 export async function openFormerCopy(): Promise<BootstrapResult | null> {
-  const found = await locateDatabaseForCertain();
+  const located = await locateDatabaseHere();
+  const found = isKnown(located) ? located : await withRestoreLock(() => locateDatabaseForCertain());
   if (found?.build !== 'former') return null;
   const sqlite3 = await loadSqlite3();
   try {
@@ -626,20 +638,19 @@ export async function openFormerCopy(): Promise<BootstrapResult | null> {
 /**
  * Open the live database on whichever VFS {@link resolveVfsTarget} names.
  *
- * It is located once, and that answer decides all the rest. For a plain file all of it is one piece of work
- * under the restore lock, so that a restore by the page comes before it or after it. A new database is created only when there is
- * none: one that is created although a database was found would hide it.
+ * It is located once, and that answer decides all the rest. All of it is one piece of work under the restore
+ * lock, so that a restore, or another start, comes before it or after it. A new database is created only when
+ * there is none: one that is created although a database was found would hide it.
  */
-async function openConnection(
+function openConnection(
   sqlite3: Sqlite3Static,
   expected: StartPlan | undefined,
 ): Promise<{ db: OpfsDatabase; vfs: string }> {
-  const opened = await withRestoreLock(async () => {
+  return withRestoreLock(async () => {
     const found = withoutOthers(await locateDatabaseHere(), expected);
-    if ((await vfsTargetOf(found)) === 'sahpool') return { found, db: null };
-    return { found, db: await openPlainDatabase(sqlite3, found, expected) };
+    if ((await vfsTargetOf(found)) === 'sahpool') return openOnSahPool(sqlite3, found, expected);
+    return { db: await openPlainDatabase(sqlite3, found, expected), vfs: OPFS_VFS };
   });
-  return opened.db ? { db: opened.db, vfs: OPFS_VFS } : openOnSahPool(sqlite3, opened.found, expected);
 }
 
 /** Open the database on the primary VFS. It must have been located under the restore lock, which is still held. */
@@ -697,7 +708,10 @@ function requirePrimaryVfs(sqlite3: Sqlite3Static): void {
   }
 }
 
-/** Open the database on the fallback VFS, or on the primary one when the pool turns out to be empty. */
+/**
+ * Open the database on the fallback VFS, or on the primary one when the pool turns out to be empty. The
+ * restore lock is held.
+ */
 async function openOnSahPool(
   sqlite3: Sqlite3Static,
   first: DatabaseLocation | null,
@@ -708,22 +722,15 @@ async function openOnSahPool(
     const { pool, found: opened } = await locateInOpenPool(first, expected === 'lost');
     const found = withoutOthers(opened, expected);
     // The pool could not be read at first, and is empty. The database is the plain file, which stays one.
-    if (found?.store === 'opfs') return await openFoundPlain(sqlite3, expected);
+    if (found?.store === 'opfs') {
+      return { db: await openPlainDatabase(sqlite3, found, expected), vfs: OPFS_VFS };
+    }
     assertExpected(found, expected);
     if (expected !== 'lost') await adoptLegacyPool(sqlite3, pool, found);
     return { db: openSahPoolDatabase(sqlite3, pool, DB_FILENAME), vfs: pool.vfsName };
   } catch (err) {
     throw await openingError(err, first);
   }
-}
-
-/** Open the plain database that was found after the pool was open. It is located again, under the lock. */
-function openFoundPlain(sqlite3: Sqlite3Static, expected: StartPlan | undefined) {
-  return withRestoreLock(async () => {
-    const found = await locateDatabaseHere();
-    if (found?.store !== 'opfs') throw unreadableDatabase();
-    return { db: await openPlainDatabase(sqlite3, found, expected), vfs: OPFS_VFS };
-  });
 }
 
 /**

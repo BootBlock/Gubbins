@@ -20,6 +20,7 @@ import {
   hasSahPoolStore,
   locateDatabase,
   type DatabaseLocation,
+  withRestoreLock,
   writePlainDatabaseFile,
 } from '@/db/db-storage';
 import { acknowledgeDbLoss, clearDbPresence } from '@/db/db-presence';
@@ -135,7 +136,7 @@ async function replaceStoredDatabase(
 ): Promise<{ readonly staleSidecar: string | null; readonly cause?: unknown }> {
   if ((await detectDbStorageLayout()) === 'opfs') {
     await disposeDatabase();
-    return await writePlainDatabaseFile(bytes).catch((error: unknown) => {
+    return await withRestoreLock(() => writePlainDatabaseFile(bytes)).catch((error: unknown) => {
       // The one raw OPFS write the database worker never sees, and it backs the ordinary backup
       // restore as well as the crash screen. Replacing the whole database is the heaviest thing
       // the app writes, so running out of room here is exactly what the storage tier needs to

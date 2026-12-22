@@ -8,6 +8,7 @@
 import { bootDatabase, checkLegacyAdoption, findDatabaseBuild, type DbBootResult } from '@/db/client';
 import type { StartPlan } from '@/db/db-storage';
 import { releaseFormerDbPresence } from '@/db/db-presence';
+import { DbError } from '@/db/errors';
 import {
   adoptLegacyImages,
   holdBackFormerSweep,
@@ -48,7 +49,8 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   } catch (error) {
     // The database stays with the old build, so all the rest goes back to it. That includes what an
     // earlier start moved, if that one was cut off and this one failed before it moved anything.
-    if (!isPhotoOwner && (await isStillFormer())) {
+    // But a tab that is at work on the database now can be the one that takes all of it.
+    if (!isPhotoOwner && !isOtherTabAtWork(error) && (await isStillFormer())) {
       restoreFormerPresence();
       restoreFormerSweep();
       await returnLegacyImages();
@@ -59,6 +61,8 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   if (build === 'current') recordOwnDatabase();
   return { result, unmovedPhotos: await settleFormerPhotos() };
 }
+
+const isOtherTabAtWork = (error: unknown) => error instanceof DbError && error.code === 'MULTI_TAB_LOCKED';
 
 /** When it cannot be said whose the database is, everything stays where this build can use it. */
 const isStillFormer = () =>

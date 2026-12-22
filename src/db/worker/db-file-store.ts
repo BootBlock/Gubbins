@@ -16,6 +16,7 @@ import {
   DB_BASENAME,
   deleteLegacySahPoolStore,
   deletePlainDatabaseFiles,
+  withRestoreLock,
   writePlainDatabaseFile,
 } from '../db-storage';
 import {
@@ -48,7 +49,11 @@ export async function readDatabaseFile(): Promise<StoredDatabase | null> {
  * this side can answer — that is why the main thread delegates here rather than always writing
  * the plain file, which the fallback VFS would never read.
  */
-export async function writeDatabaseFile(bytes: Uint8Array): Promise<WriteDatabaseFileResult> {
+export function writeDatabaseFile(bytes: Uint8Array): Promise<WriteDatabaseFileResult> {
+  return withRestoreLock(() => replaceDatabaseFile(bytes));
+}
+
+async function replaceDatabaseFile(bytes: Uint8Array): Promise<WriteDatabaseFileResult> {
   if ((await resolveVfsTarget()) === 'sahpool') {
     const result = await restoreIntoPool(bytes);
     if (result) console.error('[itemgubbins] the restore is not finished yet', result.unfinished);

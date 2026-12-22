@@ -101,7 +101,7 @@ it('makes a new plain database when this build lost its own, and leaves the one 
   expect(await checkLegacyAdoption(true)).toBe('lost');
   await bootstrapDatabase('lost');
   expect(opened).toHaveBeenCalledExactlyOnceWith('c');
-  expect(opfs.texts()).toEqual({ 'gubbins.sqlite3': 'typed later' });
+  expect(opfs.texts()).toEqual({ 'gubbins.sqlite3': 'typed later', 'itemgubbins.sqlite3.lock': '' });
 });
 
 describe('bootstrapDatabase — VFS selection', () => {
@@ -171,7 +171,7 @@ it.each([
   const { bootstrapDatabase } = await freshBootstrap();
   expect((await bootstrapDatabase()).vfs).toBe('opfs');
 
-  expect(foundOnOpen).toEqual({ 'itemgubbins.sqlite3': 'data' });
+  expect(foundOnOpen).toEqual({ 'itemgubbins.sqlite3': 'data', 'itemgubbins.sqlite3.lock': '' });
 });
 
 it.each([
@@ -203,17 +203,21 @@ it('never puts a former database over one that the page restores at the same mom
     stubSqlite({ primaryVfs: true });
     vi.resetModules();
     const { bootstrapDatabase } = await import('./sqlite-bootstrap');
-    const { writePlainDatabaseFile } = await import('../db-storage');
+    const { withRestoreLock, writePlainDatabaseFile } = await import('../db-storage');
 
     // The start is the first of the two when the offset is negative.
     const start = () => bootstrapDatabase('former');
-    const restore = () => writePlainDatabaseFile(new TextEncoder().encode(database('restored')));
+    const bytes = new TextEncoder().encode(database('restored'));
+    const restore = () => withRestoreLock(() => writePlainDatabaseFile(bytes));
     const [first, second] = offset < 0 ? [start, restore] : [restore, start];
     const one = first();
     for (let tick = 0; tick < Math.abs(offset); tick += 1) await Promise.resolve();
     await Promise.all([one, second()]);
     const { 'gubbins.sqlite3': original, ...files } = opfs.texts();
-    expect(files, `offset ${offset}`).toEqual({ 'itemgubbins.sqlite3': database('restored') });
+    expect(files, `offset ${offset}`).toEqual({
+      'itemgubbins.sqlite3': database('restored'),
+      'itemgubbins.sqlite3.lock': '',
+    });
     seen.add(original);
   }
   // The start came first in some, and adopted the former database. In the others it is still there.
