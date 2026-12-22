@@ -39,10 +39,12 @@ export const router = createRouter({
 
 // Cross-fade every top-level screen navigation via the View Transitions API (visual-flair F6). The
 // router's own version of this method keeps only `updateCallbackDone` of the transition it starts, so
-// nothing can handle a transition that is skipped because the next navigation started, and each skip
-// is reported as an uncaught error. The replacement also keeps the whole decision in one place: only a
+// nothing can handle the rejections of a transition whose animation the browser skips, and each skip is
+// reported as an uncaught error. The replacement also keeps the whole decision in one place: only a
 // pathname change is cross-faded, and only where the API and the motion preferences allow it. The
 // cross-fade itself is styled on the `::view-transition-*` pseudo-elements in `styles/index.css`.
+//
+// The replacement ignores the per-navigation `viewTransition` option and `router.shouldViewTransition`.
 router.startViewTransition = (update) =>
   startRouteViewTransition(update, {
     pathChanged: router.state.resolvedLocation?.pathname !== router.latestLocation.pathname,

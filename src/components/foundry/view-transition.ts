@@ -92,22 +92,17 @@ export function useViewTransitionsEnabled(): boolean {
 }
 
 /**
- * Handle the one rejection that a view transition produces in normal use: the browser skipped it.
+ * Handle every rejection of a transition's `ready` and `finished` promises.
  *
- * Only one transition can run at a time, so starting a second one skips the first and rejects its
- * `ready` promise with an `AbortError`. The skipped transition's update has still been applied, so
- * nothing is wrong, but the rejection is reported as an uncaught error unless something handles it.
- *
- * Every other rejection is passed on, and stays unhandled unless the caller handles the returned
- * promise. `finished` needs no handling: a skip fulfils it, and it rejects only when the update
- * itself failed, which is an error to report.
+ * They reject when the browser skips the animation, which happens in normal use: the next transition
+ * started, the tab is hidden, the window was resized, or the update was slow. The update is still
+ * applied in each case, so there is nothing to report. They also reject when the update itself
+ * failed, but `updateCallbackDone` rejects with the same reason, and it is the one promise left for the
+ * caller to deal with, so that a failed update is reported once and not three times.
  */
-export async function ignoreSkippedTransition(transition: Pick<ViewTransition, 'ready'>): Promise<void> {
-  try {
-    await transition.ready;
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
-  }
+export function ignoreSkippedAnimation(transition: Pick<ViewTransition, 'ready' | 'finished'>): void {
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {});
 }
 
 /**
@@ -119,7 +114,9 @@ export async function ignoreSkippedTransition(transition: Pick<ViewTransition, '
  *  - If the gate says no (unsupported / reduced motion / effects off) the update runs
  *    directly and no cross-fade is attempted.
  *  - If `startViewTransition` throws synchronously, the update still runs.
- *  - A transition the browser skips is not an error; see {@link ignoreSkippedTransition}.
+ *  - An animation the browser skips is not an error; see {@link ignoreSkippedAnimation}.
+ *  - An update that fails inside the transition is reported once, as an unhandled rejection of
+ *    `updateCallbackDone`, which is left alone here for that reason.
  */
 export function withViewTransition(update: () => void): void {
   if (!shouldViewTransition()) {
@@ -130,7 +127,7 @@ export function withViewTransition(update: () => void): void {
     const transition = document.startViewTransition(() => {
       flushSync(update);
     });
-    void ignoreSkippedTransition(transition);
+    ignoreSkippedAnimation(transition);
   } catch {
     // The API is present but refused to start — fall back so the update is never dropped.
     update();
@@ -160,7 +157,9 @@ export function resolveRouteViewTransitionTypes({ pathChanged }: RouteChangeInfo
  * Apply a route navigation's DOM update, inside a view transition when one is warranted.
  *
  * Resolves once the update has been applied, and rejects if the update fails, whether or not a
- * transition ran — the router waits on it before it settles the navigation.
+ * transition ran — the router waits on it before it settles the navigation. A failure needs no report
+ * here: the router's load rejects with it, nothing handles that load for a navigation, and so it
+ * already appears once. An update that a newer navigation supersedes resolves instead.
  */
 export function startRouteViewTransition(
   update: () => Promise<void>,
@@ -169,6 +168,6 @@ export function startRouteViewTransition(
   const types = resolveRouteViewTransitionTypes(change);
   if (types === false) return update();
   const transition = document.startViewTransition({ update, types });
-  void ignoreSkippedTransition(transition);
+  ignoreSkippedAnimation(transition);
   return transition.updateCallbackDone;
 }

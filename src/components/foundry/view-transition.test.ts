@@ -6,7 +6,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  ignoreSkippedTransition,
   resolveRouteViewTransitionTypes,
   ROUTE_VIEW_TRANSITION_TYPE,
   shouldViewTransition,
@@ -15,6 +14,12 @@ import {
   viewTransitionTypesSupported,
   withViewTransition,
 } from './view-transition';
+import {
+  collectUnhandledRejections,
+  removeViewTransitionStub,
+  SKIPPED_ANIMATIONS,
+  stubBrowserViewTransitions,
+} from '@/test/view-transition-stub';
 import { usePreferencesStore } from '@/state/stores/usePreferencesStore';
 
 // The reduced-motion read is mocked so we can drive both branches without a real matchMedia.
@@ -26,7 +31,7 @@ vi.mock('@/lib/env/motion', () => ({
 
 /** Install a fake View Transitions API on `document`, returning the spy + a control handle. */
 function stubViewTransitions(
-  transition: { ready?: Promise<void>; finished?: Promise<void> } = {
+  transition: { ready: Promise<void>; finished: Promise<void> } = {
     ready: Promise.resolve(),
     finished: Promise.resolve(),
   },
@@ -40,7 +45,7 @@ function stubViewTransitions(
 }
 
 afterEach(() => {
-  delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
+  removeViewTransitionStub();
   prefersReducedMotion.mockReset();
   prefersReducedMotion.mockReturnValue(false);
   usePreferencesStore.setState({ animationLevel: 'headache' });
@@ -150,30 +155,25 @@ describe('withViewTransition', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
-  it('handles a transition the browser skips (update already ran)', async () => {
-    const ready = Promise.reject(new DOMException('Transition was skipped', 'AbortError'));
-    stubViewTransitions({ ready, finished: Promise.resolve() });
+  it.each(SKIPPED_ANIMATIONS)('reports nothing when the browser skips the animation (%s)', async (skip) => {
+    stubBrowserViewTransitions({ skip });
     const update = vi.fn();
 
-    withViewTransition(update);
-
+    expect(await collectUnhandledRejections(() => withViewTransition(update))).toEqual([]);
     expect(update).toHaveBeenCalledTimes(1);
-    // The run fails on an unhandled rejection if nothing handled `ready`.
-    await expect(ready).rejects.toThrow('skipped');
-  });
-});
-
-describe('ignoreSkippedTransition', () => {
-  it('resolves when the transition was skipped', async () => {
-    const ready = Promise.reject(new DOMException('Transition was skipped', 'AbortError'));
-    await expect(ignoreSkippedTransition({ ready })).resolves.toBeUndefined();
   });
 
-  it.each([
-    new DOMException('Transition was aborted because of invalid state', 'InvalidStateError'),
-    new Error('the update failed'),
-  ])('passes on any other rejection (%s)', async (error) => {
-    await expect(ignoreSkippedTransition({ ready: Promise.reject(error) })).rejects.toBe(error);
+  it('reports an update that fails exactly once', async () => {
+    stubBrowserViewTransitions();
+    const failure = new Error('the update failed');
+
+    const reported = await collectUnhandledRejections(() =>
+      withViewTransition(() => {
+        throw failure;
+      }),
+    );
+
+    expect(reported).toEqual([failure]);
   });
 });
 
