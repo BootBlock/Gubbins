@@ -185,6 +185,34 @@ it.each([
   expect(flags).toEqual([expected]);
 });
 
+it('never puts a former database over one that the page restores at the same moment', async () => {
+  const database = (content: string) => `SQLite format 3\0${content}`;
+  const seen = new Set<unknown>();
+  for (let offset = -60; offset < 60; offset += 1) {
+    const opfs = new SimulatedOpfs();
+    opfs.write('gubbins.sqlite3', database('former'));
+    let last: Promise<unknown> = Promise.resolve();
+    const request = (_: string, work: () => Promise<unknown>) => (last = last.catch(() => {}).then(work));
+    opfs.install({ locks: { request } });
+    stubSqlite({ primaryVfs: true });
+    vi.resetModules();
+    const { bootstrapDatabase } = await import('./sqlite-bootstrap');
+    const { writePlainDatabaseFile } = await import('../db-storage');
+
+    // The start is the first of the two when the offset is negative.
+    const start = () => bootstrapDatabase('former');
+    const restore = () => writePlainDatabaseFile(new TextEncoder().encode(database('restored')));
+    const [first, second] = offset < 0 ? [start, restore] : [restore, start];
+    const one = first();
+    for (let tick = 0; tick < Math.abs(offset); tick += 1) await Promise.resolve();
+    await Promise.all([one, second()]);
+    const { 'gubbins.sqlite3': original, ...files } = opfs.texts();
+    expect(files, `offset ${offset}`).toEqual({ 'itemgubbins.sqlite3': database('restored') });
+    seen.add(original);
+  }
+  expect(seen.size).toBeGreaterThan(0);
+});
+
 describe('resolveVfsTarget — where a restore must write', () => {
   it.each([
     ['plain-database', true, 'opfs'],

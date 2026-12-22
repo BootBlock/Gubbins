@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs, type MoveSupport } from '../test/simulated-opfs';
-import { finishPlainRestore, locateDatabase, writePlainDatabaseFile } from './db-storage';
+import { finishPlainRestore, locateDatabase, withRestoreLock, writePlainDatabaseFile } from './db-storage';
 
 /** A database, as far as its first bytes say. */
 const database = (content: string) => new TextEncoder().encode(`SQLite format 3\0${content}`);
@@ -33,6 +33,9 @@ function stubOpfs(move: MoveSupport, extra: Record<string, unknown> = { locks: s
   return opfs.install(extra);
 }
 
+/** What a worker does with a restored file when it starts. */
+const finish = () => withRestoreLock(finishPlainRestore);
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe('writePlainDatabaseFile', () => {
@@ -40,11 +43,15 @@ describe('writePlainDatabaseFile', () => {
     'leaves the restored database when a worker finishes the restore at the same moment (move: %s)',
     async (move) => {
       // Without one lock for both, one puts the file in place and the other removes it as the previous one.
-      for (let offset = 0; offset < 40; offset += 1) {
+      for (let offset = -40; offset < 40; offset += 1) {
         const opfs = stubOpfs(move);
-        const page = writePlainDatabaseFile(database('restored'));
-        for (let tick = 0; tick < offset; tick += 1) await Promise.resolve();
-        const [written] = await Promise.all([page, finishPlainRestore()]);
+        // The worker is the first of the two when the offset is negative.
+        const [first, second] = [() => writePlainDatabaseFile(database('restored')), finish];
+        const order = offset < 0 ? [second, first] : [first, second];
+        const one = order[0]();
+        for (let tick = 0; tick < Math.abs(offset); tick += 1) await Promise.resolve();
+        const results = await Promise.all([one, order[1]()]);
+        const written = results[offset < 0 ? 1 : 0];
 
         expect(written.staleSidecar, `offset ${offset}`).toBeNull();
         expect(opfs.texts(), `offset ${offset}`).toEqual({
@@ -53,6 +60,54 @@ describe('writePlainDatabaseFile', () => {
       }
     },
   );
+
+  it('works without the lock when the browser refuses it, and does the work once', async () => {
+    const refused = () => Promise.reject(new DOMException('Denied.', 'SecurityError'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const opfs = stubOpfs('every-form', { locks: { request: refused } });
+    expect(await writePlainDatabaseFile(database('restored'))).toMatchObject({ staleSidecar: null });
+    expect(opfs.texts()).toEqual({ 'itemgubbins.sqlite3': text(database('restored')) });
+
+    // A failure of the work itself is not a refused lock.
+    stubOpfs('every-form');
+    const work = vi.fn(() => Promise.reject(new Error('the work failed')));
+    await expect(withRestoreLock(work)).rejects.toThrow('the work failed');
+    expect(work).toHaveBeenCalledOnce();
+  });
+
+  it('is not a failure when the browser reports one after it stored the file', async () => {
+    const opfs = stubOpfs('every-form');
+    const root = await navigator.storage.getDirectory();
+    const handles = Object.getPrototypeOf(await root.getFileHandle('itemgubbins.sqlite3'));
+    const { createWritable } = handles;
+    vi.spyOn(handles, 'createWritable').mockImplementation(async function (this: FileSystemFileHandle) {
+      const stream = await createWritable.call(this);
+      return {
+        ...stream,
+        close: async () => {
+          await stream.close();
+          throw new DOMException('', 'UnknownError');
+        },
+      };
+    });
+    expect(await writePlainDatabaseFile(database('restored'))).toMatchObject({ staleSidecar: null });
+    vi.restoreAllMocks();
+    expect(opfs.texts()).toEqual({ 'itemgubbins.sqlite3': text(database('restored')) });
+  });
+
+  it('is found by whoever looks for the database at that moment', async () => {
+    for (let offset = 0; offset < 60; offset += 1) {
+      const opfs = stubOpfs('every-form');
+      opfs.write('itemgubbins.sqlite3.restored', database('restored'));
+      const page = finish();
+      for (let tick = 0; tick < offset; tick += 1) await Promise.resolve();
+      const found = await locateDatabase();
+      expect(await found!.read().then(({ file }) => file.text()), `offset ${offset}`).toBe(
+        text(database('restored')),
+      );
+      await page;
+    }
+  });
 
   it('reports a restore that is certain and not finished, instead of a failure', async () => {
     // The next start opens the restored database, so the photos of the backup must still be written.

@@ -22,7 +22,7 @@
 import { findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
 import { DB_FILENAME } from './db-file';
 import { PoolUnreadableError, readPoolFiles } from './sahpool-files';
-import { isSqliteFile } from './sqlite-header';
+import { isSameDatabase, isSqliteFile } from './sqlite-header';
 
 /** The primary VFS name as registered by sqlite-wasm (spec §2.2.1). */
 export const OPFS_VFS = 'opfs';
@@ -63,14 +63,6 @@ export const DB_BASENAME = DB_FILENAME.replace(/^\//, '');
  */
 export const RESTORED_FILENAME = `${DB_FILENAME}.restored`;
 export const RESTORED_BASENAME = `${DB_BASENAME}.restored`;
-
-/**
- * Where the pool keeps the database that a restore replaces, with its journal beside it under the same
- * rule, until the restored one has its final name. The pool gives a file a name by one write, and that
- * write can be cut off and leave no name at all. Then this is the database, and the next start gives it
- * its name back.
- */
-export const PREVIOUS_FILENAME = `${DB_FILENAME}.previous`;
 
 /**
  * The journal/WAL sidecar files SQLite keeps beside the database. Shared so every path that
@@ -129,8 +121,6 @@ export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
  *    empty database of its own. That one must never hide the real one.
  *  - A restored database that is not in its place yet wins over the one that it replaces. A file of that
  *    name that is not a database does not.
- *  - The database that a restore set aside in the pool counts only when the pool has no other: see
- *    {@link PREVIOUS_FILENAME}.
  *
  * A pool of this build that was found and cannot be read counts, because it may be the one in use. Its
  * build is `unknown`, and {@link DatabaseLocation.read} rejects. Every other failure is an error here: a storage root that the
@@ -151,8 +141,7 @@ export async function locateDatabase(
     const found =
       ((await isDatabaseFile(files?.get(RESTORED_FILENAME))) &&
         pooled('current', RESTORED_FILENAME, files)) ||
-      pooled('current', DB_FILENAME, files) ||
-      pooled('current', PREVIOUS_FILENAME, files);
+      pooled('current', DB_FILENAME, files);
     if (found) return found;
   } catch (error) {
     // Only a pool that was found. When the browser does not give the storage root, nothing is known.
@@ -259,11 +248,20 @@ export async function hasUnadoptedDatabase(): Promise<boolean> {
  * Only *absence* is benign. Anything else — a locked file, an I/O error — means a database is
  * there and could not be read, so the failure reaches the caller: a restore that swallowed it
  * would overwrite data no copy exists of (issue #198).
+ *
+ * A file that goes between the two steps is absent too. That is a restored database on its way to its
+ * place, and whoever looks for it looks there next.
  */
 export async function readRootFile(name: string): Promise<File | null> {
   const root = await opfsRoot();
   if (!root) return null;
-  return (await (await findFile(root, name))?.getFile()) ?? null;
+  const handle = await findFile(root, name);
+  try {
+    return (await handle?.getFile()) ?? null;
+  } catch (error) {
+    if (isNotFound(error)) return null;
+    throw error;
+  }
 }
 
 /** The outcome of {@link writePlainDatabaseFile} — see {@link PlainWriteResult.staleSidecar}. */
@@ -301,13 +299,13 @@ export function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteRes
       // Discard the staged write instead of committing a partial file. Best-effort: the stream
       // may already be errored, and that must not mask the failure the caller needs to see.
       await writable.abort?.().catch(() => {});
-      if ((await handle.getFile().catch(() => null))?.size === 0) {
-        await removeFile(root, RESTORED_BASENAME).catch(() => {});
-      }
-      throw error;
+      const stored = await handle.getFile().catch(() => null);
+      if (stored?.size === 0) await removeFile(root, RESTORED_BASENAME).catch(() => {});
+      // A failure can come after the file was committed. The next start opens it then, so it is restored.
+      if (!stored || !(await holdsBytes(stored, bytes).catch(() => false))) throw error;
     }
     try {
-      return await putRestoredInPlace();
+      return await finishPlainRestore();
     } catch (error) {
       // The restore is certain from the moment that the file has its name, so this is not a failure of it.
       return { staleSidecar: DB_BASENAME, cause: error };
@@ -315,27 +313,42 @@ export function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWriteRes
   });
 }
 
-/** Put a restored database in its place, if one waits. It can be run again after a stop at any step. */
-export function finishPlainRestore(): Promise<PlainWriteResult> {
-  return withRestoreLock(putRestoredInPlace);
-}
+const holdsBytes = async (file: Blob, bytes: Uint8Array) =>
+  file.size === bytes.byteLength && isSameDatabase(new Uint8Array(await file.arrayBuffer()), bytes);
 
 /**
- * Run one piece of the work on a restored file at a time, in every tab and worker of this origin.
+ * Do one piece of work on the plain database at a time, in every tab and worker of this origin.
  *
- * The page writes the file, and a worker that starts at that moment finishes a restore that it finds. Each
- * step of the two is safe by itself, but together one moves the restored file into place and the other
- * then removes "the previous database" there, which is that same file.
+ * The page writes a restored file, and a worker that starts at that moment finishes a restore that it finds,
+ * or adopts a former database. Each step of the two is safe by itself, but together one puts the restored
+ * file in place, and the other then replaces it there. So **what is on disk must be located inside `work`**.
+ *
+ * A browser can refuse the lock itself, and the user can then choose to open the app without one (see
+ * `tab-lock.ts`). So that never stops the work.
  */
-function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
+export async function withRestoreLock<T>(work: () => Promise<T>): Promise<T> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
-  // Every browser that has OPFS has Web Locks. Without them there is nothing to wait for.
-  return locks ? (locks.request(RESTORE_LOCK, work) as Promise<T>) : work();
+  if (!locks) return work();
+  let isStarted = false;
+  try {
+    return (await locks.request(RESTORE_LOCK, () => {
+      isStarted = true;
+      return work();
+    })) as T;
+  } catch (error) {
+    if (isStarted) throw error;
+    console.warn('[itemgubbins] the browser refused the lock on the database', error);
+    return work();
+  }
 }
 
 const RESTORE_LOCK = 'itemgubbins:db-restore';
 
-async function putRestoredInPlace(): Promise<PlainWriteResult> {
+/**
+ * Put a restored database in its place, if one waits. It can be run again after a stop at any step. Call it
+ * inside {@link withRestoreLock}.
+ */
+export async function finishPlainRestore(): Promise<PlainWriteResult> {
   const done = { staleSidecar: null, cause: undefined };
   const restored = await readRootFile(RESTORED_BASENAME);
   if (!restored) return done;

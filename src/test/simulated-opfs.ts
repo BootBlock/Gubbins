@@ -51,6 +51,8 @@ export class SimulatedOpfs {
   readonly log: string[] = [];
   /** Set to make an operation fail: it is given each {@link log} line before that change happens. */
   failBefore: (operation: string) => boolean = () => false;
+  /** Set to make a flush fail, by the name of the file. What was written stays written. */
+  failFlush: (name: string) => boolean = () => false;
   /** Files whose sync access handle cannot be opened, by name. */
   readonly unopenable = new Set<string>();
   /** Files whose content cannot be read, by name. */
@@ -348,7 +350,10 @@ class SimulatedFileHandle {
     };
     return {
       getSize: () => opened().bytes.byteLength,
-      flush: () => void opened(),
+      flush: () => {
+        opened();
+        if (opfs.failFlush(name)) throw new DOMException(`"${name}" was not stored.`, 'UnknownError');
+      },
       close: () => {
         // The file can be open again by now, through another handle.
         if (open) node.locked = false;

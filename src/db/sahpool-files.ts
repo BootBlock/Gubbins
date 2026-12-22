@@ -12,6 +12,7 @@
  * the real library wrote, so a change to the layout fails there.
  */
 import { isNotFound } from '@/lib/opfs-move';
+import { inspectSqliteHeader } from './sqlite-header';
 
 /** The directory inside a pool that holds its files. */
 export const SLOT_DIRECTORY = '.opaque';
@@ -45,7 +46,7 @@ const DIGEST_FLAG = 0x80;
 export async function readPoolFiles(directoryName: string): Promise<ReadonlyMap<string, Blob> | null> {
   const slots = await listSlots(directoryName);
   if (!slots) return null;
-  const files = newestByPath(slots);
+  const files = slotsInUse(slots);
   return new Map([...files].map(([path, slot]) => [path, slot.file.slice(DATA_OFFSET)]));
 }
 
@@ -58,17 +59,18 @@ interface PoolSlot {
 
 /**
  * The slot that counts for each path. Two slots never have one path, unless a build that could leave them so
- * was here. Then the one that was written last is the one that was in use.
+ * was here. Then it is the one that was written last. But a journal belongs to the slot that the library had
+ * open, which is the one that it lists last, whatever the clock says.
  */
-function newestByPath(slots: readonly PoolSlot[]): Map<string, PoolSlot> {
-  const newest = new Map<string, PoolSlot>();
+function slotsInUse(slots: readonly PoolSlot[]): Map<string, PoolSlot> {
+  const journals = new Set(slots.filter(({ file }) => file.size > DATA_OFFSET).map(({ path }) => path));
+  const inUse = new Map<string, PoolSlot>();
   for (const slot of slots) {
     if (slot.path === null) continue;
-    if (slot.file.lastModified >= (newest.get(slot.path)?.file.lastModified ?? 0)) {
-      newest.set(slot.path, slot);
-    }
+    const isLater = slot.file.lastModified >= (inUse.get(slot.path)?.file.lastModified ?? 0);
+    if (isLater || journals.has(`${slot.path}-journal`)) inUse.set(slot.path, slot);
   }
-  return newest;
+  return inUse;
 }
 
 /**
@@ -139,8 +141,8 @@ export async function hasPoolSlots(directoryName: string): Promise<boolean> {
  * The changes below go straight to the files, because the library cannot rename one, and because it
  * forgets a name in memory even when it could not remove that name from the device. They need a worker,
  * and nothing may hold the pool open (see `releaseSahPool`). Each one takes effect in a single write of a
- * header. A stop during that write can leave a header that is neither, and such a file has no name. So no
- * caller may give a new name to the only copy of something: see `finishPoolRestore`.
+ * header. A stop during that write can leave a header that is neither, and such a file has no name. So a
+ * new name for the only copy of something is the last resort: see `finishPoolRestore`.
  */
 
 /** Open one slot, do something with it, and make sure that it is on the device. */
@@ -158,6 +160,15 @@ function writeAll(access: FileSystemSyncAccessHandle, bytes: Uint8Array, at: num
   if (access.write(bytes as BufferSource, { at }) !== bytes.byteLength) {
     throw new Error('The database could not be written. The device may be full.');
   }
+}
+
+/** Name what a slot holds, and make sure that the device has the name. */
+function writeName(access: FileSystemSyncAccessHandle, header: Uint8Array, path: string): void {
+  writeAll(access, header, 0);
+  access.flush();
+  const stored = new Uint8Array(HEADER_BYTES);
+  access.read(stored, { at: 0 });
+  if (pathOf(stored) !== path) throw new Error('The name of the database was not stored.');
 }
 
 /** Give up what a slot holds. The slot stays, for the pool to use again. */
@@ -190,10 +201,9 @@ export async function addPoolFile(directoryName: string, path: string, bytes: Ui
       if (!stored.every((byte, at) => byte === bytes[at])) {
         throw new Error('The copy of your database does not match the original.');
       }
-      writeAll(access, headerOf(path), 0);
-      access.flush();
+      writeName(access, headerOf(path), path);
     } catch (error) {
-      // Give the space back. If even that fails, the name was not written, or was written for all of it.
+      // Give the space back. If even that fails, the name can be there, and then it is for all of the file.
       try {
         clearSlot(access);
       } catch {
@@ -205,9 +215,8 @@ export async function addPoolFile(directoryName: string, path: string, bytes: Ui
 }
 
 /**
- * Give a stored file another name, which must not be in use. It has the new name only when that was read
- * back from the device. A name that is half written is no name at all, and the library discards a file
- * without one, so a failure puts the first name back.
+ * Give a stored file another name, which must not be in use. A failure puts the first name back. A stop can
+ * leave it without a name: {@link nameLostDatabase} is for that.
  */
 export async function renamePoolFile(directoryName: string, from: string, to: string): Promise<void> {
   const slots = (await listSlots(directoryName)) ?? [];
@@ -219,14 +228,11 @@ export async function renamePoolFile(directoryName: string, from: string, to: st
     access.read(before, { at: 0 });
     try {
       // The kind of file stays as the library stored it.
-      writeAll(access, headerOf(to, new DataView(before.buffer).getUint32(PATH_BYTES)), 0);
-      access.flush();
-      const stored = new Uint8Array(HEADER_BYTES);
-      access.read(stored, { at: 0 });
-      if (pathOf(stored) !== to) throw new Error('The new name of the database was not stored.');
+      writeName(access, headerOf(to, new DataView(before.buffer).getUint32(PATH_BYTES)), to);
     } catch (error) {
       try {
         writeAll(access, before, 0);
+        access.flush();
       } catch {
         // The first failure is the one to report.
       }
@@ -257,15 +263,43 @@ export async function ensurePoolSlots(directoryName: string, capacity = SAHPOOL_
 }
 
 /**
- * Leave one slot for each path: see {@link newestByPath}. The library opens the slot that it lists last,
- * which can be the older one. Nothing may hold the pool open.
+ * Leave one slot for each path: see {@link slotsInUse}. The library opens the slot that it lists last, which
+ * can be another one. Nothing may hold the pool open.
+ *
+ * It throws only when the library would then open the wrong one. A leftover does no harm by itself.
  */
 export async function clearDuplicateSlots(directoryName: string): Promise<void> {
   const slots = (await listSlots(directoryName)) ?? [];
-  const newest = newestByPath(slots);
+  const inUse = slotsInUse(slots);
+  const listedLast = new Map(slots.map((slot) => [slot.path, slot]));
   for (const slot of slots) {
-    if (slot.path !== null && newest.get(slot.path) !== slot) await changeSlot(slot.handle, clearSlot);
+    if (slot.path === null || inUse.get(slot.path) === slot) continue;
+    try {
+      await changeSlot(slot.handle, clearSlot);
+    } catch (error) {
+      if (listedLast.get(slot.path) !== inUse.get(slot.path)) throw error;
+      console.warn('[itemgubbins] a file that is not in use could not be removed from the store', error);
+    }
   }
+}
+
+/**
+ * Give `path` to a database that lost its name, and return whether there was one. Call it only when the pool
+ * has no database with a name, and before the library opens the pool, because it discards such a file.
+ *
+ * A file that is not complete is not taken. The one that was written last comes first.
+ */
+export async function nameLostDatabase(directoryName: string, path: string): Promise<boolean> {
+  const nameless = ((await listSlots(directoryName)) ?? [])
+    .filter((slot) => slot.path === null && slot.file.size > DATA_OFFSET)
+    .sort((a, b) => b.file.lastModified - a.file.lastModified);
+  for (const { file, handle } of nameless) {
+    const bytes = new Uint8Array(await file.slice(DATA_OFFSET).arrayBuffer());
+    if (!inspectSqliteHeader(bytes).ok) continue;
+    await changeSlot(handle, (access) => writeName(access, headerOf(path), path));
+    return true;
+  }
+  return false;
 }
 
 /** Remove every file of this name from the pool. One that is not there is not an error. */

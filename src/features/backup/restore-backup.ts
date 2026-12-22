@@ -143,14 +143,18 @@ export async function restoreBackup(
 
   let reloadRequired = false;
   let imagesMissed: number;
+  let unfinished: StaleJournalError | undefined;
   if (mode === 'replace') {
-    ({ reloadRequired, imagesMissed } = await restoreReplace(narrowed));
+    ({ reloadRequired, imagesMissed, unfinished } = await restoreReplace(narrowed));
   } else {
     imagesMissed = await restoreMerge(narrowed);
   }
 
   const settingsRestored = parsed.settings ? applySettings(parsed.settings, settingGroups) : 0;
   if (settingsRestored > 0) reloadRequired = true; // stores only re-hydrate on boot
+  // All of the backup is here now, so what is left is for the user to read how to finish it. It outranks a
+  // shortfall of images, because it has the one instruction that has to be followed.
+  if (unfinished) throw unfinished;
 
   return {
     reloadRequired,
@@ -170,6 +174,8 @@ async function restoreMerge(parsed: ParsedBackup): Promise<number> {
 interface ReplaceResult {
   readonly reloadRequired: boolean;
   readonly imagesMissed: number;
+  /** The database is restored, and the next start has to finish the work. */
+  readonly unfinished?: StaleJournalError;
 }
 
 /**
@@ -223,9 +229,8 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
           'brings your records across without replacing the database file.',
       );
     }
-    // A `StaleJournalError` lands *after* the new bytes commit, so the images still belong
-    // beside them — write them, then let the failure through so the caller reports it rather
-    // than reloading into a journal replay (#203).
+    // A `StaleJournalError` lands *after* the new bytes commit, so the images and the settings still
+    // belong beside them. The caller reports it once they are written (#203).
     let staleJournal: StaleJournalError | undefined;
     try {
       await overwriteDatabaseFile(parsed.sqlite);
@@ -234,11 +239,7 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
       staleJournal = error;
     }
     const imagesMissed = await rehydrateImages(parsed);
-    // A stale journal outranks a shortfall of images: it is the one thing here that must be
-    // read and acted on *before* the app is reloaded at all, and burying that single
-    // instruction under a lesser one would risk the restored database being rolled back.
-    if (staleJournal) throw staleJournal;
-    return { reloadRequired: true, imagesMissed };
+    return { reloadRequired: true, imagesMissed, unfinished: staleJournal };
   }
 
   const driver = getDatabaseDriver();

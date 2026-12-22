@@ -26,11 +26,11 @@ import sqlite3InitModule, {
 } from '@sqlite.org/sqlite-wasm';
 import { DbError } from '../errors';
 import { DB_FILENAME } from '../db-file';
+import { isSameDatabase } from '../sqlite-header';
 import { checkLegacyDatabaseFile, settlePlainDatabase } from '../legacy-database';
 import {
   DB_SIDECAR_SUFFIXES,
   OPFS_VFS,
-  PREVIOUS_FILENAME,
   RESTORED_FILENAME,
   SAHPOOL_DIRECTORY,
   deleteLegacySahPoolStore,
@@ -42,6 +42,7 @@ import {
   finishPlainRestore,
   isDatabaseFile,
   locateDatabase,
+  withRestoreLock,
   type DatabaseBuild,
   type DatabaseLocation,
 } from '../db-storage';
@@ -54,6 +55,7 @@ import {
   deletePoolFile,
   ensurePoolSlots,
   hasPoolSlots,
+  nameLostDatabase,
   readPoolFiles,
   removePoolFile,
   renamePoolFile,
@@ -359,7 +361,14 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   // The pool cannot keep a write-ahead log, so these two bytes say that the database has none.
   const stored = bytes.slice();
   stored.fill(1, 18, 20);
-  await addPoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, stored);
+  try {
+    await addPoolFile(SAHPOOL_DIRECTORY, RESTORED_FILENAME, stored);
+  } catch (error) {
+    // It can have its name although the device then failed. The next start opens it in that case.
+    const files = await readPoolFiles(SAHPOOL_DIRECTORY).catch(() => null);
+    if (await isDatabaseFile(files?.get(RESTORED_FILENAME))) return { unfinished: error };
+    throw error;
+  }
   try {
     await finishPoolRestore();
     return null;
@@ -368,64 +377,58 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   }
 }
 
-const JOURNAL_FILENAME = `${DB_FILENAME}-journal`;
-const PREVIOUS_JOURNAL_FILENAME = `${PREVIOUS_FILENAME}-journal`;
-
 /**
  * Put a restored database in its place, if one waits: see {@link RESTORED_FILENAME}. The pool must not be
  * open. It can be run again after a stop at any step.
  *
- * Each step is one write of a name, and such a write can be cut off and leave a file with no name, which
- * the library then discards. So the database that is replaced is not removed first. It is set aside, with
- * its journal, and goes only when the new one has its final name on the device. At every moment one whole
- * database has a name:
+ * A file gets its name by one write, and a stop during that write leaves it with no name. The library then
+ * discards it. So the restored database is copied to its final name, and keeps its first name until the copy
+ * is whole. At every moment one whole database has a name that nothing is changing:
  *
- *  - While the restored one waits, it is the database, and this goes on from wherever it stopped.
- *  - With neither it nor one in place, the write of the final name was cut off. The database that was set
- *    aside comes back, journal first, because without its journal it may be torn.
- *  - With one in place, whatever is still set aside is left from a restore that is done.
+ *  1. While the restored one waits, it is the database, and the one that it replaces can go.
+ *  2. The copy gets the final name when all of it is on the device.
+ *  3. The restored one goes. A stop before then starts again at step 1, before anybody used the copy.
+ *
+ * A device can have no room for the copy, and that must not stop the start. Then the restored file itself
+ * gets the final name. If that is cut off, the only database has no name, and the next start gives it back.
  */
 async function finishPoolRestore(): Promise<void> {
   const pool = SAHPOOL_DIRECTORY;
   const files = await readPoolFiles(pool);
   if (!files) return;
-  const has = (name: string) => files.has(name);
-  const removeSetAside = async () => {
-    await removePoolFile(pool, PREVIOUS_JOURNAL_FILENAME);
-    await removePoolFile(pool, PREVIOUS_FILENAME);
-  };
-
-  let waiting = has(RESTORED_FILENAME);
-  if (waiting && !(await isDatabaseFile(files.get(RESTORED_FILENAME)))) {
-    // Never written whole, so the present database stays.
+  const restored = files.get(RESTORED_FILENAME);
+  if (!restored) {
+    if (!files.has(DB_FILENAME)) await returnLostDatabase();
+    return;
+  }
+  if (!(await isDatabaseFile(restored))) {
     console.warn('[itemgubbins] discarded a restored file that is not a database');
-    await removePoolFile(pool, RESTORED_FILENAME);
-    waiting = false;
+    // It is never used, so it does no harm if it stays.
+    await removePoolFile(pool, RESTORED_FILENAME).catch(() => {});
+    return;
   }
 
-  if (waiting) {
-    if (has(DB_FILENAME)) {
-      // Beside a database in place, one that is set aside is from an earlier restore.
-      if (has(PREVIOUS_FILENAME)) await removeSetAside();
-      if (has(JOURNAL_FILENAME)) {
-        await removePoolFile(pool, PREVIOUS_JOURNAL_FILENAME);
-        await renamePoolFile(pool, JOURNAL_FILENAME, PREVIOUS_JOURNAL_FILENAME);
-      }
-      await renamePoolFile(pool, DB_FILENAME, PREVIOUS_FILENAME);
-    }
-    // Nothing of the database that was here may be applied to the new one.
-    for (const suffix of DB_SIDECAR_SUFFIXES) await removePoolFile(pool, `${DB_FILENAME}${suffix}`);
+  // Nothing of the database that was here may be applied to the new one.
+  for (const suffix of [...DB_SIDECAR_SUFFIXES, '']) await removePoolFile(pool, `${DB_FILENAME}${suffix}`);
+  try {
+    await addPoolFile(pool, DB_FILENAME, await bytesOf(restored));
+  } catch (error) {
+    console.warn('[itemgubbins] the restored database could not be copied, so it is renamed', error);
+    await removePoolFile(pool, DB_FILENAME);
     await renamePoolFile(pool, RESTORED_FILENAME, DB_FILENAME);
-    await removeSetAside();
-  } else if (has(DB_FILENAME)) {
-    if (has(PREVIOUS_FILENAME) || has(PREVIOUS_JOURNAL_FILENAME)) await removeSetAside();
-  } else if (has(PREVIOUS_FILENAME)) {
-    console.warn('[itemgubbins] a restore was cut off, and the previous database is back in its place');
-    if (has(PREVIOUS_JOURNAL_FILENAME)) {
-      await removePoolFile(pool, JOURNAL_FILENAME);
-      await renamePoolFile(pool, PREVIOUS_JOURNAL_FILENAME, JOURNAL_FILENAME);
-    }
-    await renamePoolFile(pool, PREVIOUS_FILENAME, DB_FILENAME);
+    return;
+  }
+  await removePoolFile(pool, RESTORED_FILENAME);
+}
+
+/**
+ * Find the database that lost its name when it was given its final one. While a former database is there, a
+ * file without a name is a copy of it that was cut off, and the adoption makes a new one.
+ */
+async function returnLostDatabase(): Promise<void> {
+  if (await locateFormerDatabase()) return;
+  if (await nameLostDatabase(SAHPOOL_DIRECTORY, DB_FILENAME)) {
+    console.warn('[itemgubbins] the database had lost its name, and has it again');
   }
 }
 
@@ -460,11 +463,6 @@ export async function checkLegacyAdoption(): Promise<DatabaseBuild | null> {
   } catch (error) {
     throw DbError.fromUnknown(error, 'OPFS_UNAVAILABLE');
   }
-}
-
-/** Compare two database files, without the two header bytes that `importDb` sets to turn WAL off. */
-function isSameDatabase(a: Uint8Array, b: Uint8Array): boolean {
-  return a.byteLength === b.byteLength && a.every((byte, at) => byte === b[at] || at === 18 || at === 19);
 }
 
 /** Which VFS a database opened *right now* would live on. */
@@ -554,16 +552,28 @@ export async function openFormerCopy(): Promise<BootstrapResult | null> {
 /**
  * Open the live database on whichever VFS {@link resolveVfsTarget} names.
  *
- * It is located once, and that answer decides all the rest. A new database is created only when there is
+ * It is located once, and that answer decides all the rest. For a plain file all of it is one piece of work
+ * under the restore lock, so that a restore by the page comes before it or after it. A new database is created only when there is
  * none: one that is created although a database was found would hide it.
  */
 async function openConnection(
   sqlite3: Sqlite3Static,
   expected: DatabaseBuild | null | undefined,
 ): Promise<{ db: OpfsDatabase; vfs: string }> {
-  const found = await locateDatabaseHere();
-  if ((await vfsTargetOf(found)) === 'sahpool') return openOnSahPool(sqlite3, found, expected);
+  const opened = await withRestoreLock(async () => {
+    const found = await locateDatabaseHere();
+    if ((await vfsTargetOf(found)) === 'sahpool') return { found, db: null };
+    return { found, db: await openPlainDatabase(sqlite3, found, expected) };
+  });
+  return opened.db ? { db: opened.db, vfs: OPFS_VFS } : openOnSahPool(sqlite3, opened.found, expected);
+}
 
+/** Open the database on the primary VFS. It must have been located under the restore lock, which is still held. */
+async function openPlainDatabase(
+  sqlite3: Sqlite3Static,
+  found: DatabaseLocation | null,
+  expected: DatabaseBuild | null | undefined,
+): Promise<OpfsDatabase> {
   requirePrimaryVfs(sqlite3);
   try {
     assertExpected(found, expected);
@@ -577,7 +587,7 @@ async function openConnection(
     }
     await settlePlainDatabase(found);
     // Both flags open it for reading and writing. Only 'c' creates one that does not exist.
-    return { db: new sqlite3.oo1.OpfsDb(DB_FILENAME, found ? 'w' : 'c'), vfs: OPFS_VFS };
+    return new sqlite3.oo1.OpfsDb(DB_FILENAME, found ? 'w' : 'c');
   } catch (err) {
     throw DbError.fromUnknown(err, 'OPFS_UNAVAILABLE');
   }

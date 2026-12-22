@@ -14,6 +14,7 @@ import { getRescueDatabaseDriver, disposeDatabase } from '@/db/client';
 // From the leaf storage module, never `db/worker/sqlite-bootstrap` — that would pull the
 // whole SQLite WASM glue into this chunk for the sake of a path (issue #165).
 import {
+  DB_BASENAME,
   deletePlainDatabaseFiles,
   deleteSahPoolStore,
   detectDbStorageLayout,
@@ -25,7 +26,7 @@ import {
 import { acknowledgeDbLoss, clearDbPresence } from '@/db/db-presence';
 import { inspectRestoreCandidate } from '@/db/restore-candidate';
 import type { StoredDatabase } from '@/db/rpc/protocol';
-import { isSqliteFile } from '@/db/sqlite-header';
+import { isSameDatabase, isSqliteFile } from '@/db/sqlite-header';
 import { removeImagesDirectory } from '@/features/images/opfs-images';
 import { reportStorageFailure } from '@/features/storage/exhaustion';
 
@@ -97,6 +98,31 @@ export { isSqliteFile } from '@/db/sqlite-header';
  * and one that landed beside a stale journal ({@link StaleJournalError}) still landed.
  */
 export async function overwriteDatabaseFile(bytes: Uint8Array): Promise<void> {
+  try {
+    await replaceStoredDatabase(bytes);
+  } catch (error) {
+    if (error instanceof StaleJournalError || !(await isStoredDatabase(bytes))) throw error;
+    // The worker can stop after the bytes are stored and before it answers. The restore landed all the same.
+    acknowledgeDbLoss();
+    throw new StaleJournalError(DB_BASENAME, error);
+  }
+}
+
+/** True when the next start opens exactly this database. When that cannot be said, it is false. */
+async function isStoredDatabase(bytes: Uint8Array): Promise<boolean> {
+  try {
+    const found = await locateDatabase();
+    if (!found || found.build === 'former') return false;
+    const stored = await readStoredDatabase(found);
+    return stored.repaired && isSameDatabase(stored.bytes, bytes);
+  } catch {
+    return false;
+  } finally {
+    await disposeDatabase();
+  }
+}
+
+async function replaceStoredDatabase(bytes: Uint8Array): Promise<void> {
   if ((await detectDbStorageLayout()) === 'opfs') {
     await disposeDatabase();
     const { staleSidecar, cause } = await writePlainDatabaseFile(bytes).catch((error: unknown) => {
@@ -124,23 +150,21 @@ export async function overwriteDatabaseFile(bytes: Uint8Array): Promise<void> {
 }
 
 /**
- * Thrown when the new database bytes committed but one of the old session's sidecars could
- * not be removed (issue #203).
+ * Thrown when the new database bytes committed, but the work after that did not finish: mostly one of the
+ * old session's files that could not be removed (issue #203).
  *
  * Distinct from every other restore failure because it is the one that happens *after* the
  * overwrite: the restore did land, so a caller must finish the rest of its work rather than
- * unwind — but it must not reload, since opening the new file beside a hot journal would let
- * SQLite roll the restored database back over itself.
+ * unwind. The next start finishes it before it opens the database, so the user has to read what to do.
  */
 export class StaleJournalError extends Error {
-  /** The sidecar that could not be removed, e.g. `itemgubbins.sqlite3-wal`. */
+  /** The file that the restore stopped at, e.g. `itemgubbins.sqlite3-wal`. */
   readonly sidecar: string;
 
   constructor(sidecar: string, cause: unknown) {
     super(
-      'Your data was restored, but a leftover database file from the previous session could not ' +
-        'be removed. Close any other itemGubbins tabs and reload — if that does not help, restore ' +
-        'again from the copy that was just saved.',
+      'Your data was restored, but the last step did not finish. ' +
+        'Close all other itemGubbins tabs. Then reload this page to finish the restore.',
       { cause },
     );
     this.name = 'StaleJournalError';

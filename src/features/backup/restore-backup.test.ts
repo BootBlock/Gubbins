@@ -152,6 +152,14 @@ describe('restoreBackup — images that will not write (issue #639)', () => {
     // The images are still written first: the restore landed, so both halves belong beside it.
     expect(writeImageFiles).toHaveBeenCalledOnce();
   });
+
+  it('restores the settings too when the database still has a step to finish', async () => {
+    overwriteDatabaseFile.mockRejectedValueOnce(new StaleJournalError('itemgubbins.sqlite3-wal'));
+    const settings = { 'itemgubbins:layout': '{}' } as unknown as ParsedBackup['settings'];
+    const parsed = { ...parsedBackup(0, SQLITE_BYTES), settings };
+    await expect(restoreBackup(parsed, 'replace')).rejects.toBeInstanceOf(StaleJournalError);
+    expect(applySettings).toHaveBeenCalledOnce();
+  });
 });
 
 describe('the post-reload notice', () => {

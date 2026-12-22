@@ -120,6 +120,17 @@ export function isSqliteFile(bytes: Uint8Array): boolean {
   return hasMagic(bytes);
 }
 
+/**
+ * Compare two database files, without the two header bytes that say whether it uses a write-ahead log. The
+ * fallback store cannot keep one, so it changes them.
+ */
+export function isSameDatabase(a: Uint8Array, b: Uint8Array): boolean {
+  return (
+    a.byteLength === b.byteLength &&
+    a.every((byte, at) => byte === b[at] || at === OFFSET_WRITE_VERSION || at === OFFSET_READ_VERSION)
+  );
+}
+
 function hasMagic(bytes: Uint8Array): boolean {
   if (bytes.length < SQLITE_MAGIC.length) return false;
   for (let i = 0; i < SQLITE_MAGIC.length; i += 1) {
