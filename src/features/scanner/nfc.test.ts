@@ -17,7 +17,9 @@ const text = (value: string, encoding?: string): NdefRecord => ({
 describe('ndefMessageToScanStrings', () => {
   it('decodes a URL record — the shape itemGubbins writes to a tag', () => {
     const message = { records: [url('https://example.test/itemGubbins/#/inventory?item=abc')] };
-    expect(ndefMessageToScanStrings(message)).toEqual(['https://example.test/itemGubbins/#/inventory?item=abc']);
+    expect(ndefMessageToScanStrings(message)).toEqual([
+      'https://example.test/itemGubbins/#/inventory?item=abc',
+    ]);
   });
 
   it('decodes an absolute-url record the same as a url record', () => {

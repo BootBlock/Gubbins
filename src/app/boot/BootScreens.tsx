@@ -434,8 +434,8 @@ export function BootErrorScreen({ error }: { error: DbError }) {
           <p className="mt-2 text-muted-foreground">
             The “pretend the local database is from a newer version” switch on the hidden lab screen is on.
             Your database was never opened and is completely unaffected. Turn the switch off — or clear this
-            browser’s storage for itemGubbins — and the app starts normally again. The purge action is hidden here
-            for that reason.
+            browser’s storage for itemGubbins — and the app starts normally again. The purge action is hidden
+            here for that reason.
           </p>
         </div>
       ) : null}
@@ -443,18 +443,18 @@ export function BootErrorScreen({ error }: { error: DbError }) {
         <div className="mb-4 rounded-xl border border-border bg-secondary/40 p-4 text-left text-sm text-muted-foreground">
           <p className="font-medium text-foreground">Why is itemGubbins asking to reset your data?</p>
           <p className="mt-2">
-            itemGubbins is still in early, rapid development (before version 1.0). As new features land, the shape
-            of the local database changes — and while it's this young, those changes aren't migrated
-            automatically. When one arrives, existing data can't be carried forward, so itemGubbins has to start
-            fresh.
+            itemGubbins is still in early, rapid development (before version 1.0). As new features land, the
+            shape of the local database changes — and while it's this young, those changes aren't migrated
+            automatically. When one arrives, existing data can't be carried forward, so itemGubbins has to
+            start fresh.
           </p>
           <p className="mt-2">
             This is <span className="font-medium text-foreground">expected</span> before 1.0. To keep your
             data, take the <span className="font-medium text-foreground">Back up everything (.zip)</span> copy
             below <span className="font-medium text-foreground">before</span> resetting — that is the one you
             can restore afterwards, from Sync → Backup &amp; restore using{' '}
-            <span className="font-medium text-foreground">Merge</span>. Then reset to continue. Once itemGubbins
-            reaches 1.0, updates will preserve your data.
+            <span className="font-medium text-foreground">Merge</span>. Then reset to continue. Once
+            itemGubbins reaches 1.0, updates will preserve your data.
           </p>
         </div>
       ) : null}

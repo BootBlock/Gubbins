@@ -13,6 +13,7 @@
  * exercised by the smoke).
  */
 import { unzipSync, strFromU8 } from 'fflate';
+import { fromFormerName, withCurrentNames } from '@/lib/former-name';
 import {
   IncompatibleDatabaseError,
   isSqliteFile,
@@ -64,7 +65,8 @@ export class InvalidArchiveError extends Error {
  * junk). Bare directory markers and any nested `images/<dir>/…` entries are ignored — only
  * the flat `images/<uuid>.webp` files the archive writes are re-hydrated.
  */
-export function parseArchive(entries: Record<string, Uint8Array>): ArchiveContents {
+export function parseArchive(archive: Record<string, Uint8Array>): ArchiveContents {
+  const entries = withCurrentNames(archive);
   const sqlite = entries[ARCHIVE_DB_ENTRY];
   if (!sqlite) {
     throw new InvalidArchiveError(`Archive is missing its database (${ARCHIVE_DB_ENTRY}).`);
@@ -102,7 +104,8 @@ function readManifestEntry(bytes: Uint8Array | undefined): ArchiveManifest | nul
   }
   if (typeof parsed !== 'object' || parsed === null) return null;
   const candidate = parsed as Record<string, unknown>;
-  if (candidate.kind !== ARCHIVE_MANIFEST_KIND) return null;
+  if (typeof candidate.kind !== 'string') return null;
+  if (fromFormerName(candidate.kind) !== ARCHIVE_MANIFEST_KIND) return null;
   if (typeof candidate.formatVersion !== 'number') return null;
   if (typeof candidate.appVersion !== 'string') return null;
   if (typeof candidate.baselineRevision !== 'string') return null;

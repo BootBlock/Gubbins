@@ -26,7 +26,9 @@ describe('webhookHeaderRows', () => {
 
 describe('webhookHeadersFromRows', () => {
   it('collapses rows back into the stored shape', () => {
-    expect(webhookHeadersFromRows([row('X-Source', 'itemgubbins'), row('Accept', 'application/json')])).toEqual({
+    expect(
+      webhookHeadersFromRows([row('X-Source', 'itemgubbins'), row('Accept', 'application/json')]),
+    ).toEqual({
       'X-Source': 'itemgubbins',
       Accept: 'application/json',
     });

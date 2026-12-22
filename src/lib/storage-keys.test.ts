@@ -113,7 +113,11 @@ describe('namespaced storage-key registry', () => {
   it('pins the exact set of keys a portable backup may carry', () => {
     // Asserted exhaustively, not by exclusion, so widening what every shared backup file carries
     // has to be a deliberate, reviewed edit rather than a side effect of adding a store.
-    expect(backupIncludedKeys()).toEqual(['itemgubbins:preferences', 'itemgubbins:layout', 'itemgubbins:saved-searches']);
+    expect(backupIncludedKeys()).toEqual([
+      'itemgubbins:preferences',
+      'itemgubbins:layout',
+      'itemgubbins:saved-searches',
+    ]);
   });
 
   it('keeps the device identity out of every selective erase', () => {

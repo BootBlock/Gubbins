@@ -78,8 +78,8 @@ export function IntegrationStep() {
                 <span className="text-foreground">Custom repositories</span>.
               </li>
               <li>
-                Add the repository <code className="rounded bg-secondary/60 px-1">BootBlock/itemGubbins</code> and
-                choose category <span className="text-foreground">Integration</span>.
+                Add the repository <code className="rounded bg-secondary/60 px-1">BootBlock/itemGubbins</code>{' '}
+                and choose category <span className="text-foreground">Integration</span>.
               </li>
               <li>
                 Install <span className="text-foreground">itemGubbins Inventory</span> from the list, then{' '}
@@ -112,8 +112,9 @@ export function IntegrationStep() {
             </p>
             <CommandBlock label="target path" code={`<config>/custom_components/itemgubbins/`} />
             <p className="text-sm text-muted-foreground">
-              (Copy it from <code className="rounded bg-secondary/60 px-1">custom_components/itemgubbins/</code>{' '}
-              in the repository root.) Then <span className="text-foreground">restart Home Assistant</span>.
+              (Copy it from{' '}
+              <code className="rounded bg-secondary/60 px-1">custom_components/itemgubbins/</code> in the
+              repository root.) Then <span className="text-foreground">restart Home Assistant</span>.
             </p>
             <ContinueNote>the UI setup — go to the next step to add and connect it.</ContinueNote>
           </StepCard>

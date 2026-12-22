@@ -23,11 +23,12 @@ vi.mock('./FoundHereField', () => ({ FoundHereField: () => null }));
 const VIEWPORT_HEIGHT = 300;
 
 /**
- * The virtualiser sizes its viewport from `clientHeight`, which happy-dom always reports as 0.
+ * The virtualiser sizes its viewport from `clientHeight` and each row from `offsetHeight`,
+ * both of which happy-dom always reports as 0.
  * Give the scroll container a height for the duration of this file so the window it computes
  * is a real one.
  */
-const SIZE_KEYS = ['clientHeight', 'clientWidth'] as const;
+const SIZE_KEYS = ['clientHeight', 'clientWidth', 'offsetHeight', 'offsetWidth'] as const;
 const originalSizes = new Map<string, PropertyDescriptor | undefined>();
 
 beforeAll(() => {
@@ -35,7 +36,7 @@ beforeAll(() => {
     originalSizes.set(key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key));
     Object.defineProperty(HTMLElement.prototype, key, {
       configurable: true,
-      get: () => (key === 'clientHeight' ? VIEWPORT_HEIGHT : 600),
+      get: () => (key.endsWith('Height') ? VIEWPORT_HEIGHT : 600),
     });
   }
 });

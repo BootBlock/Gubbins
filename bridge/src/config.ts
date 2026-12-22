@@ -346,14 +346,22 @@ export function loadConfig(env: Env = process.env): BridgeConfig {
   const mdnsInstanceName = (env.ITEMGUBBINS_BRIDGE_MDNS_NAME ?? '').trim() || undefined;
   const bridgeId = loadBridgeIdOverride(env);
   const bridgeIdFile = (env.ITEMGUBBINS_BRIDGE_ID_FILE ?? '').trim() || undefined;
-  const allowWrites = parseBool(env.ITEMGUBBINS_BRIDGE_ALLOW_WRITES, false, 'ITEMGUBBINS_BRIDGE_ALLOW_WRITES');
+  const allowWrites = parseBool(
+    env.ITEMGUBBINS_BRIDGE_ALLOW_WRITES,
+    false,
+    'ITEMGUBBINS_BRIDGE_ALLOW_WRITES',
+  );
   const allowPush = parseBool(env.ITEMGUBBINS_BRIDGE_ALLOW_PUSH, false, 'ITEMGUBBINS_BRIDGE_ALLOW_PUSH');
   const webhooks = parseBool(env.ITEMGUBBINS_BRIDGE_WEBHOOKS, false, 'ITEMGUBBINS_BRIDGE_WEBHOOKS');
   // The event stream is on when explicitly enabled OR implied by webhooks (they share the pipeline).
   const events = parseBool(env.ITEMGUBBINS_BRIDGE_EVENTS, false, 'ITEMGUBBINS_BRIDGE_EVENTS') || webhooks;
   // Deliberately NOT `|| events`: a lookup event reveals what someone searched for, so enabling the
   // event stream must never turn it on as a side effect. It is its own explicit choice.
-  const lookupEvents = parseBool(env.ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS, false, 'ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS');
+  const lookupEvents = parseBool(
+    env.ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS,
+    false,
+    'ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS',
+  );
   const lookupEventsDebounceMs = Math.min(
     MAX_LOOKUP_DEBOUNCE_MS,
     Math.floor(
@@ -380,7 +388,9 @@ export function loadConfig(env: Env = process.env): BridgeConfig {
   const mqtt = parseBool(env.ITEMGUBBINS_BRIDGE_MQTT, false, 'ITEMGUBBINS_BRIDGE_MQTT');
   const mqttUrl = (env.ITEMGUBBINS_BRIDGE_MQTT_URL ?? '').trim() || undefined;
   if (mqtt && mqttUrl === undefined) {
-    throw new Error('ITEMGUBBINS_BRIDGE_MQTT is on but ITEMGUBBINS_BRIDGE_MQTT_URL is unset (set it in .env).');
+    throw new Error(
+      'ITEMGUBBINS_BRIDGE_MQTT is on but ITEMGUBBINS_BRIDGE_MQTT_URL is unset (set it in .env).',
+    );
   }
   const mqttUsername = (env.ITEMGUBBINS_BRIDGE_MQTT_USERNAME ?? '').trim() || undefined;
   // Password is intentionally NOT trimmed (a leading/trailing space could be significant); only a
@@ -391,7 +401,11 @@ export function loadConfig(env: Env = process.env): BridgeConfig {
       : undefined;
   const mqttPrefix = (env.ITEMGUBBINS_BRIDGE_MQTT_PREFIX ?? '').trim() || 'itemgubbins';
   const mqttClientId = (env.ITEMGUBBINS_BRIDGE_MQTT_CLIENT_ID ?? '').trim() || 'itemgubbins-bridge';
-  const mqttDiscovery = parseBool(env.ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY, false, 'ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY');
+  const mqttDiscovery = parseBool(
+    env.ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY,
+    false,
+    'ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY',
+  );
   const mqttDiscoveryPrefix = (env.ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY_PREFIX ?? '').trim() || 'homeassistant';
   const mqttStateFile = (env.ITEMGUBBINS_BRIDGE_MQTT_STATE_FILE ?? '').trim() || undefined;
   const homeAssistant = parseBool(env.ITEMGUBBINS_BRIDGE_HA, false, 'ITEMGUBBINS_BRIDGE_HA');

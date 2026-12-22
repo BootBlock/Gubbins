@@ -725,8 +725,8 @@ export function SyncScreen() {
               single file, then restore it later on this or another device. Choose exactly what to include.
             </p>
             <p className="text-sm text-muted-foreground">
-              itemGubbins stores its data separately in each browser, so this is also how you move your library
-              between them — export here, then restore in the other browser (e.g. Firefox to Edge).
+              itemGubbins stores its data separately in each browser, so this is also how you move your
+              library between them — export here, then restore in the other browser (e.g. Firefox to Edge).
             </p>
             <Tooltip
               content="Create a complete `.zip` backup (data + images + settings) or restore a previously saved backup."
@@ -754,8 +754,8 @@ export function SyncScreen() {
                 Push to bridge
               </h2>
               <p className="text-sm text-muted-foreground">
-                Send your whole inventory to an itemGubbins query bridge (e.g. for Home Assistant) over your local
-                network, without needing a shared folder. The bridge must have pushes enabled (
+                Send your whole inventory to an itemGubbins query bridge (e.g. for Home Assistant) over your
+                local network, without needing a shared folder. The bridge must have pushes enabled (
                 <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on</code>).{' '}
                 {/* The sentence about where the URL and token are kept describes fields that are
                 only rendered for `bridge:write`. Saying it to a role that cannot see them

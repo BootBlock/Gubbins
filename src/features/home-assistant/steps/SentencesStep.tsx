@@ -165,8 +165,8 @@ export function SentencesStep() {
         </ul>
         <Banner tone="info" icon={<InfoIcon />}>
           "Talk to Home Assistant" requires Home Assistant to be linked to Google Assistant (via Nabu Casa
-          Home Assistant Cloud, or the manual Google Assistant integration). The itemGubbins phrases still come
-          from the wiring you chose above — the Routine only opens the door to Assist.
+          Home Assistant Cloud, or the manual Google Assistant integration). The itemGubbins phrases still
+          come from the wiring you chose above — the Routine only opens the door to Assist.
         </Banner>
       </StepCard>
 

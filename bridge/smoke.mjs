@@ -160,7 +160,9 @@ async function smokeMcp() {
   const search = responses.get(3)?.result;
   const matches = search?.structuredContent?.matches;
   if (search?.isError !== false || !Array.isArray(matches) || matches.length === 0) {
-    fail(`itemgubbins_search over the fixture returned no matches (${JSON.stringify(search)?.slice(0, 200)})`);
+    fail(
+      `itemgubbins_search over the fixture returned no matches (${JSON.stringify(search)?.slice(0, 200)})`,
+    );
   }
   log(
     `mcp.mjs OK — ${tools.length} tools; itemgubbins_search matched "${matches[0].name}"; ` +

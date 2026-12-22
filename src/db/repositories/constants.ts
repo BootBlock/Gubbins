@@ -724,9 +724,12 @@ export const SYSTEM_USER_DISPLAY_NAME = 'System';
  * in the UI so a fresh database and this constant can never drift; the display layer renders it
  * translated while it still equals this shipped value (see `builtin-user-labels.ts`), exactly as
  * a built-in role's description does.
+ *
+ * It uses the app's former name on purpose. It is part of what `BASELINE_REVISION` fingerprints,
+ * so a change to it would make every existing database look incompatible.
  */
 export const SYSTEM_USER_DESCRIPTION =
-  'The automated actor itemGubbins signs its own actions as — scheduled maintenance, imports and sync reconciliation. It never signs in and has no password.';
+  'The automated actor Gubbins signs its own actions as — scheduled maintenance, imports and sync reconciliation. It never signs in and has no password.';
 
 /**
  * Fixed, well-known identifier for the seeded **Admin** user (issue #79, plan §2.2). Constant

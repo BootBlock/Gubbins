@@ -107,7 +107,7 @@ public/ocr/
 .claude
 
 # Drive.NET workspace artefacts.
-.drive-net/
+**/.drive-net/
 
 # Local artefacts of the developer tooling.
 scripts/.smoke-screenshot.png

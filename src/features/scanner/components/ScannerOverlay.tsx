@@ -923,9 +923,9 @@ function ScannerOverlayInner({
             <li className="flex gap-3">
               <QrCodeIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span>
-                <span className="font-medium">itemGubbins labels</span> — the QR codes you print for your items
-                and locations. Scanning an item opens it to adjust, check out or move; scanning a location
-                jumps straight to it.
+                <span className="font-medium">itemGubbins labels</span> — the QR codes you print for your
+                items and locations. Scanning an item opens it to adjust, check out or move; scanning a
+                location jumps straight to it.
               </span>
             </li>
             <li className="flex gap-3">
@@ -938,9 +938,9 @@ function ScannerOverlayInner({
             <li className="flex gap-3">
               <SerialisedIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span>
-                <span className="font-medium">Product barcodes</span> — a shop's EAN or UPC barcode. itemGubbins
-                finds the item that already carries it, or offers to add a new item with the barcode saved to
-                it — and can look the product up to fill in its name and brand.
+                <span className="font-medium">Product barcodes</span> — a shop's EAN or UPC barcode.
+                itemGubbins finds the item that already carries it, or offers to add a new item with the
+                barcode saved to it — and can look the product up to fill in its name and brand.
               </span>
             </li>
             <li className="flex gap-3" data-testid="scanner-help-other-codes">

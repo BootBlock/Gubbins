@@ -127,7 +127,8 @@ function mockOpfs(
       if (size === 'unreadable') throw new DOMException('Access denied.', 'NoModificationAllowedError');
     }
     return {
-      getFile: async () => new File([new Uint8Array(typeof size === 'number' ? size : 0)], 'itemgubbins.sqlite3'),
+      getFile: async () =>
+        new File([new Uint8Array(typeof size === 'number' ? size : 0)], 'itemgubbins.sqlite3'),
       createWritable: async () => ({
         write: vi.fn(async () => {
           if (options.failAt === 'write') failWith('Quota exceeded.', 'QuotaExceededError');

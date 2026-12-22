@@ -38,6 +38,13 @@ export const SAHPOOL_VFS = 'opfs-sahpool';
  */
 export const SAHPOOL_DIRECTORY = '.itemgubbins-sahpool';
 
+/**
+ * The names the app used before it was renamed from Gubbins. A database found under one of them is
+ * adopted at boot (see `legacy-database.ts`), so it counts as this origin's database until then.
+ */
+export const LEGACY_DB_BASENAME = 'gubbins.sqlite3';
+export const LEGACY_SAHPOOL_DIRECTORY = '.gubbins-sahpool';
+
 /** {@link DB_FILENAME} without its leading slash — the OPFS entry name. */
 export const DB_BASENAME = DB_FILENAME.replace(/^\//, '');
 
@@ -64,17 +71,24 @@ export type DbStorageLayout = 'opfs' | 'sahpool' | 'none';
  * managed to use.
  */
 export async function detectDbStorageLayout(): Promise<DbStorageLayout> {
-  const file = await readPlainDatabaseFile();
-  if (file && file.size > 0) return 'opfs';
+  for (const name of [DB_BASENAME, LEGACY_DB_BASENAME]) {
+    const file = await readPlainDatabaseFile(name);
+    if (file && file.size > 0) return 'opfs';
+  }
   return (await hasSahPoolStore()) ? 'sahpool' : 'none';
 }
 
 /** True when the SAHPool VFS has a store on this origin (whether or not it holds a database). */
 export async function hasSahPoolStore(): Promise<boolean> {
+  return (await hasDirectory(SAHPOOL_DIRECTORY)) || (await hasDirectory(LEGACY_SAHPOOL_DIRECTORY));
+}
+
+/** True when the OPFS root holds a directory of this name. */
+export async function hasDirectory(name: string): Promise<boolean> {
   const root = await opfsRoot();
   if (!root) return false;
   try {
-    await root.getDirectoryHandle(SAHPOOL_DIRECTORY);
+    await root.getDirectoryHandle(name);
     return true;
   } catch {
     // Absent, or OPFS refused the lookup — either way there is no pool to read.
@@ -89,11 +103,11 @@ export async function hasSahPoolStore(): Promise<boolean> {
  * there and could not be read, so the failure reaches the caller: a restore that swallowed it
  * would overwrite data no copy exists of (issue #198).
  */
-export async function readPlainDatabaseFile(): Promise<File | null> {
+export async function readPlainDatabaseFile(name: string = DB_BASENAME): Promise<File | null> {
   const root = await opfsRoot();
   if (!root) return null;
   try {
-    const handle = await root.getFileHandle(DB_BASENAME);
+    const handle = await root.getFileHandle(name);
     return await handle.getFile();
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotFoundError') return null;
@@ -166,11 +180,14 @@ export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWr
 export async function deletePlainDatabaseFiles(): Promise<void> {
   const root = await opfsRoot();
   if (!root) return;
-  for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
-    try {
-      await root.removeEntry(`${DB_BASENAME}${suffix}`);
-    } catch {
-      // Not present, or held open — the caller has other passes at it.
+  // The old name goes too: a purge that left it behind would see it adopted on the next boot.
+  for (const name of [DB_BASENAME, LEGACY_DB_BASENAME]) {
+    for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
+      try {
+        await root.removeEntry(`${name}${suffix}`);
+      } catch {
+        // Not present, or held open — the caller has other passes at it.
+      }
     }
   }
 }
@@ -179,11 +196,13 @@ export async function deletePlainDatabaseFiles(): Promise<void> {
 export async function deleteSahPoolStore(): Promise<void> {
   const root = await opfsRoot();
   if (!root) return;
-  try {
-    await root.removeEntry(SAHPOOL_DIRECTORY, { recursive: true });
-  } catch {
-    // Absent, or a sync access handle is still open on one of its files — the worker-side
-    // wipe is the authoritative half of the purge; this is the backstop.
+  for (const name of [SAHPOOL_DIRECTORY, LEGACY_SAHPOOL_DIRECTORY]) {
+    try {
+      await root.removeEntry(name, { recursive: true });
+    } catch {
+      // Absent, or a sync access handle is still open on one of its files — the worker-side
+      // wipe is the authoritative half of the purge; this is the backstop.
+    }
   }
 }
 

@@ -377,8 +377,8 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
                 This file was made by a different version of itemGubbins — nothing has been changed.
               </p>
               <p className="mt-1">
-                itemGubbins is pre-release and cannot open a database built by another version, so restoring this
-                one would leave it unable to start. Use{' '}
+                itemGubbins is pre-release and cannot open a database built by another version, so restoring
+                this one would leave it unable to start. Use{' '}
                 <span className="font-medium">Back up everything (.zip)</span> above instead, then restore
                 that with <span className="font-medium">Merge</span> once itemGubbins is running — that brings
                 your records across a change of database shape.

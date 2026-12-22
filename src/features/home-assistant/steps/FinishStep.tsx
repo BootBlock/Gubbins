@@ -127,12 +127,16 @@ export function FinishStep() {
                 <span className="text-foreground">"where is my M3 bolt"</span> before your own wording.
               </li>
             </ul>
-            <Banner tone="info" icon={<InfoIcon />} heading="Upgrading from an older itemGubbins integration?">
+            <Banner
+              tone="info"
+              icon={<InfoIcon />}
+              heading="Upgrading from an older itemGubbins integration?"
+            >
               If your HA logs show <code className="rounded bg-secondary/60 px-1">AttributeError</code> or{' '}
               <code className="rounded bg-secondary/60 px-1">ImportError</code> from a{' '}
-              <code className="rounded bg-secondary/60 px-1">custom_components/itemgubbins</code> you installed
-              long ago, remove that old copy (and reinstall via HACS if you want the integration). A stale,
-              incompatible component can stop the intent engine from loading.
+              <code className="rounded bg-secondary/60 px-1">custom_components/itemgubbins</code> you
+              installed long ago, remove that old copy (and reinstall via HACS if you want the integration). A
+              stale, incompatible component can stop the intent engine from loading.
             </Banner>
           </BranchPanel>
         ) : trouble === 'google' ? (

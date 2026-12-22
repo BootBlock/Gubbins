@@ -43,14 +43,14 @@ export function BridgeStep() {
     <div className="space-y-6">
       <StepCard title="What the bridge is" icon={<ServerIcon />}>
         <p className="text-sm text-muted-foreground">
-          itemGubbins runs entirely in your browser, so it can't host a network address that Home Assistant can
-          call. The <span className="text-foreground">bridge</span> is a tiny companion service that closes
-          that gap: it reads a copy of your data and answers read-only questions over HTTP. It has no database
-          of its own and never writes to your inventory.
+          itemGubbins runs entirely in your browser, so it can't host a network address that Home Assistant
+          can call. The <span className="text-foreground">bridge</span> is a tiny companion service that
+          closes that gap: it reads a copy of your data and answers read-only questions over HTTP. It has no
+          database of its own and never writes to your inventory.
         </p>
         <p className="text-sm text-muted-foreground">
-          It ships <span className="text-foreground">inside the itemGubbins repository</span>, so first get a copy
-          onto the machine that will run it, then install the toolchain it borrows:
+          It ships <span className="text-foreground">inside the itemGubbins repository</span>, so first get a
+          copy onto the machine that will run it, then install the toolchain it borrows:
         </p>
         <CommandBlock
           label="clone and install command"
@@ -91,9 +91,9 @@ export function BridgeStep() {
                 We'll bind the bridge to <code className="rounded bg-secondary/60 px-1">0.0.0.0</code> so
                 other machines on your network can reach it. Note the bridge machine's LAN address (e.g.{' '}
                 <code className="rounded bg-secondary/60 px-1">192.0.2.10</code> or{' '}
-                <code className="rounded bg-secondary/60 px-1">itemgubbins.local</code>) — you'll give it to Home
-                Assistant on the "Connect" step. Keep your firewall tight; only expose it on a network you
-                trust.
+                <code className="rounded bg-secondary/60 px-1">itemgubbins.local</code>) — you'll give it to
+                Home Assistant on the "Connect" step. Keep your firewall tight; only expose it on a network
+                you trust.
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -169,8 +169,8 @@ export function BridgeStep() {
                 For an always-on Linux host, run it as a hardened systemd service. The repository ships an
                 example unit and env file. In short: put a checkout at{' '}
                 <code className="rounded bg-secondary/60 px-1">/opt/itemgubbins</code>, create{' '}
-                <code className="rounded bg-secondary/60 px-1">/etc/itemgubbins-bridge.env</code> (holding your
-                token), install the unit, then:
+                <code className="rounded bg-secondary/60 px-1">/etc/itemgubbins-bridge.env</code> (holding
+                your token), install the unit, then:
               </p>
               <CommandBlock
                 label="systemd env file contents"
@@ -266,10 +266,10 @@ export function BridgeStep() {
       <StepCard title="Optional: read a scale from Home Assistant" icon={<ScaleIcon />}>
         <p className="text-sm text-muted-foreground">
           If you already have a scale exposed to Home Assistant, the bridge can read it for you. With this
-          turned on, itemGubbins' <span className="text-foreground">Count by weight</span> dialog gains a scale
-          picker and a <span className="text-foreground">Read the scale</span> button that pulls the live
-          weight straight into the "Weight on scale" field — instead of you reading the display and typing the
-          figure in.
+          turned on, itemGubbins' <span className="text-foreground">Count by weight</span> dialog gains a
+          scale picker and a <span className="text-foreground">Read the scale</span> button that pulls the
+          live weight straight into the "Weight on scale" field — instead of you reading the display and
+          typing the figure in.
         </p>
         <p className="text-sm text-muted-foreground">
           It is <span className="text-foreground">off unless you switch it on</span>, and typing the weight by
@@ -282,17 +282,17 @@ export function BridgeStep() {
           caption="added to bridge/.env"
         />
         <p className="text-sm text-muted-foreground">
-          <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HA_URL</code> is your Home Assistant's
-          own address. The token is a <span className="text-foreground">Home Assistant</span> long-lived
-          access token — a different secret from the bridge token above. Create one from your Home Assistant{' '}
-          <span className="text-foreground">profile → Security → Long-lived access tokens</span>, and prefer
-          an account that has only the access it needs over your main administrator login.
+          <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HA_URL</code> is your Home
+          Assistant's own address. The token is a <span className="text-foreground">Home Assistant</span>{' '}
+          long-lived access token — a different secret from the bridge token above. Create one from your Home
+          Assistant <span className="text-foreground">profile → Security → Long-lived access tokens</span>,
+          and prefer an account that has only the access it needs over your main administrator login.
         </p>
         <p className="text-sm text-muted-foreground">
           If you'd rather not type the address, add{' '}
-          <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HA_DISCOVERY=on</code> and leave the
-          URL line out — the bridge looks for Home Assistant on your network at startup and uses the address
-          it advertises. A URL you set yourself always wins, and the token is still needed either way.
+          <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HA_DISCOVERY=on</code> and leave
+          the URL line out — the bridge looks for Home Assistant on your network at startup and uses the
+          address it advertises. A URL you set yourself always wins, and the token is still needed either way.
         </p>
         <Banner tone="info" icon={<InfoIcon />} heading="The Home Assistant token stays on the bridge">
           It lives in the bridge's env file and never reaches the app — the app only ever receives the

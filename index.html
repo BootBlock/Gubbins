@@ -20,6 +20,12 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
     <!--
+      Adopts the settings an existing user saved under the app's former name, before any store
+      reads them. See public/adopt-gubbins-storage.js.
+    -->
+    <script src="/adopt-gubbins-storage.js"></script>
+
+    <!--
       Cross-origin isolation bootstrap (spec §2.2.6). Kept in an external `'self'` file
       (not inline) so the Content-Security-Policy can forbid inline script entirely. See
       public/coi-bootstrap.js and src/csp.ts.

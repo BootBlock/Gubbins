@@ -15,7 +15,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const initModule = vi.hoisted(() => vi.fn());
 vi.mock('@sqlite.org/sqlite-wasm', () => ({ default: initModule }));
 
-import { SAHPOOL_DIRECTORY } from '../db-storage';
+import { LEGACY_SAHPOOL_DIRECTORY, SAHPOOL_DIRECTORY } from '../db-storage';
 
 /** A stand-in database handle: the bootstrap only PRAGMAs and probes FTS5 through it. */
 function fakeDb(label: string) {
@@ -29,8 +29,15 @@ function fakeDb(label: string) {
 
 const sahPoolDb = fakeDb('sahpool');
 const primaryDb = fakeDb('opfs');
-const installOpfsSAHPoolVfs = vi.fn(async () => ({
+/** What each pool holds, by directory, so an adoption can be watched moving a file across. */
+const poolFiles: Record<string, Map<string, Uint8Array>> = {};
+const removeVfs = vi.fn(async (_directory: string) => true);
+const installOpfsSAHPoolVfs = vi.fn(async ({ directory }: { directory: string }) => ({
   vfsName: 'opfs-sahpool',
+  getFileNames: () => [...(poolFiles[directory] ??= new Map()).keys()],
+  exportFile: async (name: string) => poolFiles[directory].get(name),
+  importDb: async (name: string, bytes: Uint8Array) => void poolFiles[directory].set(name, bytes),
+  removeVfs: () => removeVfs(directory),
   OpfsSAHPoolDb: function OpfsSAHPoolDb() {
     return sahPoolDb;
   },
@@ -52,7 +59,7 @@ function stubSqlite(options: { primaryVfs: boolean }) {
 }
 
 /** Configure OPFS: which of the two stores this origin already has, if either. */
-function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
+function stubOpfs(store: 'plain-database' | 'sahpool' | 'legacy-sahpool' | 'empty') {
   vi.stubGlobal('navigator', {
     storage: {
       getDirectory: async () => ({
@@ -61,7 +68,8 @@ function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
           return { getFile: async () => new File([new Uint8Array(4096)], 'itemgubbins.sqlite3') };
         },
         getDirectoryHandle: async (name: string) => {
-          if (store !== 'sahpool' || name !== SAHPOOL_DIRECTORY) {
+          const present = { sahpool: SAHPOOL_DIRECTORY, 'legacy-sahpool': LEGACY_SAHPOOL_DIRECTORY };
+          if (!(store in present) || name !== present[store as keyof typeof present]) {
             throw new DOMException('No such directory.', 'NotFoundError');
           }
           return {};
@@ -80,6 +88,7 @@ async function freshBootstrap() {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+  for (const directory of Object.keys(poolFiles)) delete poolFiles[directory];
 });
 
 describe('bootstrapDatabase — VFS selection', () => {
@@ -126,6 +135,37 @@ describe('bootstrapDatabase — VFS selection', () => {
 
     await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
     expect(installOpfsSAHPoolVfs).not.toHaveBeenCalled();
+  });
+});
+
+describe('a fallback database from before the rename', () => {
+  const OLD = '/gubbins.sqlite3';
+  const CURRENT = '/itemgubbins.sqlite3';
+
+  it('is copied into the current pool, and the old pool is then removed', async () => {
+    stubSqlite({ primaryVfs: true });
+    stubOpfs('legacy-sahpool');
+    poolFiles[LEGACY_SAHPOOL_DIRECTORY] = new Map([[OLD, new Uint8Array([1, 2])]]);
+
+    const { bootstrapDatabase } = await freshBootstrap();
+
+    // Still the pool, although this browser offers the primary VFS: that is where the data is.
+    expect((await bootstrapDatabase()).vfs).toBe('opfs-sahpool');
+    expect(poolFiles[SAHPOOL_DIRECTORY].get(CURRENT)).toEqual(new Uint8Array([1, 2]));
+    expect(removeVfs).toHaveBeenCalledWith(LEGACY_SAHPOOL_DIRECTORY);
+  });
+
+  it('never replaces a database the current pool already holds', async () => {
+    stubSqlite({ primaryVfs: false });
+    stubOpfs('legacy-sahpool');
+    poolFiles[LEGACY_SAHPOOL_DIRECTORY] = new Map([[OLD, new Uint8Array([1])]]);
+    poolFiles[SAHPOOL_DIRECTORY] = new Map([[CURRENT, new Uint8Array([9])]]);
+
+    const { bootstrapDatabase } = await freshBootstrap();
+    await bootstrapDatabase();
+
+    expect(poolFiles[SAHPOOL_DIRECTORY].get(CURRENT)).toEqual(new Uint8Array([9]));
+    expect(removeVfs).not.toHaveBeenCalled();
   });
 });
 

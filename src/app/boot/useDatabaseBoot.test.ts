@@ -39,6 +39,13 @@ vi.mock('@/db/db-storage', () => ({
   detectDbStorageLayout: () => detectDbStorageLayout(),
 }));
 
+const findLegacyTab = vi.fn(() => Promise.resolve(null as { whenReleased: Promise<void> } | null));
+const adoptLegacyDatabaseFile = vi.fn(() => Promise.resolve());
+vi.mock('@/db/legacy-database', () => ({
+  findLegacyTab: () => findLegacyTab(),
+  adoptLegacyDatabaseFile: () => adoptLegacyDatabaseFile(),
+}));
+
 vi.mock('@/db/client', () => ({
   bootDatabase: () => bootDatabase(),
   countStoredItems: () => countStoredItems(),
@@ -70,6 +77,8 @@ afterEach(() => {
     .mockClear()
     .mockResolvedValue({ cause: 'browser-unsupported', missing: [], signals: {} });
   acquireDatabaseTabLock.mockClear();
+  findLegacyTab.mockReset().mockResolvedValue(null);
+  adoptLegacyDatabaseFile.mockReset().mockResolvedValue(undefined);
   bootDatabase.mockClear().mockResolvedValue({ driver: {}, migration: { from: 0, to: 1, applied: [] } });
   countStoredItems.mockClear().mockResolvedValue(0);
   detectDbStorageLayout.mockClear().mockResolvedValue('none');
@@ -417,6 +426,32 @@ describe('useDatabaseBoot — `schema-too-new` lab flag', () => {
 
     // Nothing on disk was touched: neither the tab lock nor the real database boot ran.
     expect(acquireDatabaseTabLock).not.toHaveBeenCalled();
+    expect(bootDatabase).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDatabaseBoot — a database from before the rename', () => {
+  it('adopts it before the database is opened', async () => {
+    const order: string[] = [];
+    adoptLegacyDatabaseFile.mockImplementation(async () => void order.push('adopt'));
+    bootDatabase.mockImplementation(async () => {
+      order.push('boot');
+      return { driver: {}, migration: { from: 0, to: 1, applied: [] } };
+    });
+
+    const { result } = renderHook(() => useDatabaseBoot());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    expect(order).toEqual(['adopt', 'boot']);
+  });
+
+  it('leaves it alone while a tab running the old build has it open', async () => {
+    findLegacyTab.mockResolvedValue({ whenReleased: new Promise(() => {}) });
+
+    const { result } = renderHook(() => useDatabaseBoot());
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'multi-tab', reason: 'held' }));
+
+    expect(adoptLegacyDatabaseFile).not.toHaveBeenCalled();
     expect(bootDatabase).not.toHaveBeenCalled();
   });
 });

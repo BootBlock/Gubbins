@@ -21,6 +21,7 @@
  * `storage-keys.test.ts` asserts the two agree — so a key added to a group without a registry
  * decision (or the reverse) fails the build rather than drifting.
  */
+import { withCurrentNames } from '@/lib/former-name';
 import {
   DEFAULT_SETTINGS_GROUPS,
   GROUPED_STORAGE_KEYS,
@@ -71,8 +72,9 @@ function scrubSettingValue(key: string, raw: string): string | null {
  */
 export function sanitiseSettingsRecord(record: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
+  const named = withCurrentNames(record);
   for (const key of EXPORTABLE_SETTING_KEYS) {
-    const value = record[key];
+    const value = named[key];
     if (typeof value !== 'string') continue;
     const scrubbed = scrubSettingValue(key, value);
     if (scrubbed !== null) out[key] = scrubbed;

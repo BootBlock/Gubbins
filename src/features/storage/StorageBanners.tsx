@@ -255,8 +255,8 @@ export function StorageBanners() {
         heading="Storage full — saving paused"
         action={manageStorage}
       >
-        itemGubbins has paused all writes to protect your data ({usage} of {quota}, {percent}). Reclaim space to
-        continue.
+        itemGubbins has paused all writes to protect your data ({usage} of {quota}, {percent}). Reclaim space
+        to continue.
       </Banner>,
     );
   } else if (tier === 'critical') {

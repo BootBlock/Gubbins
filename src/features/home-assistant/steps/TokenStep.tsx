@@ -37,9 +37,9 @@ export function TokenStep() {
       <StepCard title="What a token is, and why you need one" icon={<KeyIcon />}>
         <p className="text-sm text-muted-foreground">
           Every request to the bridge — including Home Assistant's — has to present an{' '}
-          <span className="text-foreground">API token</span>. A token belongs to one itemGubbins account and can
-          do exactly what that account can do, no more. That is how the bridge knows who is asking, and it is
-          why anything it changes is recorded against a name rather than "the bridge".
+          <span className="text-foreground">API token</span>. A token belongs to one itemGubbins account and
+          can do exactly what that account can do, no more. That is how the bridge knows who is asking, and it
+          is why anything it changes is recorded against a name rather than "the bridge".
         </p>
         <Banner tone="warning" icon={<SecureIcon />} heading="Treat it like a password">
           Anyone holding this token can reach your inventory over your network as its owner. Don't paste it

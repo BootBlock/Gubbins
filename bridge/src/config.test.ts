@@ -162,7 +162,9 @@ describe('loadConfig (HA-3)', () => {
   });
 
   it('throws when MQTT is on but no broker URL is set', () => {
-    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_MQTT: 'on' })).toThrow(/ITEMGUBBINS_BRIDGE_MQTT_URL/);
+    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_MQTT: 'on' })).toThrow(
+      /ITEMGUBBINS_BRIDGE_MQTT_URL/,
+    );
   });
 
   it('carries the webhook target sources without inlining a secret into config shape', () => {
@@ -176,7 +178,9 @@ describe('loadConfig (HA-3)', () => {
   });
 
   it('rejects a non-boolean events flag', () => {
-    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_EVENTS: 'perhaps' })).toThrow(/ITEMGUBBINS_BRIDGE_EVENTS/);
+    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_EVENTS: 'perhaps' })).toThrow(
+      /ITEMGUBBINS_BRIDGE_EVENTS/,
+    );
   });
 
   it('keeps writes off by default and opts in only when explicitly enabled', () => {
@@ -215,7 +219,9 @@ describe('loadConfig (HA-3)', () => {
 
   it('defaults the stale-reload threshold, allows an override, and allows opting out with 0', () => {
     expect(loadConfig(VALID).staleAfterFailures).toBe(DEFAULT_STALE_AFTER_FAILURES);
-    expect(loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES: '10' }).staleAfterFailures).toBe(10);
+    expect(loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES: '10' }).staleAfterFailures).toBe(
+      10,
+    );
     expect(loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES: '0' }).staleAfterFailures).toBe(0);
     expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES: 'lots' })).toThrow(
       /ITEMGUBBINS_BRIDGE_STALE_AFTER_FAILURES/,
@@ -246,7 +252,9 @@ describe('loadConfig (HA-3)', () => {
   });
 
   it('rejects a non-boolean mDNS flag', () => {
-    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_MDNS: 'maybe' })).toThrow(/ITEMGUBBINS_BRIDGE_MDNS/);
+    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_MDNS: 'maybe' })).toThrow(
+      /ITEMGUBBINS_BRIDGE_MDNS/,
+    );
   });
 
   // Issue #672: the bridge normally mints and remembers its own identity, so both of these stay
@@ -264,8 +272,12 @@ describe('loadConfig (HA-3)', () => {
   // A pinned id that cannot be used must fail startup: silently substituting a different one would
   // present the bridge to its consumers as a *different* bridge, which is the confusion it prevents.
   it('refuses a pinned bridge id that could not travel in an advertisement', () => {
-    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_ID: 'two words' })).toThrow(/ITEMGUBBINS_BRIDGE_ID/);
-    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_ID: 'x'.repeat(65) })).toThrow(/ITEMGUBBINS_BRIDGE_ID/);
+    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_ID: 'two words' })).toThrow(
+      /ITEMGUBBINS_BRIDGE_ID/,
+    );
+    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_ID: 'x'.repeat(65) })).toThrow(
+      /ITEMGUBBINS_BRIDGE_ID/,
+    );
     // Blank is "not pinned", not an error.
     expect(loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_ID: '   ' }).bridgeId).toBeUndefined();
   });
@@ -293,7 +305,9 @@ describe('loadConfig (HA-3)', () => {
   });
 
   it('rejects an out-of-range port', () => {
-    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_PORT: '70000' })).toThrow(/ITEMGUBBINS_BRIDGE_PORT/);
+    expect(() => loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_PORT: '70000' })).toThrow(
+      /ITEMGUBBINS_BRIDGE_PORT/,
+    );
   });
 
   it('honours explicit rate-limit values', () => {
@@ -352,8 +366,11 @@ describe('loadConfig (HA-3)', () => {
     expect(loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_EVENTS: 'on' }).lookupEvents).toBe(false);
     expect(loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_WEBHOOKS: 'on' }).lookupEvents).toBe(false);
     expect(
-      loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_MQTT: 'on', ITEMGUBBINS_BRIDGE_MQTT_URL: 'mqtt://broker.test:1883' })
-        .lookupEvents,
+      loadConfig({
+        ...VALID,
+        ITEMGUBBINS_BRIDGE_MQTT: 'on',
+        ITEMGUBBINS_BRIDGE_MQTT_URL: 'mqtt://broker.test:1883',
+      }).lookupEvents,
     ).toBe(false);
   });
 
@@ -374,7 +391,8 @@ describe('loadConfig (HA-3)', () => {
       loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS: '0' }).lookupEventsDebounceMs,
     ).toBe(0);
     expect(
-      loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS: '99999999' }).lookupEventsDebounceMs,
+      loadConfig({ ...VALID, ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS_DEBOUNCE_MS: '99999999' })
+        .lookupEventsDebounceMs,
     ).toBe(MAX_LOOKUP_DEBOUNCE_MS);
   });
 

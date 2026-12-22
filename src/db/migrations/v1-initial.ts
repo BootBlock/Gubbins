@@ -43,6 +43,10 @@ import { BASELINE_REVISION_KEY, SQL_NOW_MS, baselineFingerprint, type Migration 
 /**
  * v1 — Consolidated baseline schema (the sole migration).
  *
+ * Two comments inside the SQL below still use the app's former name, Gubbins. They are part of the
+ * text that `BASELINE_REVISION` fingerprints, so a change to them would make every existing database
+ * look incompatible.
+ *
  * This single migration builds the **entire current schema** in one step. itemGubbins is
  * pre-release with disposable developer-only data, so it carries no incremental upgrade
  * path from any older on-disk version: every historical migration — the original v1…v24
@@ -285,7 +289,7 @@ const baselineStatements: SqlStatement[] = [
           -- storage deliberately keeps this opaque so the registry can grow without a
           -- schema change.
           permissions TEXT    NOT NULL DEFAULT '[]',
-          -- A role shipped with itemGubbins rather than created by an operator. Built-in roles
+          -- A role shipped with Gubbins rather than created by an operator. Built-in roles
           -- are editable (plan §2.3) but may not be deleted, so a user can never be left
           -- pointing at a role that no longer exists.
           is_builtin  INTEGER NOT NULL DEFAULT 0,
@@ -2600,7 +2604,7 @@ const baselineStatements: SqlStatement[] = [
     sql: `
         CREATE TABLE settings (
           id         TEXT    PRIMARY KEY NOT NULL,  -- '<store key>#<field>' — derived, identical on every device
-          store_key  TEXT    NOT NULL,              -- the persisted store, e.g. 'itemgubbins:preferences'
+          store_key  TEXT    NOT NULL,              -- the persisted store, e.g. 'gubbins:preferences'
           field      TEXT    NOT NULL,              -- the preference's field name within that store
           value      TEXT    NOT NULL,              -- JSON encoding of the value (app-validated on apply)
           created_at INTEGER NOT NULL DEFAULT (${SQL_NOW_MS}),

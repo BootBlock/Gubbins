@@ -144,7 +144,9 @@ describe('ExportWizard — aria-live status-message coverage (Phase 63 / WCAG 4.
     });
 
     expect(screen.getByTestId('export-error-live-region').textContent).toBe('');
-    expect(screen.getByTestId('export-live-region').textContent).toContain('itemgubbins-export-2026-06-30.json');
+    expect(screen.getByTestId('export-live-region').textContent).toContain(
+      'itemgubbins-export-2026-06-30.json',
+    );
   });
 
   it('does not render the wizard when closed', () => {

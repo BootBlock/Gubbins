@@ -17,6 +17,7 @@
  * zips/unzips; everything *decided* about the format lives here.
  */
 import { unzipSync, strFromU8, strToU8 } from 'fflate';
+import { fromFormerName, withCurrentNames } from '@/lib/former-name';
 import { parseBackupJson } from '../sync/backup';
 import { FK_REFS, type FkRef } from '../sync/fk-refs';
 import type { SyncSnapshot } from '../sync/types';
@@ -548,7 +549,8 @@ function parseManifest(entries: Record<string, Uint8Array>): BackupManifest | nu
   } catch {
     return null;
   }
-  if (!isRecord(parsed) || parsed.kind !== BACKUP_MANIFEST_KIND) return null;
+  if (!isRecord(parsed) || typeof parsed.kind !== 'string') return null;
+  if (fromFormerName(parsed.kind) !== BACKUP_MANIFEST_KIND) return null;
 
   const { formatVersion, appVersion, createdAt, baselineRevision, contents, counts } = parsed;
   if (!isCount(formatVersion) || typeof appVersion !== 'string' || !isTimestamp(createdAt)) return null;
@@ -672,7 +674,8 @@ export function verifyBackupIntegrity(input: {
  *
  * @internal Exported for unit tests only.
  */
-export function parseBackupEntries(entries: Record<string, Uint8Array>): ParsedBackup {
+export function parseBackupEntries(archive: Record<string, Uint8Array>): ParsedBackup {
+  const entries = withCurrentNames(archive);
   const snapshotRaw = entries[SNAPSHOT_ENTRY];
   if (!snapshotRaw) {
     throw new InvalidBackupError(`This backup is missing its data file (${SNAPSHOT_ENTRY}).`);

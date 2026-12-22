@@ -25,6 +25,7 @@ import {
 } from '@/lib/env/support-diagnosis';
 import { isolationWaived } from '@/lib/env/isolation-waiver';
 import { detectDbStorageLayout } from '@/db/db-storage';
+import { adoptLegacyDatabaseFile, findLegacyTab } from '@/db/legacy-database';
 import { acquireDatabaseTabLock, type TabLockDenial } from '@/db/tab-lock';
 import { bootDatabase, countStoredItems, type DbBootResult } from '@/db/client';
 import { DbError } from '@/db/errors';
@@ -210,8 +211,18 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
     return;
   }
 
+  // 2a. A tab still running the build from before the rename holds a lock of the old name, so the
+  // guard above cannot see it. Its database must not be adopted while it is open.
+  const legacyTab = await findLegacyTab().catch(() => null);
+  if (legacyTab) {
+    lock.handle.release();
+    commit({ status: 'multi-tab', reason: 'held', whenReleased: legacyTab.whenReleased });
+    return;
+  }
+
   // 3. Boot the database and migrate to the target schema.
   try {
+    await adoptLegacyDatabaseFile();
     const result = await bootDatabase();
 
     // 3a. Was there a database here before this one? Read the marker *before* re-stamping it, and

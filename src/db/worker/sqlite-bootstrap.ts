@@ -25,7 +25,14 @@ import sqlite3InitModule, {
 } from '@sqlite.org/sqlite-wasm';
 import { DbError } from '../errors';
 import { DB_FILENAME } from '../db-file';
-import { OPFS_VFS, SAHPOOL_DIRECTORY, detectDbStorageLayout } from '../db-storage';
+import {
+  LEGACY_DB_BASENAME,
+  LEGACY_SAHPOOL_DIRECTORY,
+  OPFS_VFS,
+  SAHPOOL_DIRECTORY,
+  detectDbStorageLayout,
+  hasDirectory,
+} from '../db-storage';
 import type { DbDiagnostics } from '../rpc/protocol';
 
 /**
@@ -72,19 +79,56 @@ let poolPromise: Promise<SAHPoolUtil> | null = null;
  * what reads, replaces or clears them (see db-file-store.ts).
  */
 export function loadSahPool(): Promise<SAHPoolUtil> {
-  poolPromise ??= loadSqlite3().then((sqlite3) => {
+  poolPromise ??= loadSqlite3().then(async (sqlite3) => {
     if (typeof sqlite3.installOpfsSAHPoolVfs !== 'function') {
       throw new DbError(
         'OPFS_UNAVAILABLE',
         'This SQLite build offers neither the OPFS VFS nor its opfs-sahpool fallback, so itemGubbins has nowhere to store your data.',
       );
     }
-    return sqlite3.installOpfsSAHPoolVfs({
+    const pool = await sqlite3.installOpfsSAHPoolVfs({
       directory: SAHPOOL_DIRECTORY,
       initialCapacity: SAHPOOL_CAPACITY,
     });
+    await adoptLegacyPool(sqlite3, pool);
+    return pool;
   });
   return poolPromise;
+}
+
+/**
+ * Bring in a database the pool stored under the app's former name, Gubbins.
+ *
+ * `importDb` gives the new file its name only after every byte is written, so a database present
+ * in this pool is always whole, and one that is present is never replaced. The old pool is removed
+ * last, so an interruption at any point leaves it in place for the next boot to try again.
+ */
+async function adoptLegacyPool(sqlite3: Sqlite3Static, pool: SAHPoolUtil): Promise<void> {
+  if (pool.getFileNames().includes(DB_FILENAME)) return;
+  if (!(await hasDirectory(LEGACY_SAHPOOL_DIRECTORY))) return;
+  const legacyName = `/${LEGACY_DB_BASENAME}`;
+  const legacy = await sqlite3.installOpfsSAHPoolVfs({
+    name: 'opfs-sahpool-legacy',
+    directory: LEGACY_SAHPOOL_DIRECTORY,
+    initialCapacity: SAHPOOL_CAPACITY,
+  });
+  if (legacy.getFileNames().includes(legacyName)) {
+    // The export copies the database file alone. Reading the schema first makes SQLite roll back
+    // any journal an unclean shutdown left, which would otherwise be lost with the old pool. A
+    // damaged database fails that read and is still copied, so Safe Mode can offer it for rescue.
+    try {
+      const db = new legacy.OpfsSAHPoolDb(legacyName);
+      try {
+        db.exec('SELECT count(*) FROM sqlite_schema;');
+      } finally {
+        db.close();
+      }
+    } catch (error) {
+      console.warn('[itemgubbins] the database stored under the old name did not open cleanly', error);
+    }
+    await pool.importDb(DB_FILENAME, await legacy.exportFile(legacyName));
+  }
+  await legacy.removeVfs();
 }
 
 /** Which VFS a database opened *right now* would live on. */

@@ -4012,7 +4012,9 @@ try {
       const gauge = page.getByLabel('Low-stock gauge threshold');
       await gauge.fill('25');
       await gauge.blur();
-      let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'));
+      let stored = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('itemgubbins:preferences') || '{}'),
+      );
       if (stored?.state?.lowStockQtyThreshold !== 8) {
         throw new Error(`low-stock qty not persisted (got ${stored?.state?.lowStockQtyThreshold})`);
       }

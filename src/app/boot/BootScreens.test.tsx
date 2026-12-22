@@ -183,7 +183,9 @@ describe('DataLossScreen', () => {
   it('says the data is gone, and that itemGubbins did not delete it', () => {
     render(<DataLossScreen loss={loss} onContinue={() => {}} />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Your itemGubbins data is gone' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your itemGubbins data is gone' }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/itemGubbins did not delete it/)).toBeInTheDocument();
     // The line that stops a restore turning into a merge.
     expect(screen.getByText(/before adding anything/)).toBeInTheDocument();

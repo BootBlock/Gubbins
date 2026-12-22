@@ -347,7 +347,10 @@ export async function downloadJsonDump(): Promise<void> {
   };
 
   const json = JSON.stringify(payload, jsonReplacer, 2);
-  downloadBlob(`itemgubbins-safe-export-${fileTimestamp()}.json`, new Blob([json], { type: 'application/json' }));
+  downloadBlob(
+    `itemgubbins-safe-export-${fileTimestamp()}.json`,
+    new Blob([json], { type: 'application/json' }),
+  );
 }
 
 /**

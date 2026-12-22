@@ -134,7 +134,10 @@ describe('applySettings', () => {
     const storage = memoryStorage();
     const written = applySettings(
       {
-        'itemgubbins:preferences': JSON.stringify({ state: { mode: 'dark', baseCurrency: 'USD' }, version: 3 }),
+        'itemgubbins:preferences': JSON.stringify({
+          state: { mode: 'dark', baseCurrency: 'USD' },
+          version: 3,
+        }),
         'itemgubbins:layout': '{"state":{"dashboardLayout":[]}}',
       },
       { ...allSettingsGroups(false), regional: true },
@@ -149,7 +152,10 @@ describe('applySettings', () => {
     // Restoring one group must not blank the others: a wholesale write of a group-filtered blob
     // would leave every unchosen field absent, and the store would re-hydrate them to defaults.
     const storage = memoryStorage({
-      'itemgubbins:preferences': JSON.stringify({ state: { mode: 'light', baseCurrency: 'GBP' }, version: 3 }),
+      'itemgubbins:preferences': JSON.stringify({
+        state: { mode: 'light', baseCurrency: 'GBP' },
+        version: 3,
+      }),
     });
     applySettings(
       { 'itemgubbins:preferences': JSON.stringify({ state: { mode: 'dark' }, version: 3 }) },

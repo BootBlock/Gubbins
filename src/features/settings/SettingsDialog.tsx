@@ -1873,7 +1873,8 @@ function BrandTaglineControl() {
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground" data-testid="brand-tagline-preview">
-        Shows as <span className="font-medium text-foreground">itemGubbins{trimmed ? ` · ${trimmed}` : ''}</span>
+        Shows as{' '}
+        <span className="font-medium text-foreground">itemGubbins{trimmed ? ` · ${trimmed}` : ''}</span>
       </p>
     </div>
   );

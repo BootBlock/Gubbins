@@ -63,8 +63,8 @@ export function ConfigureStep() {
             <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
               <li>
                 Open <span className="text-foreground">Settings → Devices &amp; services</span>. A{' '}
-                <span className="text-foreground">itemGubbins Inventory</span> discovered card should be waiting
-                (the host and port are already filled in).
+                <span className="text-foreground">itemGubbins Inventory</span> discovered card should be
+                waiting (the host and port are already filled in).
               </li>
               <li>
                 Click <span className="text-foreground">Configure</span> and enter just the{' '}
@@ -77,8 +77,8 @@ export function ConfigureStep() {
               No card appeared? mDNS may be blocked between the two machines (VLANs, Wi-Fi client isolation),
               or you didn't start the bridge with{' '}
               <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_MDNS=on</code> and{' '}
-              <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HOST=0.0.0.0</code>. Just add it
-              manually instead — the result is identical.
+              <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HOST=0.0.0.0</code>. Just add
+              it manually instead — the result is identical.
             </Banner>
           </StepCard>
         </BranchPanel>

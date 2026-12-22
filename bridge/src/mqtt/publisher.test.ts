@@ -154,7 +154,10 @@ describe('publishState', () => {
     const benchState = byTopic(fake.published, 'itemgubbins/location/loc-bench/state')!;
     expect(benchState.payload).toBe('');
     expect(benchState.retain).toBe(true);
-    const benchConfig = byTopic(fake.published, 'homeassistant/sensor/itemgubbins/location_loc-bench/config')!;
+    const benchConfig = byTopic(
+      fake.published,
+      'homeassistant/sensor/itemgubbins/location_loc-bench/config',
+    )!;
     expect(benchConfig.payload).toBe('');
     expect(benchConfig.retain).toBe(true);
     // The surviving location is still published normally.
@@ -270,7 +273,9 @@ describe('retained topics remembered across restarts (issue #565)', () => {
     const blanked = fake.published.filter((p) => p.payload === '' && p.retain);
     expect(blanked.map((p) => p.topic)).toContain('old-prefix/location/loc-bench/state');
     expect(blanked.map((p) => p.topic)).toContain('old-prefix/status');
-    expect(blanked.map((p) => p.topic)).toContain('homeassistant/sensor/itemgubbins/location_loc-store/config');
+    expect(blanked.map((p) => p.topic)).toContain(
+      'homeassistant/sensor/itemgubbins/location_loc-store/config',
+    );
     // Nothing is published under the CURRENT prefix by the sweep itself.
     expect(fake.published.some((p) => p.topic.startsWith('itemgubbins/'))).toBe(false);
     // The blanks went out on the wire, so the record may drop them: a second start does not repeat

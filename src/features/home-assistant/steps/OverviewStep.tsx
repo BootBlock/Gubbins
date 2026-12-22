@@ -61,8 +61,8 @@ export function OverviewStep() {
             Home Assistant host itself, a Raspberry Pi, or a NAS.
           </ChecklistItem>
           <ChecklistItem>
-            A checkout of the <span className="text-foreground">itemGubbins repository</span> on that machine (the
-            bridge ships inside it). We'll cover getting it in the next steps.
+            A checkout of the <span className="text-foreground">itemGubbins repository</span> on that machine
+            (the bridge ships inside it). We'll cover getting it in the next steps.
           </ChecklistItem>
           <ChecklistItem>
             A way to talk to it — <span className="text-foreground">Home Assistant's Assist</span> (the HA

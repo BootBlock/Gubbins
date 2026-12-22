@@ -386,6 +386,33 @@ describe('parseBackupEntries', () => {
     expect(parsed.settings).toEqual({ 'itemgubbins:layout': '{"state":{}}' });
   });
 
+  it('reads a backup made before the app was renamed', () => {
+    const built = assembleBackup({
+      snapshot: makeSnapshot(),
+      sqlite: fakeSqlite(),
+      images: [],
+      settings: { 'itemgubbins:layout': '{"state":{}}' },
+      appVersion: '0.33.0',
+      createdAt: 10,
+    });
+    // Every name the old build wrote differently, with the checksums recorded against them.
+    const old = (text: string) => text.replaceAll('itemgubbins', 'gubbins');
+    const settings = strToU8(old(built.files[SETTINGS_ENTRY]));
+    const manifest = JSON.parse(old(built.files[MANIFEST_ENTRY]));
+    manifest.checksums.entries[SETTINGS_ENTRY] = checksumBytes(settings);
+
+    const parsed = parseBackupEntries({
+      [SNAPSHOT_ENTRY]: strToU8(built.files[SNAPSHOT_ENTRY]),
+      [SETTINGS_ENTRY]: settings,
+      [MANIFEST_ENTRY]: strToU8(JSON.stringify(manifest)),
+      'database/gubbins.sqlite3': built.assets[DATABASE_ENTRY],
+    });
+
+    expect(parsed.manifest?.contents.rawSqlite).toBe(true);
+    expect(parsed.sqlite).toEqual(fakeSqlite());
+    expect(parsed.settings).toEqual({ 'itemgubbins:layout': '{"state":{}}' });
+  });
+
   it('throws when the snapshot file is missing', () => {
     expect(() => parseBackupEntries({ [MANIFEST_ENTRY]: strToU8('{}') })).toThrow(InvalidBackupError);
   });
@@ -414,7 +441,9 @@ describe('parseBackupEntries', () => {
       createdAt: 10,
     });
     const entries = toEntries(built.files, built.assets);
-    entries[SETTINGS_ENTRY] = strToU8(JSON.stringify({ 'itemgubbins:auth': 'sneaky', 'itemgubbins:layout': '{}' }));
+    entries[SETTINGS_ENTRY] = strToU8(
+      JSON.stringify({ 'itemgubbins:auth': 'sneaky', 'itemgubbins:layout': '{}' }),
+    );
     const parsed = parseBackupEntries(entries);
     expect(parsed.settings).toEqual({ 'itemgubbins:layout': '{}' }); // auth stripped
   });

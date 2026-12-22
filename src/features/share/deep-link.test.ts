@@ -15,7 +15,9 @@ describe('parseDeepLink', () => {
   });
 
   it('parses an add deep link with title/text/url query params', () => {
-    const intent = parseDeepLink('web+itemgubbins://add?title=Resistor%2010k&url=https%3A%2F%2Fexample.test%2Fr');
+    const intent = parseDeepLink(
+      'web+itemgubbins://add?title=Resistor%2010k&url=https%3A%2F%2Fexample.test%2Fr',
+    );
     expect(intent).toEqual({
       kind: 'add',
       payload: { title: 'Resistor 10k', url: 'https://example.test/r' },

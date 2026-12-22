@@ -169,9 +169,9 @@ describe('resolveLabelBaseUrl (Link host override)', () => {
   });
 
   it('uses a full override URL verbatim, ignoring origin and base path', () => {
-    expect(resolveLabelBaseUrl('https://itemgubbins.local/itemGubbins/', 'http://localhost:5173', '/itemGubbins/')).toBe(
-      'https://itemgubbins.local/itemGubbins/',
-    );
+    expect(
+      resolveLabelBaseUrl('https://itemgubbins.local/itemGubbins/', 'http://localhost:5173', '/itemGubbins/'),
+    ).toBe('https://itemgubbins.local/itemGubbins/');
   });
 
   // Issue #509: the old guess was `http://`, which is not a secure context — itemGubbins cannot boot
@@ -234,7 +234,9 @@ describe('resolveLabelBaseUrl (Link host override)', () => {
   it('returns a hash-only link when there is no origin and no usable override', () => {
     expect(resolveLabelBaseUrl('', null, '/itemGubbins/')).toBe('#');
     // …but an absolute override still resolves without a DOM origin.
-    expect(resolveLabelBaseUrl('https://itemgubbins.local/', null, '/itemGubbins/')).toBe('https://itemgubbins.local/');
+    expect(resolveLabelBaseUrl('https://itemgubbins.local/', null, '/itemGubbins/')).toBe(
+      'https://itemgubbins.local/',
+    );
   });
 });
 
