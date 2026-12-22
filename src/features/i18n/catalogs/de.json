@@ -2529,5 +2529,22 @@
   "legacyPhotos.moved": "Alle Fotos wurden verschoben",
   "legacyPhotos.movedBody": "Die alte Gubbins-App kann sie nicht mehr löschen.",
   "legacyPhotos.dismiss": "Ausblenden",
-  "legacyPhotos.dismissTooltip": "Blendet diesen Hinweis aus, bis itemGubbins neu startet."
+  "legacyPhotos.dismissTooltip": "Blendet diesen Hinweis aus, bis itemGubbins neu startet.",
+  "legacyDatabase.heading": "Auf diesem Gerät gibt es eine eigene Datenbank der alten Gubbins-App",
+  "legacyDatabase.body": "Sie kann Gegenstände enthalten, die nicht in diesem Bestand sind. Speichern Sie eine Kopie und stellen Sie diese Datei dann mit **Merge** wieder her, um sie hinzuzufügen.",
+  "legacyDatabase.save": "Kopie speichern",
+  "legacyDatabase.saving": "Wird gespeichert…",
+  "legacyDatabase.savedHeading": "Eine Kopie der alten Datenbank wurde erstellt",
+  "legacyDatabase.savedBody": "Die Datei heißt {filename}. Um ihren Inhalt zu diesem Bestand hinzuzufügen, öffnen Sie **Sync → Backup & restore** und stellen Sie die Datei mit **Merge** wieder her. Wenn Sie die Datei haben, können Sie die alte Datenbank löschen.",
+  "legacyDatabase.savedIncompleteHeading": "Eine Kopie eines Teils der alten Datenbank wurde erstellt",
+  "legacyDatabase.savedIncompleteBody": "Die Datei heißt {filename}. itemGubbins konnte die alte Datenbank nicht vollständig lesen, daher fehlen in der Datei einige Daten oder Fotos. Um ihren Inhalt zu diesem Bestand hinzuzufügen, öffnen Sie **Sync → Backup & restore** und stellen Sie die Datei mit **Merge** wieder her. Die alte Datenbank bleibt auf diesem Gerät.",
+  "legacyDatabase.delete": "Alte Datenbank löschen",
+  "legacyDatabase.deleting": "Wird gelöscht…",
+  "legacyDatabase.deleted": "Die alte Datenbank wurde gelöscht",
+  "legacyDatabase.deletedBody": "Die Kopie, die Sie gespeichert haben, ist jetzt die einzige.",
+  "legacyDatabase.dismiss": "Ausblenden",
+  "legacyDatabase.dismissTooltip": "Blendet diesen Hinweis aus. Die alte Datenbank bleibt auf diesem Gerät. Der Hinweis erscheint wieder, wenn die alte App sie ändert.",
+  "legacyDatabase.saveFailed": "itemGubbins konnte die Kopie nicht speichern. Die alte Datenbank wurde nicht verändert.",
+  "legacyDatabase.deleteFailed": "itemGubbins konnte die alte Datenbank nicht löschen. Schließen Sie alle Fenster der alten Gubbins-App und versuchen Sie es dann erneut.",
+  "legacyDatabase.changed": "Die alte Gubbins-App hat ihre Datenbank geändert, nachdem Sie die Kopie gespeichert haben. Es wurde nichts gelöscht. Speichern Sie erneut eine Kopie."
 }

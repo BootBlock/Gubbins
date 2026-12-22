@@ -47,6 +47,9 @@ import {
   type DbDiagnostics,
   type DbRequest,
   type DbRequestKind,
+  type LeftoverCopy,
+  type LeftoverDatabase,
+  type LeftoverDeletion,
   type RpcRequestEnvelope,
   type StoredDatabase,
   type VerifyBinaryResult,
@@ -90,6 +93,10 @@ export const RPC_TIMEOUT_MS: Readonly<Record<DbRequest['kind'], number>> = {
   // the worker is wedged. Waiting 30s before falling through to the file-system sweep that
   // follows it would just freeze the recovery path. See POST_TIME_BUDGET_KINDS.
   wipeDatabaseFiles: 5_000,
+  // Whole-database reads too, of a database other than the open one.
+  findLeftoverDatabases: 300_000,
+  copyLeftoverDatabase: 300_000,
+  deleteLeftoverDatabase: 300_000,
   // Reads, reconciles and rewrites the whole syncable database (#173), so it is budgeted like
   // the other whole-database operations rather than like a query.
   snapshotMerge: 300_000,
@@ -240,6 +247,21 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
   /** Clear the stored database and its sidecars through the VFS that owns them (issue #255). */
   async wipeDatabaseFiles(): Promise<void> {
     await this.#send<null>({ kind: 'wipeDatabaseFiles' });
+  }
+
+  /** The databases under the app's former name beside the open one, except the `ignored` fingerprints. */
+  findLeftoverDatabases(ignored: readonly string[]): Promise<readonly LeftoverDatabase[]> {
+    return this.#send<readonly LeftoverDatabase[]>({ kind: 'findLeftoverDatabases', ignored });
+  }
+
+  /** Read all of one of them, for a backup. `null` when it is gone. */
+  copyLeftoverDatabase(store: LeftoverDatabase['store']): Promise<LeftoverCopy | null> {
+    return this.#send<LeftoverCopy | null>({ kind: 'copyLeftoverDatabase', store });
+  }
+
+  /** Delete one of them, if it is still what the copy with this `digest` was made from. */
+  deleteLeftoverDatabase(store: LeftoverDatabase['store'], digest: string): Promise<LeftoverDeletion> {
+    return this.#send<LeftoverDeletion>({ kind: 'deleteLeftoverDatabase', store, digest });
   }
 
   /**

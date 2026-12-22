@@ -37,6 +37,9 @@ export const FORMER_FS_HANDLE_DB = 'gubbins-fs';
  */
 export const STORAGE_ADOPTED_KEY = 'itemgubbins:former-name-adopted';
 
+/** Which databases of the former app the user chose not to be told about: see `features/legacy-data`. */
+export const LEFTOVER_DISMISSED_KEY = 'itemgubbins:former-database-dismissed';
+
 /**
  * Set once the photos are adopted from the directory shared with the build from before the rename: a
  * list of the ones that are still there because they could not be moved. See `image-directories.ts`.

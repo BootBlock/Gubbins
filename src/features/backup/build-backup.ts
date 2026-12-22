@@ -22,6 +22,7 @@ import {
   filterSnapshot,
   type BackupManifest,
   type BackupSelection,
+  type BackupSources,
 } from './backup-format';
 import { collectSettings } from './backup-settings';
 
@@ -150,20 +151,15 @@ export async function createBackup(
   const collected = selection.settings ? collectSettings(selection.settingGroups) : null;
   const settings = collected && Object.keys(collected).length > 0 ? collected : null;
 
-  const { files, assets, manifest } = assembleBackup({
+  const { blob, manifest } = await zipBackup({
     snapshot,
     sqlite,
     images,
     settings,
-    appVersion: APP_VERSION,
     // Stamp the schema baseline this database was built from, so a later `replace` restore can
     // refuse an incompatible backup before it overwrites anything (issue #84).
     baselineRevision: rescue ? await readBaselineStamp(driver) : BASELINE_REVISION,
-    createdAt: Date.now(),
   });
-
-  const zip = await zipInVaultWorker(files, assets);
-  const blob = new Blob([zip as BlobPart], { type: 'application/zip' });
   const filename = options.save?.saver.filename ?? backupFilename(options.filenamePrefix);
   let secured = false;
   if (options.save) {
@@ -171,7 +167,20 @@ export async function createBackup(
   } else {
     downloadBlob(filename, blob);
   }
-  return { filename, size: zip.byteLength, manifest, skipped, secured };
+  return { filename, size: blob.size, manifest, skipped, secured };
+}
+
+/** Make the backup file itself, from parts that were already read. */
+export async function zipBackup(
+  parts: Omit<BackupSources, 'appVersion' | 'createdAt'>,
+): Promise<{ readonly blob: Blob; readonly manifest: BackupManifest }> {
+  const { files, assets, manifest } = assembleBackup({
+    ...parts,
+    appVersion: APP_VERSION,
+    createdAt: Date.now(),
+  });
+  const zip = await zipInVaultWorker(files, assets);
+  return { blob: new Blob([zip as BlobPart], { type: 'application/zip' }), manifest };
 }
 
 /**
@@ -197,7 +206,7 @@ async function readBaselineStamp(driver: ReturnType<typeof getDatabaseDriver>): 
 }
 
 /** Manifest stamp for a database whose own baseline fingerprint could not be read. */
-const UNKNOWN_BASELINE_REVISION = 'unknown';
+export const UNKNOWN_BASELINE_REVISION = 'unknown';
 
 /**
  * Build the restorable backup offered by the crash and boot-failure screens (issue #197).

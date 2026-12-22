@@ -104,8 +104,12 @@ export const TABLE_FILTER: Partial<Record<SyncTable, string>> = {
  * - `roles` — built-in roles are *not* excluded from reading: they are editable, so their
  *   edits must propagate. They are only undeletable, so the wipe spares them and the
  *   subsequent `INSERT OR REPLACE` restores the remote's version in place.
+ *
+ * These are also the rows that a new database has from the start, which is how
+ * `db/worker/leftover-database.ts` tells an unused database from one with content. Its test fails when a
+ * new database gets other rows.
  */
-const WIPE_FILTER: Partial<Record<SyncTable, string>> = {
+export const WIPE_FILTER: Partial<Record<SyncTable, string>> = {
   locations: 'is_system = 0',
   users: "kind = 'normal'",
   roles: 'is_builtin = 0',

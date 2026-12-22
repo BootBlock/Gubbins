@@ -28,7 +28,7 @@
  * quietly falling out of both curated lists.
  */
 
-import { FORMER_IMAGES_ADOPTED_KEY, STORAGE_ADOPTED_KEY } from './former-name';
+import { FORMER_IMAGES_ADOPTED_KEY, LEFTOVER_DISMISSED_KEY, STORAGE_ADOPTED_KEY } from './former-name';
 
 /**
  * The erase targets that own local keys. A subset of `EraseTargetId`: `erase-targets.ts` reads
@@ -331,6 +331,14 @@ export const STORAGE_KEYS = [
     eraseGroup: null,
     backupIncluded: false,
     note: 'Proof that the settings saved under the former name were adopted. Clearing it on its own would let an old copy of the app replace newer settings, and it says nothing about any other device.',
+  },
+  {
+    key: LEFTOVER_DISMISSED_KEY,
+    store: 'features/legacy-data',
+    storage: 'local',
+    eraseGroup: null,
+    backupIncluded: false,
+    note: 'Which databases of the former app the user chose not to be told about. It describes files on this device only, and clearing it would only show the notice again.',
   },
   {
     key: FORMER_IMAGES_ADOPTED_KEY,

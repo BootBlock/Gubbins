@@ -2529,5 +2529,22 @@
   "legacyPhotos.moved": "All photos have moved",
   "legacyPhotos.movedBody": "The old Gubbins app can no longer delete them.",
   "legacyPhotos.dismiss": "Dismiss",
-  "legacyPhotos.dismissTooltip": "Hides this notice until itemGubbins starts again."
+  "legacyPhotos.dismissTooltip": "Hides this notice until itemGubbins starts again.",
+  "legacyDatabase.heading": "This device has a separate database from the old Gubbins app",
+  "legacyDatabase.body": "It can contain items that are not in this inventory. Save a copy, then restore that file with **Merge** to add them.",
+  "legacyDatabase.save": "Save a copy",
+  "legacyDatabase.saving": "Saving…",
+  "legacyDatabase.savedHeading": "A copy of the old database was made",
+  "legacyDatabase.savedBody": "The file is {filename}. To add its contents to this inventory, open **Sync → Backup & restore** and restore the file with **Merge**. When you have the file, you can delete the old database.",
+  "legacyDatabase.savedIncompleteHeading": "A copy of part of the old database was made",
+  "legacyDatabase.savedIncompleteBody": "The file is {filename}. itemGubbins could not read all of the old database, so some data or photos are not in the file. To add its contents to this inventory, open **Sync → Backup & restore** and restore the file with **Merge**. The old database stays on this device.",
+  "legacyDatabase.delete": "Delete the old database",
+  "legacyDatabase.deleting": "Deleting…",
+  "legacyDatabase.deleted": "The old database was deleted",
+  "legacyDatabase.deletedBody": "The copy that you saved is now the only one.",
+  "legacyDatabase.dismiss": "Dismiss",
+  "legacyDatabase.dismissTooltip": "Hides this notice. The old database stays on this device. The notice comes back if the old app changes it.",
+  "legacyDatabase.saveFailed": "itemGubbins could not save the copy. The old database has not changed.",
+  "legacyDatabase.deleteFailed": "itemGubbins could not delete the old database. Close every window of the old Gubbins app, then try again.",
+  "legacyDatabase.changed": "The old Gubbins app changed its database after you saved the copy, so nothing was deleted. Save a copy again."
 }

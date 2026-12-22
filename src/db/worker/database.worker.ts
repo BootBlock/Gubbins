@@ -23,6 +23,7 @@ import {
   type BootstrapResult,
 } from './sqlite-bootstrap';
 import { readDatabaseFile, wipeDatabaseFiles, writeDatabaseFile } from './db-file-store';
+import { copyLeftoverDatabase, deleteLeftoverDatabase, findLeftoverDatabases } from './leftover-database';
 import { verifySqliteBinary } from './verify-binary';
 import { buildOf, type StartPlan } from '../db-storage';
 import { DbError } from '../errors';
@@ -91,6 +92,17 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     closeConnection();
     await wipeDatabaseFiles();
     return null;
+  }
+
+  // Another database altogether, so the open one has no part in it.
+  if (request.kind === 'findLeftoverDatabases') {
+    return findLeftoverDatabases(request.ignored);
+  }
+  if (request.kind === 'copyLeftoverDatabase') {
+    return copyLeftoverDatabase(request.store);
+  }
+  if (request.kind === 'deleteLeftoverDatabase') {
+    return deleteLeftoverDatabase(request.store, request.digest);
   }
 
   const active = await openFor(request);

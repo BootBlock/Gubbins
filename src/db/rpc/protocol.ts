@@ -9,8 +9,9 @@
  */
 import { isSerializedDbError, type SerializedDbError } from '../errors';
 import type { SqlParams, SqlStatement, SqlRow, SqlExecuteResult } from './driver';
-import type { DatabaseBuild, StartPlan } from '../db-storage';
+import type { DatabaseBuild, DatabaseLocation, StartPlan } from '../db-storage';
 import type { SnapshotMergeRequest, SnapshotMergeResult } from '@/features/sync/merge';
+import type { SyncSnapshot } from '@/features/sync/types';
 
 /** Snapshot of the live database/VFS state, returned by `init` and `diagnostics`. */
 export interface DbDiagnostics {
@@ -47,6 +48,32 @@ export interface WriteDatabaseFileResult {
   readonly staleSidecar: string | null;
 }
 
+/** A database under the app's former name, beside this build's own: see `worker/leftover-database.ts`. */
+export interface LeftoverDatabase {
+  readonly store: DatabaseLocation['store'];
+  /** Another value whenever the database was changed. */
+  readonly fingerprint: string;
+  /** False when nobody put anything in it. */
+  readonly hasContent: boolean;
+}
+
+/** Everything that a backup needs from a {@link LeftoverDatabase}. */
+export interface LeftoverCopy {
+  /** The database file, with its journal applied. */
+  readonly bytes: Uint8Array;
+  /** The same data in the portable form that a backup is merged from. */
+  readonly snapshot: SyncSnapshot;
+  /** What built it, or `null` where it does not say. */
+  readonly baselineRevision: string | null;
+  /** False when some of it could not be read, so that this is not a reason to delete the original. */
+  readonly complete: boolean;
+  /** Identifies the content that was copied, for `deleteLeftoverDatabase`. */
+  readonly digest: string;
+}
+
+/** `changed` means that it is not the database that was copied, and that nothing was deleted. */
+export type LeftoverDeletion = 'deleted' | 'changed';
+
 /** The request union — every supported worker operation. */
 export type DbRequest =
   /** Open the database. `expected` is the build that has it, as `checkLegacyAdoption` said. */
@@ -69,6 +96,14 @@ export type DbRequest =
   | { readonly kind: 'findDatabaseBuild' }
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }
   | { readonly kind: 'wipeDatabaseFiles' }
+  /** The three operations on a database of the former name beside this build's own. */
+  | { readonly kind: 'findLeftoverDatabases'; readonly ignored: readonly string[] }
+  | { readonly kind: 'copyLeftoverDatabase'; readonly store: LeftoverDatabase['store'] }
+  | {
+      readonly kind: 'deleteLeftoverDatabase';
+      readonly store: LeftoverDatabase['store'];
+      readonly digest: string;
+    }
   /**
    * Issue #173: run a whole sync merge in the worker — read the local snapshot, reconcile it
    * against the remote, apply the plan, and return the merged snapshot to push. A coarser
@@ -126,6 +161,9 @@ export interface DbResultMap {
   readonly findDatabaseBuild: DatabaseBuild | null;
   readonly writeDatabaseFile: WriteDatabaseFileResult;
   readonly wipeDatabaseFiles: null;
+  readonly findLeftoverDatabases: readonly LeftoverDatabase[];
+  readonly copyLeftoverDatabase: LeftoverCopy | null;
+  readonly deleteLeftoverDatabase: LeftoverDeletion;
   /** The merged snapshot plus the merge's counters, ready to push (#173). */
   readonly snapshotMerge: SnapshotMergeResult;
   readonly close: null;

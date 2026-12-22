@@ -119,7 +119,14 @@ export interface SafeSave {
  * and go back to treating an unobserved side effect as a completed backup.
  */
 export async function saveBeforeDestroying(blob: Blob, save: SafeSave): Promise<boolean> {
-  const outcome = await save.saver.save(blob);
+  return await mayDestroyOriginal(await save.saver.save(blob), save);
+}
+
+/**
+ * The same question for a caller whose user saves first and decides to delete later: given how the save
+ * went, may the original be destroyed now?
+ */
+export async function mayDestroyOriginal(outcome: SaveOutcome, save: SafeSave): Promise<boolean> {
   switch (outcome) {
     case 'saved':
       return true;

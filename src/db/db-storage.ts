@@ -169,10 +169,16 @@ export function buildOf(found: DatabaseLocation | null): DatabaseBuild | null {
  * one it is usually what an old copy of the app made for itself later. {@link locateDatabase} decides.
  */
 export async function locateFormerDatabase(): Promise<DatabaseLocation | null> {
-  return (
-    (await plain('former', LEGACY_DB_BASENAME)) ??
-    pooled('former', FORMER_POOL_FILENAME, await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY))
-  );
+  return (await locateFormerDatabaseIn('opfs')) ?? (await locateFormerDatabaseIn('sahpool'));
+}
+
+/** The database under the former name in one store. An old copy of the app can have left one in each. */
+export async function locateFormerDatabaseIn(
+  store: DatabaseLocation['store'],
+): Promise<DatabaseLocation | null> {
+  return store === 'opfs'
+    ? plain('former', LEGACY_DB_BASENAME)
+    : pooled('former', FORMER_POOL_FILENAME, await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY));
 }
 
 async function plain(build: DatabaseBuild, name: string): Promise<DatabaseLocation | null> {
