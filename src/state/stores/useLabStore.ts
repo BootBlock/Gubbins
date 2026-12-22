@@ -19,7 +19,7 @@
  * without any migration.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned, normaliseOneOf } from '@/lib/persisted-state';
 import type { LabFlagId } from '@/features/lab/lab-flags';
 import type { OccasionId, OccasionMode, OccasionOverrides } from '@/components/background/seasonal';

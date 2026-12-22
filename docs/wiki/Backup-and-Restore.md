@@ -163,17 +163,19 @@ could not save.
 
 Your data can be stored safely while the last step of the restore is still waiting. This happens mostly
 when another itemGubbins tab has the old database open. itemGubbins then shows *"Your data was restored"*
-and one button, **Reload itemGubbins**. You cannot close this message, because itemGubbins must not use
-your old settings over the restored ones.
+and one button, **Reload itemGubbins**, in place of the whole app. This is also what you see after a
+restore from the recovery screen or from Safe Mode. You cannot close this page, because itemGubbins must
+not use your old settings over the restored ones.
 
 1. Close all other itemGubbins tabs.
 2. Select **Reload itemGubbins**. The restore finishes when itemGubbins starts again.
 
-If photos or settings are missing as well, the same message says so.
+If photos or settings are missing as well, the same page says so.
 
 > **⚠️ Heads-up**
 > In very rare cases, a device fails so badly that it loses the restored data while it is saved.
-> itemGubbins tells you when that happens. Keep your backup file, and restore it again.
+> Your previous data is then gone from this device too. itemGubbins tells you when that happens. Keep your
+> backup file and the restore point, and restore one of them.
 
 ## Backing up when itemGubbins won't start
 

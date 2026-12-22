@@ -43,6 +43,7 @@ import type { RestoreShortfall } from '@/app/error/restore-shortfall';
 import { overwriteDatabaseFile } from '@/app/error/safe-mode-actions';
 import { writeImageFiles } from '@/features/images/opfs-images';
 import { BASELINE_REVISION } from '@/db/migrations';
+import { holdStoredSettings } from '@/lib/persist';
 import { plural } from '@/lib/plural';
 import { narrowSnapshotSettings, readBackupFile, type ParsedBackup } from './backup-format';
 import { applySettings } from './backup-settings';
@@ -148,10 +149,13 @@ export async function restoreBackup(
   acknowledgeDbLoss();
 
   const settings = restoreSettings(parsed, settingGroups);
+  // The stores only re-hydrate on boot. After a refusal some of the settings can be written.
+  const isStale = settings.written > 0 || settings.missed;
+  // The stores of this page still have the old settings, and one late change would save all of them.
+  if (isStale) holdStoredSettings();
 
   return {
-    // The stores only re-hydrate on boot. After a refusal some of the settings can be written.
-    reloadRequired: workerReleased || settings.written > 0 || settings.missed,
+    reloadRequired: workerReleased || isStale,
     unfinished,
     images: parsed.images.length,
     imagesMissed,

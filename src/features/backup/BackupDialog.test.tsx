@@ -5,10 +5,13 @@
  * the always-mounted live regions exist before any operation and carry the
  * progress/outcome text after it completes.
  */
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { BackupDialog } from './BackupDialog';
 import { NOTHING_MISSED } from '@/app/error/restore-shortfall';
+import { RestoredGate } from '@/app/error/RestoredGate';
+import { useRestoredStore } from '@/app/error/useRestoredStore';
 import { rememberRestoreNotice } from './restore-backup';
 import { useSessionStore } from '@/state/stores/useSessionStore';
 import { UNRESTRICTED_AUTHORITY } from '@/features/users/permissions';
@@ -437,24 +440,27 @@ describe('BackupDialog — a restore that needs a reload', () => {
     vi.stubGlobal('location', { reload });
   });
   afterEach(() => {
-    act(() => useSessionStore.setState({ authority: UNRESTRICTED_AUTHORITY }));
+    act(() => useRestoredStore.setState({ restored: null }));
     vi.unstubAllGlobals();
   });
 
-  async function restoreWith(outcome: object) {
+  async function restoreWith(outcome: object, navigateMeanwhile = false) {
     mockRestoreBackup.mockResolvedValue({
       ...NOTHING_MISSED,
       reloadRequired: true,
       message: 'Replaced from backup — 10 items.',
       ...outcome,
     });
-    render(<BackupDialog open onClose={onClose} />);
+    const app = (dialog: ReactNode) => <RestoredGate>{dialog}</RestoredGate>;
+    const { rerender } = render(app(<BackupDialog open onClose={onClose} />));
     fireEvent.click(screen.getByRole('tab', { name: /restore/i }));
     await chooseBackupFile(PARSED_BACKUP);
     fireEvent.click(screen.getByTestId('restore-backup'));
     await act(async () => {
       fireEvent.click(screen.getByTestId('confirm-restore-backup'));
+      if (navigateMeanwhile) rerender(app(<p>Another screen</p>));
     });
+    return { navigate: () => rerender(app(<p>Another screen</p>)) };
   }
 
   it('reloads by itself when nothing is left to finish, and says after it which settings are missing', async () => {
@@ -473,8 +479,8 @@ describe('BackupDialog — a restore that needs a reload', () => {
     await restoreWith({ unfinished: true, images: 5, imagesMissed: 2, settingsMissed: true });
 
     expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Your data was restored' })).toBeInTheDocument();
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Your data was restored');
     expect(alert).toHaveTextContent('2 of 5 images could not be saved');
     expect(alert).toHaveTextContent('settings could not be restored');
     expect(alert).toHaveTextContent('Close all other itemGubbins tabs. Then reload this page');
@@ -488,14 +494,16 @@ describe('BackupDialog — a restore that needs a reload', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('cannot be closed, and stays when the role narrows', async () => {
-    await restoreWith({ unfinished: true });
+  it.each([
+    ['after the restore', false],
+    ['while it runs', true],
+  ])('stays when something opens another screen %s', async (_when, meanwhile) => {
+    const { navigate } = await restoreWith({ unfinished: true }, meanwhile);
+    navigate();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-    act(() => useSessionStore.setState({ authority: { mode: 'granted', grants: new Set(['sync:read']) } }));
-    expect(screen.getByTestId('reload-after-partial-restore')).toBeInTheDocument();
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.getByTestId('reload-after-partial-restore')).toHaveFocus();
+    expect(screen.queryByText('Another screen')).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

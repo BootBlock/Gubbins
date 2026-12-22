@@ -7,7 +7,7 @@
  * this store is thin glue over it.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import { addSavedSearch, removeSavedSearch, type SavedSearch } from './saved-searches';
 

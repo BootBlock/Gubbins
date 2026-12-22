@@ -55,7 +55,7 @@ function persistedStoreFiles(): PersistedStoreFile[] {
   const out: PersistedStoreFile[] = [];
   for (const path of sourceFiles(SRC_DIR)) {
     const text = readFileSync(path, 'utf8');
-    if (!text.includes("from 'zustand/middleware'") || !text.includes('persist(')) continue;
+    if (!text.includes("from '@/lib/persist'") || !text.includes('persist(')) continue;
     const storeNames = [...text.matchAll(STORE_NAME)].map((match) => match[1]);
     if (storeNames.length === 0) continue;
     out.push({

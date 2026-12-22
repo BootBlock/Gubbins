@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { act, render, cleanup, screen } from '@testing-library/react';
 // Imported at module scope rather than with `await import('./App')` inside the test body.
 // App's graph is large by design (the Foundry barrel, the scraping provider, inventory
 // components, alerts) and a dynamic import charges every millisecond of loading it to the
@@ -8,6 +8,8 @@ import { render, cleanup, screen } from '@testing-library/react';
 // same work is import time, which no per-test budget bounds, and the body measures ~55ms.
 // `vi.mock` is hoisted above this import, so the three seams below still apply.
 import { App } from './App';
+import { NOTHING_MISSED } from '@/app/error/restore-shortfall';
+import { requireReload, useRestoredStore } from '@/app/error/useRestoredStore';
 
 /**
  * Regression guard for the GitHub Pages first-visit deadlock (spec §2.2.6).
@@ -58,6 +60,7 @@ vi.mock('@/lib/env/feature-detection', async (importOriginal) => {
 
 afterEach(() => {
   cleanup();
+  useRestoredStore.setState({ restored: null });
   vi.clearAllMocks();
 });
 
@@ -75,5 +78,17 @@ describe('App composition (regression: GitHub Pages first-visit COI deadlock)', 
     // have mounted. If this ever fails, PwaUpdatePrompt has been nested back inside
     // <BootGate> (or something else gates it), reintroducing the deadlock.
     expect(pwaMountSpy).toHaveBeenCalled();
+  });
+});
+
+describe('App after a restore that only a reload can finish', () => {
+  it('shows the reload page in place of everything, wherever the user is', async () => {
+    render(<App />);
+    expect(await screen.findByTestId('boot-unsupported')).toBeInTheDocument();
+
+    act(() => requireReload({ ...NOTHING_MISSED, unfinished: true }));
+
+    expect(screen.queryByTestId('boot-unsupported')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toEqual([screen.getByTestId('reload-after-partial-restore')]);
   });
 });

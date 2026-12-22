@@ -15,7 +15,7 @@
  * by age and count (see {@link mergeConflicts}) so it can never grow without limit (#373).
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import { mergeConflicts } from './conflict-store-ops';
 import type { SyncConflict } from './types';

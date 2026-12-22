@@ -9,7 +9,7 @@
  * shows "connected" and offers to reconnect rather than silently losing the choice.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 export interface AuthStore {

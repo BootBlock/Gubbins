@@ -5,10 +5,15 @@
  * is the worst possible outcome: it reads as "the gentle option was tried and did not help",
  * which is exactly the belief that pushes someone on to the irreversible hard reset.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RescueActions } from './RescueActions';
+import { RestoredGate } from './RestoredGate';
+import { SafeMode } from './SafeMode';
+import { useRestoredStore } from './useRestoredStore';
+import { BootErrorScreen, DataLossScreen } from '@/app/boot/BootScreens';
+import { DbError } from '@/db/errors';
 import { NOTHING_MISSED } from './restore-shortfall';
 
 vi.mock('./safe-mode-actions', () => ({
@@ -438,17 +443,22 @@ describe('RescueActions', () => {
 
     afterEach(() => {
       vi.unstubAllGlobals();
+      act(() => useRestoredStore.setState({ restored: null }));
     });
 
     it('calls it a partial success, and offers the reload the restore now depends on', async () => {
       vi.mocked(restoreArchive).mockResolvedValue({ ...NOTHING_MISSED, images: 12, imagesMissed: 3 });
       const user = userEvent.setup();
-      render(<RescueActions />);
+      render(
+        <RestoredGate>
+          <RescueActions />
+        </RestoredGate>,
+      );
 
       await restoreArchiveFile(user);
 
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(/your data was restored/i);
+      expect(screen.getByRole('heading', { name: 'Your data was restored' })).toBeInTheDocument();
       expect(alert).toHaveTextContent('3 of 12');
       expect(alert).toHaveTextContent('Reload this page to use the restored data.');
       expect(alert).not.toHaveTextContent(/settings|other itemGubbins tabs/i);
@@ -462,7 +472,11 @@ describe('RescueActions', () => {
     it('says nothing when every image lands — that restore reloads on its own', async () => {
       vi.mocked(restoreArchive).mockResolvedValue({ ...NOTHING_MISSED, images: 12 });
       const user = userEvent.setup();
-      render(<RescueActions />);
+      render(
+        <RestoredGate>
+          <RescueActions />
+        </RestoredGate>,
+      );
 
       await restoreArchiveFile(user);
 
@@ -471,22 +485,32 @@ describe('RescueActions', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('shows a database file whose restore is unfinished as restored, and tells its screen', async () => {
-      const outcome = { ...NOTHING_MISSED, unfinished: true };
-      vi.mocked(actions.restoreRawSqlite).mockResolvedValue(outcome);
-      const onReloadRequired = vi.fn();
+    it.each([
+      ['Safe Mode', <SafeMode error={new Error('The crash.')} resetErrorBoundary={() => {}} />],
+      ['the boot-error screen', <BootErrorScreen error={new DbError('INIT_FAILED', 'The fault.')} />],
+      [
+        'the data-loss screen',
+        <DataLossScreen
+          loss={{ detectedAt: 1_760_000_000_000, lastSeenAt: null, lastKnownItems: null }}
+          onContinue={() => {}}
+        />,
+      ],
+    ])('leaves only the reload of %s after a restore that is unfinished', async (_name, screenBefore) => {
+      vi.mocked(actions.restoreRawSqlite).mockResolvedValue({ ...NOTHING_MISSED, unfinished: true });
       const user = userEvent.setup();
-      render(<RescueActions onReloadRequired={onReloadRequired} />);
+      render(<RestoredGate>{screenBefore}</RestoredGate>);
 
       await user.upload(screen.getByTestId('restore-sqlite-input'), new File(['x'], 'copy.sqlite'));
       await user.click(screen.getByTestId('confirm-archive-restore'));
 
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent('Your data was restored');
+      expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+        'Your data was restored',
+      ]);
       expect(alert).toHaveTextContent('Then reload this page to finish the restore.');
       expect(alert).not.toHaveTextContent(/could not|backup file/i);
       expect(screen.getAllByRole('button')).toEqual([screen.getByTestId('reload-after-partial-restore')]);
-      expect(onReloadRequired).toHaveBeenCalledExactlyOnceWith(outcome);
+      expect(screen.queryByText(/The crash|The fault|is gone/)).not.toBeInTheDocument();
     });
   });
 

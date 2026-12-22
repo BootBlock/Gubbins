@@ -14,7 +14,7 @@
  * the dependency cascade itself; it only records raw choices.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import type { FeatureId } from '@/features/modules/feature-registry';
 import { OPTIONAL_FEATURE_IDS } from '@/features/modules/feature-registry';
 import { getPreset, type PresetId } from '@/features/modules/presets';

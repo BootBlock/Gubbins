@@ -28,8 +28,8 @@ import { estimateStorage } from '@/features/storage/storage-api';
 import { useConfirmSaved } from '@/components/useConfirmSaved';
 import { prepareSave } from '@/lib/save-file';
 import { useT } from '@/features/i18n';
-import { RestoredReload } from '@/app/error/RestoredReload';
-import { describeMissedParts, isPartial, type RestoreShortfall } from '@/app/error/restore-shortfall';
+import { describeMissedParts, isPartial } from '@/app/error/restore-shortfall';
+import { requireReload } from '@/app/error/useRestoredStore';
 import { can } from '@/features/users/permissions';
 import { useSessionStore } from '@/state/stores/useSessionStore';
 import { BACKUP_FILE_KIND, backupFilename, createBackup, type BackupResult } from './build-backup';
@@ -168,13 +168,6 @@ function BackupTabs({
   // held with the same answer the frame gives Escape, the backdrop and the ✕ (issue #654).
   const busy = useDialogIsBusy();
 
-  // A replaced database that only a reload can finish. The dialog then offers nothing else and cannot be
-  // closed: the stores hold the old settings, and the next change to one would save them over the restored
-  // ones. It is held here and not in the panel, which goes if the role narrows.
-  const [unfinished, setUnfinished] = useState<RestoreShortfall | null>(null);
-  useReportDialogBusy(unfinished !== null);
-  if (unfinished) return <RestoredReload shortfall={unfinished} />;
-
   return (
     <div className="space-y-4">
       <div
@@ -196,12 +189,7 @@ function BackupTabs({
 
       {activeTab === 'create' && mayCreate ? <CreatePanel /> : null}
       {activeTab === 'restore' && mayRestore ? (
-        <RestorePanel
-          onClose={onClose}
-          onRestored={onRestored}
-          onUnfinished={setUnfinished}
-          mayReplace={mayCreate}
-        />
+        <RestorePanel onClose={onClose} onRestored={onRestored} mayReplace={mayCreate} />
       ) : null}
       {!mayCreate && !mayRestore ? (
         <p className="text-sm text-muted-foreground">{t('backup.denied.noAccess')}</p>
@@ -365,13 +353,10 @@ function CreatePanel() {
 function RestorePanel({
   onClose,
   onRestored,
-  onUnfinished,
   mayReplace,
 }: {
   onClose: () => void;
   onRestored?: (notice: RestoreNotice) => void;
-  /** Called after a restore that is stored, but that only a reload can finish. */
-  onUnfinished: (shortfall: RestoreShortfall) => void;
   /**
    * Whether Replace may be offered (issue #519). A Replace secures a restore point first, and
    * that restore point is a full export of the current database — so it needs `backup:read` on
@@ -526,8 +511,11 @@ function RestorePanel({
       };
       if (outcome.reloadRequired) {
         rememberRestoreNotice(notice); // survives the reload, shown on the Sync screen
-        if (outcome.unfinished) onUnfinished(outcome);
-        else location.reload();
+        if (outcome.unfinished) {
+          requireReload(outcome); // the reload page takes the place of the app
+        } else {
+          location.reload();
+        }
         return;
       }
       onRestored?.(notice);

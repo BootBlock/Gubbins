@@ -12,7 +12,7 @@
  * is delegated to the pure, unit-tested {@link module:audit-session} seam.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import {
   startAudit,

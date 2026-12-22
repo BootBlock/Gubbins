@@ -15,7 +15,7 @@
  * the very clock being corrected would make a stale reading look fresh.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned, isPlainObject, normaliseInteger } from '@/lib/persisted-state';
 import { quantiseSkew } from '@/features/clock-skew/skew';
 

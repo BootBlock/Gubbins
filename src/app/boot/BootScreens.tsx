@@ -1,11 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Surface, Button, Spinner } from '@/components/foundry';
-import { BlockedIcon, CriticalIcon, DuplicateTabIcon, StorageIcon, WarningIcon } from '@/components/icons';
+import { Banner, Surface, Button, Spinner } from '@/components/foundry';
+import {
+  BlockedIcon,
+  CriticalIcon,
+  DuplicateTabIcon,
+  RefreshIcon,
+  StorageIcon,
+  WarningIcon,
+} from '@/components/icons';
 import { BrandMark } from '@/components/BrandMark';
 import { RescueActions } from '@/app/error/RescueActions';
-import { RestoredReload } from '@/app/error/RestoredReload';
-import type { RestoreShortfall } from '@/app/error/restore-shortfall';
+import { describeMissedParts, type RestoreShortfall } from '@/app/error/restore-shortfall';
 import { labFlag } from '@/state/stores/useLabStore';
 import { useT, type MessageKey } from '@/features/i18n';
 import { useFormatters } from '@/lib/useFormatters';
@@ -349,22 +355,6 @@ export function MultiTabScreen({
 export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onContinue: () => void }) {
   const t = useT();
   const formatters = useFormatters();
-  const [restored, setRestored] = useState<RestoreShortfall | null>(null);
-
-  // "Your data is gone" is not true any more, and the way on would open the app on a database that is not
-  // connected and on the settings from before the restore.
-  if (restored) {
-    return (
-      <BootShell
-        accent="warning"
-        icon={<StorageIcon />}
-        title={t('restore.result.heading')}
-        testId="boot-data-restored"
-      >
-        <RestoredReload shortfall={restored} withHeading={false} />
-      </BootShell>
-    );
-  }
 
   // Say only what was actually recorded. A device whose marker predates the count — or could not
   // be read at all — still gets the fact that a database was here, without inventing a figure.
@@ -404,13 +394,54 @@ export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onCon
          * data would be worse than useless, and the purge is the very thing that has already
          * happened.
          */}
-        <RescueActions restoreOnly onReloadRequired={setRestored} />
+        <RescueActions restoreOnly />
       </div>
 
       <Button variant="ghost" className="mt-4 w-full" onClick={onContinue}>
         {t('boot.dataLoss.continue')}
       </Button>
       <p className="mt-2 text-center text-xs text-muted-foreground">{t('boot.dataLoss.continueNote')}</p>
+    </BootShell>
+  );
+}
+
+/**
+ * The only thing to show after a restore that this page cannot use yet: what is missing, and the reload.
+ * `RestoredGate` puts it in place of the whole app.
+ */
+export function RestoredScreen({ shortfall }: { shortfall: RestoreShortfall }) {
+  const t = useT();
+  const reloadRef = useRef<HTMLButtonElement>(null);
+  // The button that was pressed is gone, and the focus went with it.
+  useEffect(() => reloadRef.current?.focus(), []);
+
+  return (
+    <BootShell
+      accent="warning"
+      icon={<StorageIcon />}
+      title={t('restore.result.heading')}
+      testId="boot-data-restored"
+    >
+      <main id="main-content" className="flex flex-col gap-3">
+        <Banner tone="warning" role="alert">
+          <div className="space-y-2">
+            {describeMissedParts(t, shortfall).map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+            <p className="text-foreground">
+              {t(shortfall.unfinished ? 'restore.result.finish' : 'restore.result.reload')}
+            </p>
+          </div>
+        </Banner>
+        <Button
+          ref={reloadRef}
+          variant="primary"
+          onClick={() => location.reload()}
+          data-testid="reload-after-partial-restore"
+        >
+          <RefreshIcon /> {t('restore.result.reloadAction')}
+        </Button>
+      </main>
     </BootShell>
   );
 }
@@ -429,7 +460,7 @@ const ERROR_HINTS: Partial<Record<DbErrorCode, string>> = {
 /** The hints that are in the catalogue. The reset button is on this screen too, so none may say that no data is there. */
 const ERROR_HINT_KEYS: Partial<Record<DbErrorCode, MessageKey>> = {
   DATABASE_UNREACHABLE: 'boot.error.databaseUnreachable',
-  MULTI_TAB_LOCKED: 'db.error.multiTab',
+  MULTI_TAB_LOCKED: 'boot.error.multiTab',
 };
 
 export function BootErrorScreen({ error }: { error: DbError }) {

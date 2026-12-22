@@ -8,7 +8,7 @@
  * wired in CSS (dark default); this store is the home for the Dark/Light toggle.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import {
   BUDGET_WARN_PERCENT,
   DEAD_STOCK_SINCE_DAYS,

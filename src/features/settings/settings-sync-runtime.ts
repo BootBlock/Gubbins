@@ -23,6 +23,7 @@ import { usePreferencesStore } from '@/state/stores/usePreferencesStore';
 import { useLayoutStore } from '@/state/stores/useLayoutStore';
 import { useSavedSearchesStore } from '@/features/search/useSavedSearchesStore';
 import { PREFERENCES_KEY } from '@/features/backup/settings-groups';
+import { areStoredSettingsHeld } from '@/lib/persist';
 import { parsePersistedBlob, serialisePersistedBlob } from '@/lib/persisted-state';
 import {
   isSharedSettingField,
@@ -136,6 +137,8 @@ function readStoredBlob(storageKey: string): string | null {
 }
 
 function writeStoredBlob(storageKey: string, value: string): boolean {
+  // The restored settings wait there for the reload, and this patch belongs to the database before them.
+  if (areStoredSettingsHeld()) return false;
   try {
     localStorage.setItem(storageKey, value);
     return true;

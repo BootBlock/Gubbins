@@ -9,7 +9,7 @@
  * notifies again) and the set stays bounded — then hands back the reconciled set to `replace`.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 interface NotifiedRemindersStore {
