@@ -2,8 +2,8 @@
 type Bootstrap = typeof import('./sqlite-bootstrap');
 
 /** The module, with a `bootstrapDatabase` that runs the check first and gives it the answer. */
-export function withCheckedStart(module: Bootstrap, wasAdopted = false) {
+export function withCheckedStart(module: Bootstrap, hadDatabase = false) {
   const bootstrapDatabase = async () =>
-    module.bootstrapDatabase(await module.checkLegacyAdoption(wasAdopted));
-  return { ...module, bootstrapDatabase, checkLegacyAdoption: () => module.checkLegacyAdoption(wasAdopted) };
+    module.bootstrapDatabase(await module.checkLegacyAdoption(hadDatabase));
+  return { ...module, bootstrapDatabase, checkLegacyAdoption: () => module.checkLegacyAdoption(hadDatabase) };
 }

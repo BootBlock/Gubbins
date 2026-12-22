@@ -25,6 +25,7 @@
  * data is already the data on this device, and saying otherwise sends the user looking for
  * records that are no longer anywhere else.
  */
+import { acknowledgeDbLoss } from '@/db/db-presence';
 import { getDatabaseDriver } from '@/db/client';
 import { assertPermissions } from '@/features/users/assert-permission';
 import { currentAuthority } from '@/features/users/current-authority';
@@ -149,6 +150,8 @@ export async function restoreBackup(
   } else {
     imagesMissed = await restoreMerge(narrowed);
   }
+  // The database names the photos again, so a loss before this one is over.
+  acknowledgeDbLoss();
 
   const settingsRestored = parsed.settings ? applySettings(parsed.settings, settingGroups) : 0;
   if (settingsRestored > 0) reloadRequired = true; // stores only re-hydrate on boot

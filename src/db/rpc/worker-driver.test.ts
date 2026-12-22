@@ -110,7 +110,7 @@ describe('WorkerDatabaseDriver', () => {
     void driver.checkLegacyAdoption(true);
     void driver.init('lost');
     expect(worker.posted.map(({ request }) => request)).toEqual([
-      { kind: 'checkLegacyAdoption', wasAdopted: true },
+      { kind: 'checkLegacyAdoption', hadDatabase: true },
       { kind: 'init', expected: 'lost' },
     ]);
   });

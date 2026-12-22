@@ -18,6 +18,8 @@ const restoreSnapshot = vi.hoisted(() => vi.fn());
 const applySettings = vi.hoisted(() => vi.fn(() => 0));
 const transaction = vi.hoisted(() => vi.fn());
 
+const acknowledgeDbLoss = vi.hoisted(() => vi.fn());
+vi.mock('@/db/db-presence', () => ({ acknowledgeDbLoss }));
 vi.mock('@/features/images/opfs-images', () => ({ writeImageFiles }));
 vi.mock('@/db/client', () => ({ getDatabaseDriver: () => ({ transaction }) }));
 vi.mock('@/features/sync/snapshot', () => ({
@@ -98,6 +100,8 @@ describe('restoreBackup — images that will not write (issue #639)', () => {
     const outcome = await restoreBackup(parsedBackup(4), 'merge');
 
     expect(restoreSnapshot).toHaveBeenCalledOnce(); // the data itself went in
+    // It names the photos again, so they need no protection from the sweep.
+    expect(acknowledgeDbLoss).toHaveBeenCalled();
     expect(outcome.imagesMissed).toBe(3);
     expect(outcome.message).toContain('3 images could not be saved');
     expect(outcome.message).toContain('everything else was restored');

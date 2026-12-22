@@ -79,6 +79,8 @@ export class SimulatedOpfs {
   readonly unopenable = new Set<string>();
   /** Files whose content cannot be read, by name. */
   readonly unreadable = new Set<string>();
+  /** Directories that cannot be made, by name, as on a full device. */
+  readonly uncreatable = new Set<string>();
   /** Directories whose entries cannot be listed, by name. */
   readonly unlistable = new Set<string>();
   /** How many bytes all the files together may have. A write that needs more fails, and changes nothing. */
@@ -230,6 +232,9 @@ class SimulatedDirectoryHandle {
     let node = this.node.entries.get(name);
     if (!node) {
       if (!options.create) throw notFound(name);
+      if (this.opfs.uncreatable.has(name)) {
+        throw new DOMException('The device is full.', 'QuotaExceededError');
+      }
       node = { kind: 'directory', entries: new Map() };
       this.node.entries.set(name, node);
     }

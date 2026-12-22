@@ -220,8 +220,8 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
   }
 
   /** Reject if a database from before the rename is here and cannot be adopted. Changes nothing. */
-  checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
-    return this.#send<StartPlan>({ kind: 'checkLegacyAdoption', wasAdopted });
+  checkLegacyAdoption(hadDatabase: boolean): Promise<StartPlan> {
+    return this.#send<StartPlan>({ kind: 'checkLegacyAdoption', hadDatabase });
   }
 
   /** Which build has the database now, or `null` when there is none. */

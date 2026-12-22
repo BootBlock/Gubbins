@@ -5,6 +5,7 @@
  * OPFS or worker is touched. These tests verify each task card runs its action on click
  * and renders its outcome (with the problem list surfaced for an unhealthy database).
  */
+import { evaluateDbPresence, readDbPresence, writeDbPresence } from '@/db/db-presence';
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -152,6 +153,7 @@ describe('DatabaseMaintenanceDialog', () => {
 
   it('reports the number of orphaned files removed', async () => {
     mockSweep.mockResolvedValue({ supported: true, scanned: 3, referenced: 1, removed: 2 });
+    writeDbPresence(evaluateDbPresence({ ...evaluateDbPresence(null, true, 1).marker }, true, 2).marker);
     renderDialog();
     await act(async () => {
       fireEvent.click(screen.getByTestId('maintenance-sweep-run'));
@@ -159,6 +161,8 @@ describe('DatabaseMaintenanceDialog', () => {
     await waitFor(() => {
       expect(screen.getByTestId('maintenance-sweep-result').textContent).toContain('Removed 2');
     });
+    // The user chose to remove them, so no photo waits for a restore any longer.
+    expect(readDbPresence()?.keepsPhotos).toBe(false);
   });
 
   it('reports when the orphan sweep is unsupported', async () => {

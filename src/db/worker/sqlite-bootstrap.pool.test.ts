@@ -130,8 +130,8 @@ async function savedRows(bytes: Uint8Array): Promise<unknown> {
 }
 
 /** A fresh copy of the code under test, as a new worker would load it. */
-async function freshBootstrap({ wasAdopted = false } = {}) {
-  return withCheckedStart(await freshModule(), wasAdopted);
+async function freshBootstrap({ hadDatabase = false } = {}) {
+  return withCheckedStart(await freshModule(), hadDatabase);
 }
 
 /** The same, to say to `bootstrapDatabase` which build has the database. */
@@ -159,7 +159,7 @@ async function startWorker() {
     sql?: string;
     bytes?: Uint8Array;
     expected?: StartPlan;
-    wasAdopted?: boolean;
+    hadDatabase?: boolean;
   }) => {
     const id = replies.length;
     receive({ data: { id, request } });
@@ -648,21 +648,86 @@ describe('a start after this build lost the database that it had', () => {
     expect(await (await freshModule()).checkLegacyAdoption(true)).toBe('current');
   });
 
-  it('finds the one that only lost its name', async () => {
+  it.each([
+    ['only this build has', ['itemgubbins-images/a.webp'], 'former'],
+    ['the old app has too', ['itemgubbins-images/a.webp', 'images/a.webp'], 'lost'],
+    ['nobody has', ['itemgubbins-images/other.webp'], 'lost'],
+  ])('says whose a former database is by a photo in it that %s', async (_, photos, plan) => {
+    // A power cut undid the adoption, and not the record of it. The photos had moved before that.
+    const db = new (await openPool(OLD)).OpfsSAHPoolDb(OLD.database);
+    fill(db, 'saved');
+    db.exec(`CREATE TABLE item_images (full_res_opfs_path); CREATE TABLE location_photos (full_res_opfs_path);
+      INSERT INTO location_photos VALUES ('images/a.webp');`);
+    db.close();
+    for (const photo of photos) opfs.write(photo, 'photo');
+    opfs = opfs.clone().install();
+    const { checkLegacyAdoption, bootstrapDatabase } = await freshModule();
+    expect(await checkLegacyAdoption(true)).toBe(plan);
+    if (plan === 'former') expectSaved((await bootstrapDatabase('former')).db);
+  });
+
+  it.each(['at once', 'after one failed read'])('finds the one that only lost its name, %s', async (when) => {
     await storePool(CURRENT);
     const slot = `${CURRENT.directory}/.opaque/${databaseSlot()}`;
     const bytes = opfs.files()[slot];
     bytes.fill(0, 0, 4096);
     opfs.write(slot, bytes);
     await storePool(OLD, 'typed later');
-    expectSaved((await (await freshBootstrap({ wasAdopted: true })).bootstrapDatabase()).db);
+    const { bootstrapDatabase } = await freshBootstrap({ hadDatabase: true });
+    // Then the check itself opens the pool.
+    if (when !== 'at once') vi.spyOn(opfs.unreadable, 'has').mockReturnValueOnce(true);
+    expectSaved((await bootstrapDatabase()).db);
   });
+
+  it('refuses to adopt the other one when the pool had a database and shows none once it is open', async () => {
+    // Nothing recorded that this build had one, because site data was full.
+    await storePool(CURRENT);
+    await storePool(OLD, 'typed later');
+    const { checkLegacyAdoption, loadSahPool } = await freshModule();
+    const pool = await loadSahPool();
+    pool.unlink(CURRENT.database);
+    vi.spyOn(pool, 'getFileNames').mockImplementationOnce(() => {
+      throw new Error('a fault on the device');
+    });
+    await expect(checkLegacyAdoption(false)).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
+  });
+
+  it.each(['cannot be read at first', 'had no name', 'is that of an old copy of the app'])(
+    'says that a database is there when the pool does not open, and the database %s',
+    async (state) => {
+      const isOther = state.startsWith('is that');
+      if (!isOther) await storePool(CURRENT);
+      const slot = !isOther && databaseSlot();
+      if (state === 'had no name') {
+        const path = `${CURRENT.directory}/.opaque/${slot}`;
+        const bytes = opfs.files()[path];
+        bytes.fill(0, 0, 4096);
+        opfs.write(path, bytes);
+      }
+      if (isOther) {
+        await storePool(OLD, 'typed later');
+        opfs.quota = Object.values(opfs.files()).reduce((total, each) => total + each.byteLength, 0);
+      } else {
+        const other = Object.keys(opfs.files())
+          .filter((path) => path.startsWith(CURRENT.directory))
+          .map((path) => path.split('/').pop()!)
+          .find((name) => name !== slot)!;
+        opfs.unopenable.add(other);
+      }
+      const { checkLegacyAdoption, bootstrapDatabase } = await freshModule();
+      const start = async () => {
+        if (state.startsWith('cannot')) vi.spyOn(opfs.unreadable, 'has').mockReturnValueOnce(true);
+        await bootstrapDatabase(await checkLegacyAdoption(isOther));
+      };
+      await expect(start()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
+    },
+  );
 
   it('does not adopt the other one after the library emptied a damaged database', async () => {
     await storePool(CURRENT);
     opfs.write(`${CURRENT.directory}/.opaque/${databaseSlot()}`, new Uint8Array(4096));
     await storePool(OLD, 'typed later');
-    const { db } = await (await freshBootstrap({ wasAdopted: true })).bootstrapDatabase();
+    const { db } = await (await freshBootstrap({ hadDatabase: true })).bootstrapDatabase();
     expect(db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
     expect(slotsStarting(DATABASE_MAGIC).some((path) => path.startsWith(OLD.directory))).toBe(true);
   });

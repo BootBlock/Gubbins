@@ -7,6 +7,7 @@
  * module singleton so the worker — which holds the exclusive OPFS write lock — is
  * created exactly once per tab.
  */
+import { PHOTO_PATHS_SQL } from './photo-paths';
 import { WorkerDatabaseDriver } from './rpc/worker-driver';
 import { BASELINE_REVISION, assertBaselineCurrent, migrations, runMigrations } from './migrations';
 import { buildOf, locateDatabase, type DatabaseBuild, type StartPlan } from './db-storage';
@@ -29,10 +30,10 @@ export interface DbBootResult {
 /**
  * Reject if a database from before the rename is here and cannot be adopted, and otherwise say which build
  * has the database now. Changes nothing, so it can run before anything that must not move without it.
- * `wasAdopted` says that this build had its own database here before: see `StartPlan`.
+ * `hadDatabase` says that an earlier start found a database of this build: see `StartPlan`.
  */
-export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
-  return await getDatabaseDriver().checkLegacyAdoption(wasAdopted);
+export async function checkLegacyAdoption(hadDatabase: boolean): Promise<StartPlan> {
+  return await getDatabaseDriver().checkLegacyAdoption(hadDatabase);
 }
 
 /**
@@ -53,10 +54,7 @@ export async function findDatabaseBuild(): Promise<DatabaseBuild | null> {
 
 /** The stored path of every photo that the database names. It runs at the start, as {@link countStoredItems}. */
 export async function listStoredPhotoPaths(): Promise<string[]> {
-  const rows = await getDatabaseDriver().query<{ path: string }>(
-    `SELECT full_res_opfs_path AS path FROM item_images
-     UNION SELECT full_res_opfs_path FROM location_photos;`,
-  );
+  const rows = await getDatabaseDriver().query<{ path: string }>(PHOTO_PATHS_SQL);
   return rows.map(({ path }) => path);
 }
 

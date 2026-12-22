@@ -6,6 +6,7 @@ import { locateDatabase, type StartPlan } from '@/db/db-storage';
 import { checkLegacyDatabaseFile, settlePlainDatabase } from '@/db/legacy-database';
 import { recordFormerPhotos } from '@/features/images/image-directories';
 import { readAllImages, readImageBlob } from '@/features/images/opfs-images';
+import { OWN_DATABASE_KEY } from '@/lib/former-name';
 import { openAdoptedDatabase } from './adopt-former-build';
 
 const checkLegacyAdoption = vi.fn();
@@ -70,9 +71,9 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   findDatabaseBuild.mockReset().mockImplementation(async () => (await locateDatabase())?.build ?? null);
   listStoredPhotoPaths.mockReset().mockResolvedValue(['images/a.webp', 'images/b.webp']);
-  checkLegacyAdoption.mockReset().mockImplementation(async (wasAdopted: boolean) => {
+  checkLegacyAdoption.mockReset().mockImplementation(async (hadDatabase: boolean) => {
     const found = await locateDatabase();
-    if (found?.build === 'former' && wasAdopted) return 'lost';
+    if (found?.build === 'former' && hadDatabase) return 'lost';
     await checkLegacyDatabaseFile(found);
     return found?.build ?? null;
   });
@@ -108,6 +109,7 @@ describe('openAdoptedDatabase', () => {
     const opfs = install(OLD_APP);
     expect(await openAdoptedDatabase()).toEqual({ result: BOOTED, unmovedPhotos: new Set() });
     expect(opfs.texts()).toEqual(ADOPTED);
+    expect(opfs.has('images')).toBe(false);
     expect([...stored.keys()].filter((key) => key.startsWith('gubbins:'))).toEqual([]);
   });
 
@@ -116,8 +118,28 @@ describe('openAdoptedDatabase', () => {
     bootDatabase.mockRejectedValue(new Error('the device is full'));
     await expect(openAdoptedDatabase()).rejects.toThrow('the device is full');
     expect(opfs.texts()).toEqual(OLD_APP);
+    expect(opfs.has('itemgubbins-images')).toBe(false);
     expect(stored.get('gubbins:db-presence')).toBe('old');
     expect(stored.get('gubbins:last-orphan-sweep')).toBe('1');
+  });
+
+  it('gives everything back when the device has no room for a directory any more', async () => {
+    const opfs = install(OLD_APP);
+    bootDatabase.mockImplementation(async () => {
+      opfs.uncreatable.add('images');
+      throw new Error('the device is full');
+    });
+    await expect(openAdoptedDatabase()).rejects.toThrow('the device is full');
+    expect(opfs.texts()).toEqual(OLD_APP);
+  });
+
+  it('gives everything back too when this build had the database before, and only its name was undone', async () => {
+    const opfs = install({ 'gubbins.sqlite3': 'data', 'itemgubbins-images/a.webp': 'A' });
+    stored.set(OWN_DATABASE_KEY, '1');
+    checkLegacyAdoption.mockResolvedValue('former');
+    bootDatabase.mockRejectedValue(new Error('the device is full'));
+    await expect(openAdoptedDatabase()).rejects.toThrow('the device is full');
+    expect(opfs.texts()).toEqual({ 'gubbins.sqlite3': 'data', 'images/a.webp': 'A' });
   });
 
   it('takes back the marker of the old build before its database moves, but only once it is copied', async () => {
@@ -297,8 +319,12 @@ describe('openAdoptedDatabase', () => {
     await openAdoptedDatabase();
     expect(checkLegacyAdoption).toHaveBeenCalledExactlyOnceWith(false);
     expect(bootDatabase).toHaveBeenCalledExactlyOnceWith(build);
+    // The start that adopts or makes a database says nothing yet. A power cut could still undo the new name.
+    expect(stored.has(OWN_DATABASE_KEY)).toBe(build === 'current');
     await openAdoptedDatabase();
-    expect(checkLegacyAdoption).toHaveBeenLastCalledWith(true);
+    await openAdoptedDatabase();
+    // Here no database is made where there was none.
+    expect(checkLegacyAdoption).toHaveBeenLastCalledWith(build !== null);
   });
 
   it.each(['opens', 'does not open'])(
@@ -307,6 +333,7 @@ describe('openAdoptedDatabase', () => {
       const files = { 'gubbins.sqlite3': 'its own', 'images/i.webp': 'I', 'itemgubbins-images/a.webp': 'A' };
       const opfs = install(files);
       stored.set('itemgubbins:former-name-adopted', '1');
+      stored.set(OWN_DATABASE_KEY, '1');
       stored.set(RECORD, '[]');
       if (result === 'does not open') bootDatabase.mockRejectedValue(new Error('locked'));
       await openAdoptedDatabase().catch(() => {});

@@ -73,8 +73,11 @@ export function settleFormerPhotos(): Promise<FormerPhotos> {
       console.warn('[itemgubbins] could not read the former image directory', error);
     }
     keepRecordOf(left);
-    // This gives back the time that an old copy of the app had there.
-    if (isNoPhoto(left)) undoHold?.();
+    if (isNoPhoto(left)) {
+      // This gives back the time that an old copy of the app had there.
+      undoHold?.();
+      await removeEmptyDirectory(LEGACY_IMAGES_DIRECTORY);
+    }
     return left;
   });
 }
@@ -174,6 +177,7 @@ export async function returnLegacyImages(): Promise<void> {
   releaseFormerSweep();
   try {
     await moveImages(IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY);
+    await removeEmptyDirectory(IMAGES_DIRECTORY);
   } catch (error) {
     console.warn('[itemgubbins] could not give the photos back to the former build', error);
   }
@@ -186,7 +190,20 @@ interface MoveOptions {
   readonly keepOriginals?: boolean;
 }
 
-/** Move photos from one directory to another, and return the names of those that did not move. */
+/** Remove a directory of photos, unless there is something in it. */
+async function removeEmptyDirectory(name: string): Promise<void> {
+  try {
+    // Not recursive, so the browser refuses when it is not empty.
+    await (await navigator.storage.getDirectory()).removeEntry(name);
+  } catch {
+    // It has photos, or it is not there. An empty one does no harm.
+  }
+}
+
+/**
+ * Move photos from one directory to another, and return the names of those that did not move. The empty
+ * directory stays. On a full device it could not be made again, and the photos could then not go back.
+ */
 async function moveImages(
   from: string,
   to: string,
@@ -222,8 +239,6 @@ async function moveImages(
       }
     }
   }
-  // Not recursive, so it goes only if it is empty.
-  await root.removeEntry(from).catch(() => {});
   return notMoved;
 }
 
