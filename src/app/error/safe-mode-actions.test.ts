@@ -34,6 +34,7 @@ import {
   RestorePointError,
   RestorePointNotSavedError,
   captureRestorePoint,
+  UnrepairedRestorePointError,
   clearLocalAppState,
   downloadJsonDump,
   downloadRawSqlite,
@@ -116,17 +117,18 @@ type OpfsFailure = 'write' | 'close' | 'remove';
  */
 function mockOpfs(
   size: number | 'absent' | 'unreadable',
-  options: { failAt?: OpfsFailure; sahPool?: boolean } = {},
+  options: { failAt?: OpfsFailure; sahPool?: boolean; journal?: boolean } = {},
 ): string[] {
   const events: string[] = [];
   const failWith = (message: string, name: string) => {
     throw new DOMException(message, name);
   };
-  const getFileHandle = vi.fn(async (_name: string, opts?: { create?: boolean }) => {
+  const getFileHandle = vi.fn(async (name: string, opts?: { create?: boolean }) => {
     // Only the read path can be missing/unreadable; the overwrite always opens with `create`.
     if (!opts?.create) {
       if (size === 'absent') throw new DOMException('No such file.', 'NotFoundError');
       if (size === 'unreadable') throw new DOMException('Access denied.', 'NoModificationAllowedError');
+      if (name.endsWith('-journal') && !options.journal) failWith('No such file.', 'NotFoundError');
     }
     return {
       getFile: async () =>
@@ -189,7 +191,7 @@ beforeEach(() => {
 
 describe('captureRestorePoint (issue #198)', () => {
   it('saves the current database before it can be overwritten', async () => {
-    expect(await captureRestorePoint(anchorSave())).toBe(true);
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
     expect(downloadBlob).toHaveBeenCalledWith(
       expect.stringContaining('itemgubbins-restore-point-'),
       expect.any(Blob),
@@ -198,13 +200,13 @@ describe('captureRestorePoint (issue #198)', () => {
 
   it('reports nothing captured when there is no database yet — which is not a failure', async () => {
     mockOpfs('absent');
-    expect(await captureRestorePoint(anchorSave())).toBe(false);
+    expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
   it('reports nothing captured for an empty database file', async () => {
     mockOpfs(0);
-    expect(await captureRestorePoint(anchorSave())).toBe(false);
+    expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
@@ -213,6 +215,47 @@ describe('captureRestorePoint (issue #198)', () => {
     // would let the restore overwrite real data with no copy behind it.
     mockOpfs('unreadable');
     await expect(captureRestorePoint(anchorSave())).rejects.toThrow(/access denied/i);
+  });
+});
+
+describe('a database whose last change was interrupted', () => {
+  it('has the change rolled back by the worker, because the file alone may be torn', async () => {
+    mockOpfs(4096, { journal: true });
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(8192), repaired: true });
+
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
+    expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(8192);
+  });
+
+  it.each([
+    ['the worker fails', () => readDatabaseFile.mockRejectedValue(new Error('worker is gone'))],
+    [
+      'the journal cannot be applied',
+      () => readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(4096), repaired: false }),
+    ],
+  ])(
+    'is still saved when %s, and nothing is overwritten until the user accepts that copy',
+    async (_, fail) => {
+      const events = mockOpfs(4096, { journal: true });
+      fail();
+
+      await expect(
+        restoreRawSqlite(sqliteFile(), { force: true, save: anchorSave() }),
+      ).rejects.toBeInstanceOf(UnrepairedRestorePointError);
+      expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
+      expect(events).toEqual([]);
+
+      await restoreRawSqlite(sqliteFile(), { acceptUnrepairedCopy: true, save: anchorSave() });
+      expect(events).toContain('close');
+    },
+  );
+
+  it('is downloaded with word of whether it could be repaired', async () => {
+    expect(await downloadRawSqlite()).toEqual({ repaired: true });
+
+    exportBinary.mockRejectedValueOnce(new Error('disk I/O error'));
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(), repaired: false });
+    expect(await downloadRawSqlite()).toEqual({ repaired: false });
   });
 });
 
@@ -229,7 +272,7 @@ describe('captureRestorePoint — the copy has to prove it landed (issue #502)',
     // `verifiedSave` throws if its acknowledgement is reached — a File System Access write that
     // closed cleanly is the answer, and asking again would be noise on every desktop restore.
     const written: Blob[] = [];
-    expect(await captureRestorePoint(verifiedSave((blob) => written.push(blob)))).toBe(true);
+    expect(await captureRestorePoint(verifiedSave((blob) => written.push(blob)))).toEqual({ repaired: true });
     expect(written).toHaveLength(1);
     expect(downloadBlob).not.toHaveBeenCalled();
   });
@@ -453,9 +496,9 @@ describe('overwriteDatabaseFile (issue #203)', () => {
 describe('the opfs-sahpool fallback VFS (issue #255)', () => {
   it('captures the restore point through the worker, since no directory handle can reach it', async () => {
     mockOpfs('absent', { sahPool: true });
-    readDatabaseFile.mockResolvedValue(sqliteBytes());
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(), repaired: true });
 
-    expect(await captureRestorePoint(anchorSave())).toBe(true);
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
     expect(downloadBlob).toHaveBeenCalledWith(
       expect.stringContaining('itemgubbins-restore-point-'),
       expect.any(Blob),
@@ -468,9 +511,9 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
     opfs.write('gubbins.sqlite3', 'typed in the old app');
     opfs.write(`${SAHPOOL_DIRECTORY}/.opaque`, 'unreadable');
     opfs.install();
-    readDatabaseFile.mockResolvedValue(sqliteBytes(4096));
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(4096), repaired: true });
 
-    expect(await captureRestorePoint(anchorSave())).toBe(true);
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
     expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
   });
 
@@ -478,7 +521,7 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
     mockOpfs('absent', { sahPool: true });
     readDatabaseFile.mockResolvedValue(null);
 
-    expect(await captureRestorePoint(anchorSave())).toBe(false);
+    expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
@@ -550,7 +593,7 @@ describe('the extraction rescues after a worker crash (issue #503)', () => {
 
   it('downloads the file as it is stored when the database does not open', async () => {
     exportBinary.mockRejectedValueOnce(new Error('could not be repaired'));
-    readDatabaseFile.mockResolvedValue(sqliteBytes(4096));
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(4096), repaired: true });
 
     await downloadRawSqlite();
     expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);

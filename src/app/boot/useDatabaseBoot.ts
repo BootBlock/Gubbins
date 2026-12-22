@@ -24,11 +24,11 @@ import {
   type SupportDiagnosis,
 } from '@/lib/env/support-diagnosis';
 import { isolationWaived } from '@/lib/env/isolation-waiver';
-import { detectDbStorageLayout } from '@/db/db-storage';
+import { detectDbStorageLayout, hasUnadoptedDatabase } from '@/db/db-storage';
 import { adoptLegacyImages } from '@/features/images/adopt-legacy-images';
 import { completeStorageAdoption } from '@/lib/former-name';
 import { acquireDatabaseTabLock, type TabLockDenial } from '@/db/tab-lock';
-import { bootDatabase, countStoredItems, type DbBootResult } from '@/db/client';
+import { bootDatabase, checkLegacyAdoption, countStoredItems, type DbBootResult } from '@/db/client';
 import { DbError } from '@/db/errors';
 import { storageWriteGate, useStorageStore } from '@/state/stores/useStorageStore';
 import { setStorageWriteGate } from '@/features/storage/write-gate';
@@ -38,6 +38,7 @@ import {
   evaluateDbPresence,
   readDbPresence,
   recordKnownItemCount,
+  releaseFormerDbPresence,
   writeDbPresence,
   type DbLossRecord,
 } from '@/db/db-presence';
@@ -214,10 +215,22 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
 
   // 3. Boot the database and migrate to the target schema. The photos come first: once the database
   // is this build's, an old copy of the app would see every photo it could still reach as an orphan.
+  // But they go only with a database that can follow them, and they go back if it does not.
   try {
-    const completeImageAdoption = await adoptLegacyImages();
-    const result = await bootDatabase();
-    completeImageAdoption();
+    await checkLegacyAdoption();
+    const images = await adoptLegacyImages();
+    // Only for a database that is about to move: a marker found later describes one of the old app's own.
+    const adopting = await hasUnadoptedDatabase().catch(() => false);
+    const restoreFormerPresence = adopting ? releaseFormerDbPresence() : () => {};
+    const result = await bootDatabase().catch(async (error: unknown) => {
+      // When it cannot be said whose the database is, the photos stay where this build can use them.
+      if (await hasUnadoptedDatabase().catch(() => false)) {
+        restoreFormerPresence();
+        await images.undo();
+      }
+      throw error;
+    });
+    images.complete();
     completeStorageAdoption();
 
     // 3a. Was there a database here before this one? Read the marker *before* re-stamping it, and

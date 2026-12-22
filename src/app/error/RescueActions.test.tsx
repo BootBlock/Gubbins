@@ -38,6 +38,12 @@ vi.mock('./safe-mode-actions', () => ({
       this.name = 'RestorePointNotSavedError';
     }
   },
+  UnrepairedRestorePointError: class UnrepairedRestorePointError extends Error {
+    constructor() {
+      super('The copy of your current database may be damaged.');
+      this.name = 'UnrepairedRestorePointError';
+    }
+  },
   // Where the restore point goes (issue #502) — pure naming, so the mock keeps it faithful.
   restorePointFilename: () => 'itemgubbins-restore-point-20260101-000000.sqlite',
   SQLITE_FILE_KIND: {
@@ -240,11 +246,13 @@ describe('RescueActions', () => {
       // The same button, now re-labelled — and only this second press forces the restore.
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: false,
+        acceptUnrepairedCopy: false,
         save: RESTORE_POINT_SAVE,
       });
       await user.click(screen.getByRole('button', { name: /restore anyway/i }));
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: true,
+        acceptUnrepairedCopy: false,
         save: RESTORE_POINT_SAVE,
       });
     });
@@ -263,6 +271,41 @@ describe('RescueActions', () => {
 
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
       expect(screen.getByRole('button', { name: /confirm — restore/i })).toBeInTheDocument();
+    });
+  });
+
+  describe('a current database that could not be repaired', () => {
+    it('asks again before the restore, and keeps the earlier answer about the chosen file', async () => {
+      vi.mocked(actions.restoreRawSqlite)
+        .mockRejectedValueOnce(new actions.DamagedDatabaseError(['The file looks truncated.']))
+        .mockRejectedValueOnce(new actions.UnrepairedRestorePointError());
+      const user = userEvent.setup();
+      render(<RescueActions />);
+      const file = new File(['irrelevant'], 'rescue.sqlite', { type: 'application/x-sqlite3' });
+      await user.upload(screen.getByTestId('restore-sqlite-input'), file);
+      await user.click(screen.getByTestId('confirm-archive-restore'));
+      await user.click(await screen.findByRole('button', { name: /may lose records/i }));
+
+      const confirm = await screen.findByRole('button', { name: /keep the damaged copy/i });
+      expect(screen.getByRole('alert')).toHaveTextContent(/copy of your current database may be damaged/i);
+      await user.click(confirm);
+      expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
+        force: true,
+        acceptUnrepairedCopy: true,
+        save: RESTORE_POINT_SAVE,
+      });
+    });
+
+    it('says so when the downloaded copy may be damaged, and only then', async () => {
+      vi.mocked(actions.downloadRawSqlite).mockResolvedValue({ repaired: false });
+      const user = userEvent.setup();
+      render(<RescueActions />);
+      await user.click(screen.getByRole('button', { name: /download raw .sqlite/i }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('This copy may be damaged.');
+
+      vi.mocked(actions.downloadRawSqlite).mockResolvedValue({ repaired: true });
+      await user.click(screen.getByRole('button', { name: /download raw .sqlite/i }));
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
 
@@ -316,6 +359,7 @@ describe('RescueActions', () => {
       await user.click(override);
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: true,
+        acceptUnrepairedCopy: false,
         save: RESTORE_POINT_SAVE,
       });
     });

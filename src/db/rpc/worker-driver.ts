@@ -48,6 +48,7 @@ import {
   type DbRequest,
   type DbRequestKind,
   type RpcRequestEnvelope,
+  type StoredDatabase,
   type VerifyBinaryResult,
   type WriteDatabaseFileResult,
 } from './protocol';
@@ -80,6 +81,7 @@ export const RPC_TIMEOUT_MS: Readonly<Record<DbRequest['kind'], number>> = {
   verifyBinary: 300_000,
   // Whole-database file operations (#255), so budgeted alongside them.
   readDatabaseFile: 300_000,
+  checkLegacyAdoption: 300_000,
   writeDatabaseFile: 300_000,
   // Budgeted like `close`, and for the same reason: it only blanks the VFS's handful of file
   // slots, and it is awaited by the Safe Mode purge — which a user reaches for precisely when
@@ -211,8 +213,13 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
    * fallback VFS, whose files no directory handle can resolve. Resolves to `null` when this
    * origin has no database at all.
    */
-  readDatabaseFile(): Promise<Uint8Array | null> {
-    return this.#send<Uint8Array | null>({ kind: 'readDatabaseFile' });
+  readDatabaseFile(): Promise<StoredDatabase | null> {
+    return this.#send<StoredDatabase | null>({ kind: 'readDatabaseFile' });
+  }
+
+  /** Reject if a database from before the rename is here and cannot be adopted. Changes nothing. */
+  async checkLegacyAdoption(): Promise<void> {
+    await this.#send<null>({ kind: 'checkLegacyAdoption' });
   }
 
   /**

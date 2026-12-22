@@ -169,9 +169,15 @@ file back and run into the same problem, so itemGubbins refuses that combination
 > worse than none, because the next step this screen offers clears your data.
 
 > **💡 Tip**
-> If the backup can't be made, try **Download raw .sqlite binary** underneath it. That one only has
-> to open your database rather than read through it, so it often works when the backup doesn't —
-> and it's worth having before you reset, even though it can't be restored into itemGubbins afterwards.
+> If the backup can't be made, try **Download raw .sqlite binary** underneath it. It works even when
+> itemGubbins can't open your database at all, because it can copy the file as it is stored. Take it
+> before you reset, although it can't be restored into itemGubbins after a reset.
+
+> **⚠️ Heads-up**
+> A copy can be damaged if itemGubbins was closed while it saved a change. itemGubbins undoes the
+> unfinished change before it makes the copy. If it can't, it still gives you the file, and it tells you
+> that the copy may be damaged. Before a restore, it also stops and asks you again, because that copy is
+> then all that stays of your current database.
 
 ## Only restore files you trust
 

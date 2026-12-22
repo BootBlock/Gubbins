@@ -7,6 +7,8 @@
  * pool when the pool is what holds the data, and through OPFS when it isn't.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { PlainDatabase } from '../db-storage';
+import type { StoredDatabase } from '../rpc/protocol';
 
 const resolveVfsTarget = vi.hoisted(() => vi.fn());
 const pool = vi.hoisted(() => ({
@@ -17,8 +19,10 @@ const pool = vi.hoisted(() => ({
   wipeFiles: vi.fn(async () => {}),
 }));
 
-const repairedOrStored = vi.hoisted(() => vi.fn(async (bytes: Uint8Array) => bytes));
-const readLegacyPoolDatabase = vi.hoisted(() => vi.fn(async () => null as Uint8Array | null));
+const repairedOrStored = vi.hoisted(() =>
+  vi.fn(async (bytes: Uint8Array, _journal?: Uint8Array) => ({ bytes, repaired: true })),
+);
+const readLegacyPoolDatabase = vi.hoisted(() => vi.fn(async () => null as StoredDatabase | null));
 
 vi.mock('./sqlite-bootstrap', () => ({
   resolveVfsTarget,
@@ -32,7 +36,7 @@ const writePlainDatabaseFile = vi.hoisted(() =>
 );
 const deletePlainDatabaseFiles = vi.hoisted(() => vi.fn(async () => {}));
 const deleteLegacySahPoolStore = vi.hoisted(() => vi.fn(async () => {}));
-const readPlainDatabaseFile = vi.hoisted(() => vi.fn(async () => null as File | null));
+const readPlainDatabaseFile = vi.hoisted(() => vi.fn(async () => null as PlainDatabase | null));
 
 vi.mock('../db-storage', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../db-storage')>()),
@@ -53,7 +57,7 @@ describe('on the opfs-sahpool VFS', () => {
   beforeEach(() => resolveVfsTarget.mockResolvedValue('sahpool'));
 
   it('exports the database through the pool rather than the OPFS path', async () => {
-    expect(await readDatabaseFile()).toEqual(new Uint8Array([1, 2, 3]));
+    expect(await readDatabaseFile()).toEqual({ bytes: new Uint8Array([1, 2, 3]), repaired: true });
     expect(readPlainDatabaseFile).not.toHaveBeenCalled();
   });
 
@@ -65,8 +69,8 @@ describe('on the opfs-sahpool VFS', () => {
 
   it('exports a database still under the former name when the pool holds none', async () => {
     pool.getFileNames.mockReturnValue([]);
-    readLegacyPoolDatabase.mockResolvedValueOnce(new Uint8Array([7]));
-    expect(await readDatabaseFile()).toEqual(new Uint8Array([7]));
+    readLegacyPoolDatabase.mockResolvedValueOnce({ bytes: new Uint8Array([7]), repaired: true });
+    expect(await readDatabaseFile()).toEqual({ bytes: new Uint8Array([7]), repaired: true });
   });
 
   it('wipes the pool under the former name too, so the next boot cannot adopt it', async () => {
@@ -106,9 +110,16 @@ describe('on the primary OPFS VFS', () => {
     expect(pool.importDb).not.toHaveBeenCalled();
   });
 
-  it('reads the plain file, treating an empty husk as no database', async () => {
-    readPlainDatabaseFile.mockResolvedValue(new File([], 'itemgubbins.sqlite3'));
+  it('reads the plain file together with its journal, and reports when there is none', async () => {
     expect(await readDatabaseFile()).toBeNull();
+
+    readPlainDatabaseFile.mockResolvedValueOnce({
+      file: new File(['data'], 'itemgubbins.sqlite3'),
+      journal: new File(['undo'], 'itemgubbins.sqlite3-journal'),
+    });
+    await readDatabaseFile();
+    const bytes = (text: string) => new Uint8Array(new TextEncoder().encode(text));
+    expect(repairedOrStored).toHaveBeenCalledWith(bytes('data'), bytes('undo'));
   });
 
   it('deletes the plain file and its sidecars on a purge', async () => {

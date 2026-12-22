@@ -48,15 +48,16 @@ function deleteMemoryFile({ capi, wasm }: Sqlite3Static, path: string): void {
  * The bytes of a database after its journal is applied.
  *
  * A journal that is left beside a database means that a transaction was cut off part-way, so the
- * database file alone may be torn. Throws when SQLite cannot apply it, or when what results is not
- * sound: the caller must then keep the originals.
+ * database file alone may be torn. Throws when SQLite cannot apply it, or cannot read the database
+ * that results: the caller must then keep the originals.
+ *
+ * It does not ask whether the result is free of faults. A database can have an old one that SQLite
+ * reads past, and the user has worked with it until now. To refuse it here would lock them out.
  */
 export function applyJournal(sqlite3: Sqlite3Static, bytes: Uint8Array, journal: Uint8Array): Uint8Array {
   return withMemoryDatabase(sqlite3, { bytes, journal, readOnly: false }, (db) => {
-    // The first read is what makes SQLite look for a journal.
-    db.exec('SELECT count(*) FROM sqlite_schema;');
-    const problem = db.selectValue('PRAGMA integrity_check(1);');
-    if (problem !== 'ok') throw new Error(`The database could not be repaired: ${String(problem)}`);
+    // The first read is what makes SQLite look for a journal. This one needs no table to be readable.
+    db.selectValue('PRAGMA user_version;');
     return sqlite3.capi.sqlite3_js_db_export(db.pointer!);
   });
 }

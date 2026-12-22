@@ -37,6 +37,8 @@ export class SimulatedOpfs {
   failBefore: (operation: string) => boolean = () => false;
   /** Files whose sync access handle cannot be opened, by name. */
   readonly unopenable = new Set<string>();
+  /** Set to open sync access handles a moment later, so that one can fail before the others open. */
+  slowToOpen = false;
 
   readonly root: DirectoryNode;
 
@@ -231,26 +233,40 @@ class SimulatedFileHandle {
   }
 
   async createSyncAccessHandle() {
+    if (this.opfs.slowToOpen && !this.opfs.unopenable.has(this.name)) {
+      await new Promise((resolve) => setTimeout(resolve));
+    }
     const node = this.#node();
     if (node.locked || this.opfs.unopenable.has(this.name)) throw locked(this.name);
     node.locked = true;
     const { opfs, name } = this;
+    let open = true;
+    /** A closed handle refuses everything except to be closed again. */
+    const opened = () => {
+      if (!open) throw new DOMException(`"${name}" is closed.`, 'InvalidStateError');
+      return node;
+    };
     const resize = (size: number) => {
       const next = new Uint8Array(size);
-      next.set(node.bytes.subarray(0, size));
+      next.set(opened().bytes.subarray(0, size));
       node.bytes = next;
     };
     return {
-      getSize: () => node.bytes.byteLength,
-      flush: () => {},
-      close: () => void (node.locked = false),
+      getSize: () => opened().bytes.byteLength,
+      flush: () => void opened(),
+      close: () => {
+        // The file can be open again by now, through another handle.
+        if (open) node.locked = false;
+        open = false;
+      },
       truncate: resize,
       read: (target: ArrayBufferView, { at = 0 } = {}) => {
-        const source = node.bytes.subarray(at, at + target.byteLength);
+        const source = opened().bytes.subarray(at, at + target.byteLength);
         new Uint8Array(target.buffer, target.byteOffset, target.byteLength).set(source);
         return source.byteLength;
       },
       write: (data: ArrayBufferView, { at = 0 } = {}) => {
+        opened();
         opfs.change(`write ${name}`);
         if (at + data.byteLength > node.bytes.byteLength) resize(at + data.byteLength);
         node.bytes.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), at);

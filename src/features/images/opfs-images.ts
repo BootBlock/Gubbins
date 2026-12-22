@@ -16,7 +16,12 @@
  * report the failure to `features/storage/exhaustion` on the way past (issue #504).
  */
 import { reportStorageFailure } from '@/features/storage/exhaustion';
-import { IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY } from './image-directories';
+import {
+  IMAGES_DIRECTORY,
+  LEGACY_IMAGES_DIRECTORY,
+  isFormerPhoto,
+  readFormerPhotos,
+} from './image-directories';
 
 /**
  * How every stored path begins. It names no directory: the files are in {@link IMAGES_DIRECTORY},
@@ -28,6 +33,67 @@ const PATH_PREFIX = 'images';
 async function imagesDirectory(create: boolean): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
   return root.getDirectoryHandle(IMAGES_DIRECTORY, { create });
+}
+
+/** A directory that holds this build's photos, and which of the files in it are photos of this build. */
+interface PhotoDirectory {
+  readonly handle: FileSystemDirectoryHandle;
+  readonly owns: (name: string) => boolean;
+}
+
+/**
+ * Every directory that holds photos: this build's own, then the former one while any photo is still in
+ * it (see `adopt-legacy-images.ts`). One that does not exist is not listed. Everything that finds,
+ * lists, measures or deletes a photo goes through here, so that none of them can miss one.
+ *
+ * Throws only where OPFS itself is unavailable.
+ */
+async function photoDirectories(): Promise<readonly PhotoDirectory[]> {
+  const root = await navigator.storage.getDirectory();
+  const former = readFormerPhotos();
+  const candidates = [
+    { name: IMAGES_DIRECTORY, owns: () => true },
+    ...(former !== 'all' && former.size === 0
+      ? []
+      : [{ name: LEGACY_IMAGES_DIRECTORY, owns: (name: string) => isFormerPhoto(former, name) }]),
+  ];
+  const directories: PhotoDirectory[] = [];
+  for (const { name, owns } of candidates) {
+    try {
+      directories.push({ handle: await root.getDirectoryHandle(name), owns });
+    } catch {
+      // Never created, or already gone: it holds no photos.
+    }
+  }
+  return directories;
+}
+
+/** The photo files in one directory. `null` where the browser cannot list a directory. */
+async function photosIn({ handle, owns }: PhotoDirectory): Promise<[string, FileSystemFileHandle][] | null> {
+  // `entries()` is async-iterable on a FileSystemDirectoryHandle (not yet in lib.dom).
+  const { entries } = handle as unknown as {
+    entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
+  };
+  if (typeof entries !== 'function') return null;
+  const files: [string, FileSystemFileHandle][] = [];
+  for await (const [name, entry] of entries.call(handle)) {
+    if (entry.kind === 'file' && owns(name)) files.push([name, entry as FileSystemFileHandle]);
+  }
+  return files;
+}
+
+/** Delete one photo from every directory that has it. A missing one is not an error. */
+async function removePhoto(directories: readonly PhotoDirectory[], path: string): Promise<void> {
+  const filename = filenameOf(path);
+  if (!filename) return;
+  for (const { handle, owns } of directories) {
+    if (!owns(filename)) continue;
+    try {
+      await handle.removeEntry(filename);
+    } catch {
+      // Already gone — nothing to reclaim.
+    }
+  }
 }
 
 /** Extract the bare filename from a stored `images/<uuid>.webp` path. */
@@ -83,13 +149,19 @@ export function reserveImagePath(extension = 'webp'): string {
 export async function readImageBlob(path: string): Promise<Blob | undefined> {
   const filename = filenameOf(path);
   if (!filename) return undefined;
-  try {
-    const dir = await imagesDirectory(false);
-    const handle = await dir.getFileHandle(filename, { create: false });
-    return await handle.getFile();
-  } catch {
-    return undefined;
+  let empty: Blob | undefined;
+  for (const { handle, owns } of await photoDirectories().catch(() => [])) {
+    if (!owns(filename)) continue;
+    try {
+      const file = await (await handle.getFileHandle(filename)).getFile();
+      if (file.size > 0) return file;
+      // What a move that was cut off leaves here. The photo itself is then still in the other place.
+      empty ??= file;
+    } catch {
+      // Not in this directory.
+    }
   }
+  return empty;
 }
 
 /** One stored full-resolution image: its OPFS filename and raw bytes. */
@@ -104,25 +176,20 @@ export interface OpfsImageFile {
  * gracefully on platforms without the async-iterable OPFS directory handle.
  */
 export async function readAllImages(): Promise<OpfsImageFile[]> {
-  const files: OpfsImageFile[] = [];
-  try {
-    const dir = await imagesDirectory(false);
-    // `entries()` is async-iterable on a FileSystemDirectoryHandle (not yet in lib.dom).
-    const iterable = (
-      dir as unknown as {
-        entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
+  const files = new Map<string, OpfsImageFile>();
+  for (const directory of await photoDirectories().catch(() => [])) {
+    for (const [name, handle] of (await photosIn(directory).catch(() => null)) ?? []) {
+      // An empty one is what a move that was cut off leaves, so the other directory has the photo.
+      if ((files.get(name)?.bytes.byteLength ?? 0) > 0) continue;
+      try {
+        files.set(name, { name, bytes: new Uint8Array(await (await handle.getFile()).arrayBuffer()) });
+      } catch (error) {
+        // One that cannot be read must not cost the user every photo after it.
+        console.warn(`[itemgubbins] could not read the photo ${name}`, error);
       }
-    ).entries;
-    if (typeof iterable !== 'function') return files;
-    for await (const [name, handle] of iterable.call(dir)) {
-      if (handle.kind !== 'file') continue;
-      const file = await (handle as FileSystemFileHandle).getFile();
-      files.push({ name, bytes: new Uint8Array(await file.arrayBuffer()) });
     }
-  } catch {
-    // Directory absent or OPFS unavailable — nothing to archive.
   }
-  return files;
+  return [...files.values()];
 }
 
 /**
@@ -153,37 +220,26 @@ export function listImageFilenamesOlderThan(minAgeMs: number, now: number): Prom
 }
 
 async function listImageFilenamesFiltered(age?: { minAgeMs: number; now: number }): Promise<string[] | null> {
-  let dir: FileSystemDirectoryHandle;
+  let directories: readonly PhotoDirectory[];
   try {
-    dir = await imagesDirectory(false);
+    directories = await photoDirectories();
   } catch {
-    // Absent images/ directory (nothing stored yet) reads as an empty sweep, but only
-    // if OPFS itself is available — otherwise we must report "unsupported" (null) so the
-    // caller never deletes against a falsely-empty list.
-    try {
-      await navigator.storage.getDirectory();
-      return [];
-    } catch {
-      return null;
-    }
+    // OPFS is unavailable, which must read as "unsupported" (null) and never as an empty list, so
+    // that the caller cannot delete against a falsely-empty one.
+    return null;
   }
-  const iterable = (
-    dir as unknown as {
-      entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
-    }
-  ).entries;
-  if (typeof iterable !== 'function') return null;
-  const names: string[] = [];
-  for await (const [name, handle] of iterable.call(dir)) {
-    if (handle.kind !== 'file') continue;
-    if (age) {
+  const names = new Set<string>();
+  const tooYoung = new Set<string>();
+  for (const directory of directories) {
+    const files = await photosIn(directory);
+    if (!files) return null;
+    for (const [name, handle] of files) {
+      names.add(name);
       // Reading the file yields its `lastModified` (cheap metadata, no byte copy).
-      const file = await (handle as FileSystemFileHandle).getFile();
-      if (age.now - file.lastModified < age.minAgeMs) continue;
+      if (age && age.now - (await handle.getFile()).lastModified < age.minAgeMs) tooYoung.add(name);
     }
-    names.push(name);
   }
-  return names;
+  return [...names].filter((name) => !tooYoung.has(name));
 }
 
 /**
@@ -195,22 +251,18 @@ async function listImageFilenamesFiltered(age?: { minAgeMs: number; now: number 
  */
 export async function imagesBytesOnDisk(): Promise<number | null> {
   try {
-    const dir = await imagesDirectory(false);
-    const iterable = (
-      dir as unknown as {
-        entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
-      }
-    ).entries;
-    if (typeof iterable !== 'function') return null;
+    const directories = await photoDirectories();
+    // No directory means no images yet, and the caller decides what that is worth.
+    if (directories.length === 0) return null;
     let total = 0;
-    for await (const [, handle] of iterable.call(dir)) {
-      if (handle.kind !== 'file') continue;
-      const file = await (handle as FileSystemFileHandle).getFile();
-      total += file.size;
+    for (const directory of directories) {
+      const files = await photosIn(directory);
+      if (!files) return null;
+      for (const [, handle] of files) total += (await handle.getFile()).size;
     }
     return total;
   } catch {
-    // Directory absent (no images yet) or OPFS unavailable — let the caller decide.
+    // OPFS unavailable — let the caller decide.
     return null;
   }
 }
@@ -338,32 +390,12 @@ export async function removeImagesDirectory(): Promise<void> {
  */
 export async function deleteImageFiles(paths: readonly string[]): Promise<void> {
   if (paths.length === 0) return;
-  let dir: FileSystemDirectoryHandle;
-  try {
-    dir = await imagesDirectory(false);
-  } catch {
-    // Directory never created, or OPFS unavailable — there is nothing to reclaim.
-    return;
-  }
-  for (const path of paths) {
-    const filename = filenameOf(path);
-    if (!filename) continue;
-    try {
-      await dir.removeEntry(filename);
-    } catch {
-      // Already gone — nothing to reclaim, and the rest of the batch still must run.
-    }
-  }
+  // Where OPFS is unavailable there is nothing to reclaim.
+  const directories = await photoDirectories().catch(() => []);
+  for (const path of paths) await removePhoto(directories, path);
 }
 
 /** Delete a raw image file from OPFS. Silently ignores an already-missing file. */
 export async function deleteImageFile(path: string): Promise<void> {
-  const filename = filenameOf(path);
-  if (!filename) return;
-  try {
-    const dir = await imagesDirectory(false);
-    await dir.removeEntry(filename);
-  } catch {
-    // Already gone, or the directory was never created — nothing to reclaim.
-  }
+  await deleteImageFiles([path]);
 }

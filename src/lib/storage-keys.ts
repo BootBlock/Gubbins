@@ -338,7 +338,7 @@ export const STORAGE_KEYS = [
     storage: 'local',
     eraseGroup: null,
     backupIncluded: false,
-    note: 'Proof that the photos were moved out of the directory shared with the former build. It describes files on this device only.',
+    note: 'Proof that the photos were adopted from the directory shared with the former build, and the names of any that could not be moved yet. It describes files on this device only.',
   },
   {
     key: 'itemgubbins:lab',

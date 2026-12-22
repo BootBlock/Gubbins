@@ -32,17 +32,24 @@ import { reportStorageFailure } from '@/features/storage/exhaustion';
  *
  * A database that does not open gives the file as it is stored instead, which includes one that
  * could not be adopted from before the rename. That is when a copy is needed most.
+ *
+ * `repaired` is false when a change to the database was interrupted and could not be rolled back, so
+ * that the caller can say that the copy may be damaged.
  */
-export async function downloadRawSqlite(): Promise<void> {
+export async function downloadRawSqlite(): Promise<{ readonly repaired: boolean }> {
   const db = await getRescueDatabaseDriver();
-  const bytes = await db.exportBinary().catch(async (error: unknown) => {
-    const stored = await db.readDatabaseFile();
-    if (!stored || stored.length === 0) throw error;
-    return stored;
-  });
+  const { bytes, repaired } = await db.exportBinary().then(
+    (exported) => ({ bytes: exported, repaired: true }),
+    async (error: unknown) => {
+      const stored = await db.readDatabaseFile();
+      if (!stored || stored.bytes.length === 0) throw error;
+      return stored;
+    },
+  );
   // Copy into a standalone ArrayBuffer so the Blob is independent of WASM memory.
   const copy = bytes.slice();
   downloadBlob(`itemgubbins-${fileTimestamp()}.sqlite`, new Blob([copy], { type: 'application/x-sqlite3' }));
+  return { repaired };
 }
 
 // Re-exported so the long-standing `@/app/error/safe-mode-actions` import site keeps working;
@@ -129,6 +136,11 @@ export interface RestoreOptions {
    */
   readonly force?: boolean;
   /**
+   * Proceed although the restore point may be damaged. Set only once the user has read
+   * {@link UnrepairedRestorePointError}, which `force` does not cover: that is about the other file.
+   */
+  readonly acceptUnrepairedCopy?: boolean;
+  /**
    * Where the restore point goes, and how to confirm it landed on a browser that cannot say
    * (issue #502). **Required**: this is the undo for an irreversible overwrite, so it must be
    * reserved by the caller inside the user gesture that began the restore — the picker that can
@@ -161,31 +173,48 @@ export function restorePointFilename(): string {
  * `opfs-sahpool` fallback, whose files no directory handle can resolve, goes through the worker
  * (issue #255) — and it reads the *file*, not the database, so a corrupt one still copies out.
  *
- * Returns whether anything was captured — a device with no database yet has nothing to lose,
+ * A plain file with a journal beside it is the exception, because the file alone may be torn. Only
+ * SQLite can put the two together, so the worker makes that copy. If it cannot, the file is saved as it
+ * is, and `repaired` says so.
+ *
+ * Returns what was captured, or `null` — a device with no database yet has nothing to lose,
  * which is not a reason to block a restore. Throws when a database is present but unreadable:
  * that *is* a reason, since overwriting it would destroy data no copy exists of. Throws
  * {@link RestorePointNotSavedError} when the copy could not be shown to have reached the user,
  * which is the same reason wearing different clothes (issue #502).
  */
-export async function captureRestorePoint(save: SafeSave): Promise<boolean> {
+export async function captureRestorePoint(save: SafeSave): Promise<{ readonly repaired: boolean } | null> {
   // Only *absence* is benign here. Anything else — a locked file, an I/O error — means data is
   // there and we could not copy it, so `readPlainDatabaseFile` lets the failure reach the
   // caller and stop the restore. Swallowing it would overwrite a database with no copy behind
   // it, which is the exact loss this function exists to prevent.
   const layout = await detectDbStorageLayout();
-  if (layout === 'none') return false;
-  if (layout === 'opfs') {
-    const file = await readPlainDatabaseFile();
-    if (!file || file.size === 0) return false;
+  if (layout === 'none') return null;
+  const plain = layout === 'opfs' ? await readPlainDatabaseFile() : null;
+  if (layout === 'opfs' && !plain) return null;
+  if (plain && !plain.journal) {
     // The `File` is already a `Blob` over the OPFS bytes, so it saves without ever
     // materialising the whole database in memory.
-    return await saveRestorePoint(file, save);
+    await saveRestorePoint(plain.file, save);
+    return { repaired: true };
   }
-  const bytes = await (await getRescueDatabaseDriver()).readDatabaseFile();
-  if (!bytes || bytes.length === 0) return false;
-  // Copy into a standalone ArrayBuffer: bytes crossing from the worker can be
-  // SharedArrayBuffer-backed, which `Blob` rejects.
-  return await saveRestorePoint(new Blob([bytes.slice()], { type: 'application/x-sqlite3' }), save);
+
+  const stored = await getRescueDatabaseDriver()
+    .then((db) => db.readDatabaseFile())
+    .catch((error: unknown) => {
+      // The pool can be read only there. A plain file can still be saved without its journal.
+      if (!plain) throw error;
+      return null;
+    });
+  if (stored && stored.bytes.length > 0) {
+    // Copy into a standalone ArrayBuffer: bytes crossing from the worker can be
+    // SharedArrayBuffer-backed, which `Blob` rejects.
+    await saveRestorePoint(new Blob([stored.bytes.slice()], { type: 'application/x-sqlite3' }), save);
+    return { repaired: stored.repaired };
+  }
+  if (!plain) return null;
+  await saveRestorePoint(plain.file, save);
+  return { repaired: false };
 }
 
 /**
@@ -198,9 +227,8 @@ export async function captureRestorePoint(save: SafeSave): Promise<boolean> {
  * user tells us they have the file — and by the time either answers, there is nothing left to
  * wait for (issue #502).
  */
-async function saveRestorePoint(blob: Blob, save: SafeSave): Promise<true> {
+async function saveRestorePoint(blob: Blob, save: SafeSave): Promise<void> {
   if (!(await saveBeforeDestroying(blob, save))) throw new RestorePointNotSavedError();
-  return true;
 }
 
 /**
@@ -209,7 +237,8 @@ async function saveRestorePoint(blob: Blob, save: SafeSave): Promise<true> {
  * rejected should not cost the user a download first.
  *
  * Throws {@link DamagedDatabaseError} or {@link IncompatibleDatabaseError} (unless forced),
- * {@link RestorePointError}, or {@link RestorePointNotSavedError}; in every case nothing has been
+ * {@link RestorePointError}, {@link RestorePointNotSavedError}, or {@link UnrepairedRestorePointError}
+ * (unless accepted); in every case nothing has been
  * written and the live database is untouched.
  */
 export async function prepareDestructiveRestore(sqlite: Uint8Array, options: RestoreOptions): Promise<void> {
@@ -225,13 +254,17 @@ export async function prepareDestructiveRestore(sqlite: Uint8Array, options: Res
     }
   }
 
+  let captured: { readonly repaired: boolean } | null;
   try {
-    await captureRestorePoint(options.save);
+    captured = await captureRestorePoint(options.save);
   } catch (error) {
     // Already the right sentence, and about a different failure — the copy was made and simply
     // did not reach the user. Wrapping it would replace that with "could not be saved".
     if (error instanceof RestorePointNotSavedError) throw error;
     throw new RestorePointError(error);
+  }
+  if (captured && !captured.repaired && !options.acceptUnrepairedCopy) {
+    throw new UnrepairedRestorePointError();
   }
 }
 
@@ -335,6 +368,18 @@ export class RestorePointNotSavedError extends Error {
       'The copy of your current database was not confirmed as saved, so the restore was cancelled and nothing has been changed.',
     );
     this.name = 'RestorePointNotSavedError';
+  }
+}
+
+/**
+ * Thrown when the restore point was saved, but may be damaged: a change to the current database was
+ * interrupted, and could not be rolled back. The restore would delete the journal, which is the other
+ * half of that change, so the user decides before anything is overwritten.
+ */
+export class UnrepairedRestorePointError extends Error {
+  constructor() {
+    super('The copy of your current database may be damaged, so the restore was stopped before any change.');
+    this.name = 'UnrepairedRestorePointError';
   }
 }
 

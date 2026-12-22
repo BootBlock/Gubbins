@@ -9,6 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setStorageOutcomeObserver } from '@/features/storage/exhaustion';
+import { IMAGES_DIRECTORY } from './image-directories';
 import { deleteImageFiles, saveImageFile, writeImageFiles, type OpfsImageFile } from './opfs-images';
 
 type FailurePoint = 'write' | 'close' | null;
@@ -304,7 +305,8 @@ describe('deleteImageFiles', () => {
       },
     };
     const root = {
-      getDirectoryHandle: async () => {
+      getDirectoryHandle: async (name: string) => {
+        if (name !== IMAGES_DIRECTORY) throw new DOMException('No such directory.', 'NotFoundError');
         directoryHandles += 1;
         return dir;
       },

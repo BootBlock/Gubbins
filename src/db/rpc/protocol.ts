@@ -26,6 +26,16 @@ export interface DbDiagnostics {
   readonly filename: string;
 }
 
+/** A copy of the database as it is stored on this device. */
+export interface StoredDatabase {
+  readonly bytes: Uint8Array;
+  /**
+   * False when the database has a journal that could not be applied. The copy is then the best there
+   * is, but it may hold half of the last change, and the user must be told.
+   */
+  readonly repaired: boolean;
+}
+
 /** The outcome of `writeDatabaseFile` — replacing the stored database (issue #255). */
 export interface WriteDatabaseFileResult {
   /**
@@ -51,6 +61,8 @@ export type DbRequest =
    * name through OPFS — and only the worker knows which VFS a fresh install will boot into.
    */
   | { readonly kind: 'readDatabaseFile' }
+  /** Make sure that a database from before the rename can be adopted, before anything else moves. */
+  | { readonly kind: 'checkLegacyAdoption' }
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }
   | { readonly kind: 'wipeDatabaseFiles' }
   /**
@@ -105,7 +117,8 @@ export interface DbResultMap {
   /** Integrity check of candidate restore bytes, run before they overwrite anything (#198). */
   readonly verifyBinary: VerifyBinaryResult;
   /** The stored database's raw bytes, or `null` where this origin has none (#255). */
-  readonly readDatabaseFile: Uint8Array | null;
+  readonly readDatabaseFile: StoredDatabase | null;
+  readonly checkLegacyAdoption: null;
   readonly writeDatabaseFile: WriteDatabaseFileResult;
   readonly wipeDatabaseFiles: null;
   /** The merged snapshot plus the merge's counters, ready to push (#173). */

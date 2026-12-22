@@ -1,7 +1,7 @@
 /**
- * Using sqlite-wasm's `opfs-sahpool` VFS without the two ways it can lose a database.
+ * Using sqlite-wasm's `opfs-sahpool` VFS without the ways it can lose a database, or lock it up.
  *
- * Both are behaviours of the library, and both are proven against the real module in
+ * All are behaviours of the library, and all are proven against the real module in
  * `sqlite-bootstrap.pool.test.ts`.
  */
 import type { OpfsDatabase, SAHPoolUtil, Sqlite3Static, WasmPointer } from '@sqlite.org/sqlite-wasm';
@@ -18,24 +18,40 @@ const SAHPOOL_CAPACITY = 8;
 /**
  * Install the VFS over the pool in `directory`, creating the pool if there is none.
  *
- * **A failure leaves the pool on disk.** When any one of its files cannot be opened, even for a
- * moment (another tab may still be letting go of it), the library cleans up by deleting the whole
- * directory, and the database with it. There is no option to stop that, so while the VFS is being
- * installed this worker's directory handles refuse to remove a pool. Nothing else runs in the
- * worker at that time, because it takes one request at a time.
+ * **A failure leaves the pool on disk, and leaves nothing open.** The library opens all the files of a
+ * pool at the same time. When any one of them cannot be opened, even for a moment (another tab may
+ * still be letting go of it), it does two things that must not happen:
+ *
+ *  - It deletes the whole directory, and the database with it.
+ *  - It closes only the files that are open by then. The others open a moment later and stay open, so
+ *    nothing can use the pool again until this worker ends: not a second try, and not a rescue copy.
+ *
+ * There is no option to stop either, so while the VFS is being installed this worker's directory
+ * handles refuse to remove a pool, and each file that opens is noted so that it can be closed. Nothing
+ * else runs in the worker at that time, because it takes one request at a time.
  */
 export async function installSahPool(sqlite3: Sqlite3Static, directory: string): Promise<SAHPoolUtil> {
-  const handles = globalThis.FileSystemDirectoryHandle?.prototype;
-  const removeEntry = handles?.removeEntry;
-  if (handles && removeEntry) {
-    handles.removeEntry = function (name, options) {
+  const directories = globalThis.FileSystemDirectoryHandle?.prototype;
+  const files = globalThis.FileSystemFileHandle?.prototype;
+  const removeEntry = directories?.removeEntry;
+  const createSyncAccessHandle = files?.createSyncAccessHandle;
+  const opened: Promise<FileSystemSyncAccessHandle>[] = [];
+  if (directories && removeEntry) {
+    directories.removeEntry = function (name, options) {
       if (name === directory || name === SLOT_DIRECTORY) {
         return Promise.reject(new Error('The database store is kept when it cannot be opened.'));
       }
       return removeEntry.call(this, name, options);
     };
   }
-  let pool: SAHPoolUtil;
+  if (files && createSyncAccessHandle) {
+    files.createSyncAccessHandle = function (...options) {
+      const handle = createSyncAccessHandle.apply(this, options);
+      opened.push(handle);
+      return handle;
+    };
+  }
+  let pool: SAHPoolUtil | undefined;
   try {
     const options = {
       directory,
@@ -45,13 +61,22 @@ export async function installSahPool(sqlite3: Sqlite3Static, directory: string):
       forceReinitIfPreviouslyFailed: true,
     };
     pool = await sqlite3.installOpfsSAHPoolVfs(options);
+    // An install that was interrupted can leave a pool that is too small to hold a journal. It is
+    // only safe to add slots before there is a database.
+    if (pool.getFileCount() === 0) await pool.reserveMinimumCapacity(SAHPOOL_CAPACITY);
+    return pool;
+  } catch (error) {
+    // Unregisters a pool that did install, so that the next try does not get this one back.
+    await pool?.removeVfs().catch(() => {});
+    for (const handle of await Promise.allSettled(opened)) {
+      // Closing one that is closed already does nothing.
+      if (handle.status === 'fulfilled') handle.value.close();
+    }
+    throw error;
   } finally {
-    if (handles && removeEntry) handles.removeEntry = removeEntry;
+    if (directories && removeEntry) directories.removeEntry = removeEntry;
+    if (files && createSyncAccessHandle) files.createSyncAccessHandle = createSyncAccessHandle;
   }
-  // An install that was interrupted can leave a pool that is too small to hold a journal. It is
-  // only safe to add slots before there is a database.
-  if (pool.getFileCount() === 0) await pool.reserveMinimumCapacity(SAHPOOL_CAPACITY);
-  return pool;
 }
 
 /**

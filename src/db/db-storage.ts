@@ -117,16 +117,43 @@ async function hasDirectory(name: string): Promise<boolean> {
 }
 
 /**
- * The plain-OPFS database file, or `null` when this origin has none (or has no OPFS at all).
+ * The plain-OPFS database, or `null` when this origin has none (or has no OPFS at all).
  *
  * A database still under the app's former name counts, until it is adopted. Otherwise Safe Mode
  * would find "nothing to lose" on a device whose adoption had failed, and restore over it.
  */
-export async function readPlainDatabaseFile(): Promise<File | null> {
+export async function readPlainDatabaseFile(): Promise<PlainDatabase | null> {
+  for (const name of [DB_BASENAME, LEGACY_DB_BASENAME]) {
+    const file = await readRootFile(name);
+    if (!file || file.size === 0) continue;
+    const journal = await readRootFile(`${name}-journal`);
+    return { file, journal: journal && journal.size > 0 ? journal : null };
+  }
+  return null;
+}
+
+/** A plain database file, and the journal that belongs to it. */
+export interface PlainDatabase {
+  readonly file: File;
+  /**
+   * Left by a transaction that was cut off part-way. Without it the file may be torn, so a copy of the
+   * file alone is not a copy of the database. Only SQLite can apply it.
+   */
+  readonly journal: File | null;
+}
+
+/**
+ * True when a database is still under the app's former name, and none is in use under the current one.
+ *
+ * It then still belongs to the old build. Throws when a store cannot be read.
+ */
+export async function hasUnadoptedDatabase(): Promise<boolean> {
   const current = await readRootFile(DB_BASENAME);
-  if (current && current.size > 0) return current;
+  if ((current && current.size > 0) || (await currentPoolHasDatabase())) return false;
   const legacy = await readRootFile(LEGACY_DB_BASENAME);
-  return legacy && legacy.size > 0 ? legacy : current;
+  if (legacy && legacy.size > 0) return true;
+  const pooled = (await readPoolFiles(LEGACY_SAHPOOL_DIRECTORY))?.get(`/${LEGACY_DB_BASENAME}`);
+  return pooled !== undefined && pooled.size > 0;
 }
 
 /**

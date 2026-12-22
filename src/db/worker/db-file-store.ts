@@ -21,16 +21,19 @@ import {
   writePlainDatabaseFile,
 } from '../db-storage';
 import { loadSahPool, readLegacyPoolDatabase, repairedOrStored, resolveVfsTarget } from './sqlite-bootstrap';
-import type { WriteDatabaseFileResult } from '../rpc/protocol';
+import type { StoredDatabase, WriteDatabaseFileResult } from '../rpc/protocol';
 
 /**
  * The raw bytes of the stored database, or `null` when this origin has none.
+ *
+ * A database that has a journal is copied with the interrupted transaction rolled back, because a
+ * file without its journal may be torn. {@link StoredDatabase.repaired} says when that failed.
  *
  * The counterpart to `captureRestorePoint`'s direct OPFS read: a pool database can only be
  * exported through the VFS. `exportFile` reads the file rather than the *database*, so a
  * corrupt one still comes back — which is the whole point of a restore point.
  */
-export async function readDatabaseFile(): Promise<Uint8Array | null> {
+export async function readDatabaseFile(): Promise<StoredDatabase | null> {
   if ((await resolveVfsTarget()) === 'sahpool') {
     const pool = await loadSahPool();
     const names = pool.getFileNames();
@@ -41,9 +44,13 @@ export async function readDatabaseFile(): Promise<Uint8Array | null> {
       names.includes(journal) ? await pool.exportFile(journal) : undefined,
     );
   }
-  const file = await readPlainDatabaseFile();
-  if (!file || file.size === 0) return null;
-  return new Uint8Array(await file.arrayBuffer());
+  const stored = await readPlainDatabaseFile();
+  if (!stored) return null;
+  const read = async (file: File) => new Uint8Array(await file.arrayBuffer());
+  return await repairedOrStored(
+    await read(stored.file),
+    stored.journal ? await read(stored.journal) : undefined,
+  );
 }
 
 /**

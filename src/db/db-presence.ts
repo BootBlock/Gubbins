@@ -29,6 +29,7 @@
  * `nowMs()` — see `lib/clock.ts`. A lab clock offset written into this marker would outlive the
  * flag and misdate a real loss notice.
  */
+import { FORMER_KEY_PREFIX } from '@/lib/former-name';
 import { DB_PRESENCE_KEY } from '@/lib/storage-keys';
 
 /** What this device last knew about its own database. Persisted as JSON under {@link DB_PRESENCE_KEY}. */
@@ -240,4 +241,30 @@ function parseLoss(value: unknown): DbLossRecord | null {
 
 function finiteOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Take back the old build's own proof that it held a database, directly before that database is adopted.
+ *
+ * An old copy of the app can still be opened afterwards. With the marker there and the database gone, it
+ * would tell the user that their data was cleared, and offer a restore, when nothing is lost. The marker
+ * goes only where this build has its copy. Call the returned function if the database was not adopted.
+ */
+export function releaseFormerDbPresence(): () => void {
+  const formerKey = DB_PRESENCE_KEY.replace(/^itemgubbins:/, FORMER_KEY_PREFIX);
+  try {
+    const marker = localStorage.getItem(formerKey);
+    if (marker === null || localStorage.getItem(DB_PRESENCE_KEY) === null) return () => {};
+    localStorage.removeItem(formerKey);
+    return () => {
+      try {
+        localStorage.setItem(formerKey, marker);
+      } catch {
+        // Site data is full. The old build writes a new marker the next time that it starts.
+      }
+    };
+  } catch {
+    // Site data is blocked, so the old build cannot read a marker either.
+    return () => {};
+  }
 }

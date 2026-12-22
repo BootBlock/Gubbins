@@ -14,7 +14,12 @@
  */
 import { createLocalDriver } from './local-driver';
 import { executeTransaction, type TransactionConnection } from './transaction';
-import { bootstrapDatabase, readDiagnostics, type BootstrapResult } from './sqlite-bootstrap';
+import {
+  bootstrapDatabase,
+  checkLegacyAdoption,
+  readDiagnostics,
+  type BootstrapResult,
+} from './sqlite-bootstrap';
 import { readDatabaseFile, wipeDatabaseFiles, writeDatabaseFile } from './db-file-store';
 import { verifySqliteBinary } from './verify-binary';
 import { DbError } from '../errors';
@@ -66,6 +71,10 @@ async function dispatch(request: DbRequest): Promise<unknown> {
   // results for an import or a wipe over a file it still holds open.
   if (request.kind === 'readDatabaseFile') {
     return readDatabaseFile();
+  }
+  if (request.kind === 'checkLegacyAdoption') {
+    await checkLegacyAdoption();
+    return null;
   }
   if (request.kind === 'writeDatabaseFile') {
     closeConnection();

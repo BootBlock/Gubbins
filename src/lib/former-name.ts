@@ -37,7 +37,10 @@ export const FORMER_FS_HANDLE_DB = 'gubbins-fs';
  */
 export const STORAGE_ADOPTED_KEY = 'itemgubbins:former-name-adopted';
 
-/** Set once every photo has left the directory shared with the build from before the rename. */
+/**
+ * Set once the photos are adopted from the directory shared with the build from before the rename: a
+ * list of the ones that are still there because they could not be moved. See `image-directories.ts`.
+ */
 export const FORMER_IMAGES_ADOPTED_KEY = 'itemgubbins:former-images-adopted';
 
 /**

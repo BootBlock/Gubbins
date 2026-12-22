@@ -26,6 +26,14 @@ export interface DbBootResult {
 }
 
 /**
+ * Reject if a database from before the rename is here and cannot be adopted. Changes nothing, so it can
+ * run before anything that must not move without the database.
+ */
+export async function checkLegacyAdoption(): Promise<void> {
+  await getDatabaseDriver().checkLegacyAdoption();
+}
+
+/**
  * Boot the database: connect + verify FTS5, then migrate to the target schema.
  * Throws a typed DbError if the environment is unsupported (no OPFS / FTS5) or a
  * migration fails — callers surface this as a blocking screen (spec §2.2.6, §3).

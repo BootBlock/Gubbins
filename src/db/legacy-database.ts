@@ -31,10 +31,7 @@ import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, readRootFile } fr
  * because sync access handles exist only there.
  */
 export async function adoptLegacyDatabaseFile(): Promise<void> {
-  const legacy = await readRootFile(LEGACY_DB_BASENAME);
-  if (!legacy || legacy.size === 0) return;
-  const current = await readRootFile(DB_BASENAME);
-  if (current && current.size > 0) return;
+  if (!(await hasDatabaseFileToAdopt())) return;
 
   const root = await navigator.storage.getDirectory();
   for (const suffix of DB_SIDECAR_SUFFIXES) {
@@ -45,6 +42,28 @@ export async function adoptLegacyDatabaseFile(): Promise<void> {
   for (const suffix of DB_SIDECAR_SUFFIXES) {
     // The database is safely moved. An old journal with no database beside it does no harm.
     await removeFile(root, `${LEGACY_DB_BASENAME}${suffix}`).catch(() => {});
+  }
+}
+
+/** True when there is an old database file, and none in use under the current name. */
+async function hasDatabaseFileToAdopt(): Promise<boolean> {
+  const legacy = await readRootFile(LEGACY_DB_BASENAME);
+  if (!legacy || legacy.size === 0) return false;
+  const current = await readRootFile(DB_BASENAME);
+  return !current || current.size === 0;
+}
+
+/**
+ * Throw if {@link adoptLegacyDatabaseFile} has a file to move and something else has it open, which is
+ * what makes a move fail. Changes nothing, and needs a worker for the same reason.
+ */
+export async function checkLegacyDatabaseFile(): Promise<void> {
+  if (!(await hasDatabaseFileToAdopt())) return;
+  const root = await navigator.storage.getDirectory();
+  for (const suffix of ['', ...DB_SIDECAR_SUFFIXES]) {
+    const file = await findFile(root, `${LEGACY_DB_BASENAME}${suffix}`);
+    // The browser gives this handle only while nothing else holds the file.
+    (await file?.createSyncAccessHandle())?.close();
   }
 }
 

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs, type MoveSupport } from '../test/simulated-opfs';
-import { adoptLegacyDatabaseFile } from './legacy-database';
-import { detectDbStorageLayout, readPlainDatabaseFile } from './db-storage';
+import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile } from './legacy-database';
+import { detectDbStorageLayout, hasUnadoptedDatabase, readPlainDatabaseFile } from './db-storage';
 
 function stubOpfs(files: Record<string, string>, move: MoveSupport = 'every-form'): SimulatedOpfs {
   const opfs = new SimulatedOpfs();
@@ -112,7 +112,7 @@ describe('detectDbStorageLayout', () => {
     stubOpfs({ 'gubbins.sqlite3': 'data' });
     expect(await detectDbStorageLayout()).toBe('opfs');
     // And Safe Mode, which copies this file before a restore, would find nothing to lose.
-    expect(await (await readPlainDatabaseFile())?.text()).toBe('data');
+    expect(await (await readPlainDatabaseFile())?.file.text()).toBe('data');
   });
 
   it('reports a store it cannot look up, instead of calling it absent', async () => {
@@ -120,4 +120,41 @@ describe('detectDbStorageLayout', () => {
     await expect(detectDbStorageLayout()).rejects.toMatchObject({ name: 'TypeMismatchError' });
     expect(opfs.has('.gubbins-sahpool')).toBe(true);
   });
+});
+
+describe('checkLegacyDatabaseFile', () => {
+  const files = { 'gubbins.sqlite3': 'data', 'gubbins.sqlite3-journal': 'log' };
+
+  it.each(Object.keys(files))(
+    'refuses while something else has %s open, and changes nothing',
+    async (name) => {
+      const opfs = stubOpfs(files);
+      const root = await navigator.storage.getDirectory();
+      const held = await (await root.getFileHandle(name)).createSyncAccessHandle();
+      await expect(checkLegacyDatabaseFile()).rejects.toThrow(/in use/);
+
+      held.close();
+      await checkLegacyDatabaseFile();
+      expect(opfs.texts()).toEqual(files);
+      // And it holds nothing open itself.
+      await adoptLegacyDatabaseFile();
+      expect(opfs.has('gubbins.sqlite3')).toBe(false);
+    },
+  );
+
+  it('has nothing to refuse once this build has a database', async () => {
+    const opfs = stubOpfs({ ...files, 'itemgubbins.sqlite3': 'current' });
+    opfs.unopenable.add('gubbins.sqlite3');
+    await checkLegacyDatabaseFile();
+  });
+});
+
+it.each([
+  ['only the old build has one', { 'gubbins.sqlite3': 'data' }, true],
+  ['both have one', { 'gubbins.sqlite3': 'data', 'itemgubbins.sqlite3': 'current' }, false],
+  ['only this build has one', { 'itemgubbins.sqlite3': 'current' }, false],
+  ['the only file is empty', { 'gubbins.sqlite3': '' }, false],
+])('says whether a database is still the old build’s when %s', async (_, files, expected) => {
+  stubOpfs(files);
+  expect(await hasUnadoptedDatabase()).toBe(expected);
 });
