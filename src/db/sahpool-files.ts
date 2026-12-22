@@ -236,6 +236,8 @@ export async function addPoolFile(directoryName: string, path: string, bytes: Ui
       // Give the space back. If even that fails, the name can be there, and then it is for all of the file.
       try {
         clearSlot(access);
+        // The name can be on the device although its flush failed, and a power cut would bring it back.
+        access.flush();
       } catch {
         // The first failure is the one to report.
       }

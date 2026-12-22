@@ -349,6 +349,7 @@ async function releaseHeldPool(): Promise<void> {
  * open: it would open the database that is to be replaced, or the older of two that have one name.
  */
 async function preparePool(): Promise<void> {
+  // First, for the same reason as in `restoreIntoPool`.
   await clearDuplicateSlots(SAHPOOL_DIRECTORY);
   await finishPoolRestore();
   const files = await readPoolFiles(SAHPOOL_DIRECTORY);
@@ -374,6 +375,8 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   // Only the library makes a new pool.
   if (!(await hasPoolSlots(SAHPOOL_DIRECTORY))) await loadSahPool();
   await releaseHeldPool();
+  // Before anything is removed by its name, or a stop in between would leave the older of two that have it.
+  await clearDuplicateSlots(SAHPOOL_DIRECTORY);
   // One that waits already is the user's database, and this gives it the name of the present one.
   await finishPoolRestore();
 

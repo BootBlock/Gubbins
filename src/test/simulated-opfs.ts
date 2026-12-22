@@ -12,6 +12,8 @@ import { vi } from 'vitest';
 interface FileNode {
   readonly kind: 'file';
   bytes: Uint8Array<ArrayBuffer>;
+  /** What the device has for certain, while a sync access handle wrote something that it did not flush. */
+  flushed: Uint8Array<ArrayBuffer> | null;
   /** A sync access handle has it open, which excludes every other use. */
   locked: boolean;
   /** How many `createWritable` streams are open on it. They exclude everything except each other. */
@@ -36,6 +38,7 @@ let lastWrite = 0;
 const newFile = (bytes: Uint8Array<ArrayBuffer> = new Uint8Array()): FileNode => ({
   kind: 'file',
   bytes,
+  flushed: null,
   locked: false,
   streams: 0,
   modified: (lastWrite += 1),
@@ -99,9 +102,21 @@ export class SimulatedOpfs {
 
   /** The same bytes, with no handle open: what the next tab finds after this one is killed. */
   clone(): SimulatedOpfs {
+    return this.#copy((node) => node.bytes);
+  }
+
+  /**
+   * As {@link clone}, after the power went: a write that was not flushed is gone. A flush that failed can have
+   * stored everything all the same, so here it did.
+   */
+  afterPowerCut(): SimulatedOpfs {
+    return this.#copy((node) => node.flushed ?? node.bytes);
+  }
+
+  #copy(bytesOf: (node: FileNode) => Uint8Array<ArrayBuffer>): SimulatedOpfs {
     const copy = <T extends FileNode | DirectoryNode>(node: T): T =>
       (node.kind === 'file'
-        ? { ...newFile(node.bytes.slice()), modified: node.modified }
+        ? { ...newFile(bytesOf(node).slice()), modified: node.modified }
         : {
             kind: 'directory',
             entries: new Map([...node.entries].map(([name, child]) => [name, copy(child)])),
@@ -353,6 +368,7 @@ class SimulatedFileHandle {
         this.opfs.change(`write ${this.name}`);
         this.opfs.grow(bytes.byteLength - node.bytes.byteLength);
         node.bytes = bytes;
+        node.flushed = null;
         node.modified = lastWrite += 1;
       },
       abort: async () => {
@@ -377,6 +393,7 @@ class SimulatedFileHandle {
     };
     const resize = (size: number) => {
       opfs.grow(size - opened().bytes.byteLength);
+      node.flushed ??= node.bytes.slice();
       const next = new Uint8Array(size);
       next.set(opened().bytes.subarray(0, size));
       node.bytes = next;
@@ -385,7 +402,9 @@ class SimulatedFileHandle {
     return {
       getSize: () => opened().bytes.byteLength,
       flush: () => {
-        if (opfs.failFlush(name, opened().bytes)) {
+        const isRefused = opfs.failFlush(name, opened().bytes);
+        node.flushed = null;
+        if (isRefused) {
           throw new DOMException(`"${name}" was not stored.`, 'UnknownError');
         }
       },
@@ -412,6 +431,7 @@ class SimulatedFileHandle {
           if (at + written + piece.byteLength > node.bytes.byteLength) {
             resize(at + written + piece.byteLength);
           }
+          node.flushed ??= node.bytes.slice();
           node.bytes.set(piece, at + written);
           node.modified = lastWrite += 1;
           written += piece.byteLength;

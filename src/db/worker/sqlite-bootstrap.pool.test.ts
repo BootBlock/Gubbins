@@ -1335,6 +1335,141 @@ describe('a restore', () => {
     },
   );
 
+  /** Store `bytes` as a restored database that waits for the next start, with no mark, as an earlier build did. */
+  async function storeWaiting(bytes: Uint8Array): Promise<void> {
+    await freshBootstrap();
+    const { addPoolFile } = await import('../sahpool-files');
+    await addPoolFile(CURRENT.directory, RESTORED, bytes);
+    opfs = opfs.clone().install();
+  }
+  const RESTORED = `${CURRENT.database}.restored`;
+  const isNamed = (bytes: Uint8Array, name: string) =>
+    new TextDecoder().decode(bytes.subarray(0, name.length + 1)) === `${name}\0`;
+  const slotNamed = (name: string) =>
+    Object.entries(opfs.files()).find(([, bytes]) => isNamed(bytes, name))![0];
+
+  it('says what the next start opens when one flush fails and the power then goes', async () => {
+    await storePool(CURRENT);
+    const restored = await databaseBytes('restored');
+    const start = opfs;
+    const said = new Set<boolean>();
+    for (let at = 0, flushes = 1; at < flushes; at += 1) {
+      opfs = start.clone().install();
+      const send = await startWorker();
+      let count = 0;
+      opfs.failFlush = () => count++ === at;
+      const reply = await send({ kind: 'writeDatabaseFile', bytes: restored });
+      if (count > at) flushes = at + 2;
+      opfs = opfs.afterPowerCut().install();
+      const { db } = await (await freshBootstrap()).bootstrapDatabase();
+      expect(db.selectValues(NAMES), `flush ${at}`).toEqual([reply.ok ? 'restored' : 'saved']);
+      said.add(reply.ok);
+    }
+    expect(said).toEqual(new Set([true, false]));
+  });
+
+  it.each(['the next start', 'another restore'])(
+    'never gives way to an older one that has its name too, wherever %s is stopped',
+    async (work) => {
+      await storePool(CURRENT);
+      await storeWaiting(await databaseBytes('waiting'));
+      const slot = slotNamed(RESTORED);
+      const waiting = opfs.files()[slot];
+      const older = new Uint8Array(waiting.length);
+      older.set(waiting.subarray(0, 4096));
+      older.set((await databaseBytes('older')).subarray(0, waiting.length - 4096), 4096);
+      // Listed last, so the one that is to win is removed first when both go.
+      opfs.write(`${CURRENT.directory}/.opaque/listed-last`, older);
+      opfs.touch(slot);
+
+      const seen = new Set<unknown>();
+      const start = opfs;
+      const restored = await databaseBytes('restored');
+      if (work === 'another restore') {
+        await eachStop(Infinity, restored, (names, at) => {
+          expect([['waiting'], ['restored']], `stop ${at}`).toContainEqual(names);
+          seen.add(names[0]);
+        });
+        opfs = start.clone().install();
+        const send = await startWorker();
+        expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: true });
+        expect(await send({ kind: 'query', sql: NAMES })).toMatchObject({ result: [{ name: 'restored' }] });
+        expect(seen).toEqual(new Set(['waiting', 'restored']));
+        return;
+      }
+      for (let at = 0, changes = 1; at < changes; at += 1) {
+        opfs = start.clone().install();
+        const tab = opfs;
+        let left: SimulatedOpfs | null = null;
+        let count = 0;
+        tab.failBefore = () => {
+          if (!left && count++ === at) left = tab.clone();
+          return left !== null;
+        };
+        await freshBootstrap()
+          .then(({ bootstrapDatabase }) => bootstrapDatabase())
+          .catch(() => {});
+        if (left) changes = at + 2;
+        opfs = ((left as SimulatedOpfs | null) ?? tab.clone()).install();
+        const { db } = await (await freshBootstrap()).bootstrapDatabase();
+        expect(db.selectValues(NAMES), `stop ${at}`).toEqual(['waiting']);
+        seen.add(at);
+      }
+      expect(seen.size).toBeGreaterThan(5);
+    },
+  );
+
+  it('stops the start while its first name cannot be removed, so that it never replaces later work', async () => {
+    await storePool(CURRENT);
+    await storeWaiting(await databaseBytes('restored'));
+    const slot = slotNamed(RESTORED).split('/').pop();
+    opfs.failBefore = (operation) => operation === `write ${slot}`;
+    const { bootstrapDatabase } = await freshBootstrap();
+    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
+
+    opfs = opfs.clone().install();
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db, 'restored');
+  });
+
+  it('has its first name back when the final one could not be given, beside a former database', async () => {
+    await storePool(CURRENT);
+    await storePool(OLD, 'former');
+    await storeWaiting(await databaseBytes('restored', LARGER_BYTES));
+    const slot = slotNamed(RESTORED).split('/').pop();
+    // There is no room for a copy, so the file itself gets the name, and the second part of that write fails once.
+    opfs.quota = sizeOf(opfs.files()) + 20_000;
+    opfs.pieceBytes = SECTOR_BYTES;
+    let writes = 0;
+    opfs.failBefore = (operation) => operation === `write ${slot}` && ++writes === 2;
+    const { bootstrapDatabase } = await freshBootstrap();
+    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
+
+    opfs = opfs.clone().install();
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db, 'restored');
+  });
+
+  it.each([
+    ['first', RESTORED, false],
+    ['final', CURRENT.database, true],
+  ])('is not taken for stored when the device changed its %s name', async (_, name, isRestored) => {
+    await storePool(CURRENT);
+    const send = await startWorker();
+    const bytes = await databaseBytes('restored');
+    // The name of the present database is not written again, so this is that of the restored one.
+    let isChanged = false;
+    opfs.failFlush = (_name, stored) => {
+      if (isChanged || !isNamed(stored, name)) return false;
+      isChanged = true;
+      stored[1] ^= 1;
+      return false;
+    };
+    expect(await send({ kind: 'writeDatabaseFile', bytes })).toMatchObject({ ok: isRestored });
+    expect(isChanged).toBe(true);
+    opfs = opfs.clone().install();
+    const { db } = await (await freshBootstrap()).bootstrapDatabase();
+    expectSaved(db, isRestored ? 'restored' : 'saved');
+  });
+
   it('changes nothing when the device refuses the mark, and says that the restore failed', async () => {
     await storePool(CURRENT);
     const before = digest();
