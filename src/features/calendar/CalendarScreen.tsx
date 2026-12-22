@@ -106,7 +106,8 @@ const BUCKET_TONE: Record<AgendaBucket, string> = {
 
 const BUCKET_BADGE: Record<AgendaBucket, string> = {
   overdue: 'bg-destructive/10 text-destructive',
-  today: 'bg-warning/10 text-warning-foreground',
+  // `warning-foreground` is for solid `bg-warning`, and `text-warning` is too pale here in the light theme.
+  today: 'bg-warning/10 text-foreground',
   week: 'bg-muted text-muted-foreground',
   month: 'bg-muted text-muted-foreground',
   later: 'bg-muted text-muted-foreground',
