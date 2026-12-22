@@ -16,13 +16,18 @@
  * report the failure to `features/storage/exhaustion` on the way past (issue #504).
  */
 import { reportStorageFailure } from '@/features/storage/exhaustion';
+import { IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY } from './image-directories';
 
-/** OPFS subdirectory holding the high-resolution image files. */
-const IMAGES_DIR = 'images';
+/**
+ * How every stored path begins. It names no directory: the files are in {@link IMAGES_DIRECTORY},
+ * and only the last part of a path is used to find one. It stays as it is because the paths are in
+ * the user's database, in their backups and on their other devices.
+ */
+const PATH_PREFIX = 'images';
 
 async function imagesDirectory(create: boolean): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
-  return root.getDirectoryHandle(IMAGES_DIR, { create });
+  return root.getDirectoryHandle(IMAGES_DIRECTORY, { create });
 }
 
 /** Extract the bare filename from a stored `images/<uuid>.webp` path. */
@@ -68,7 +73,7 @@ export async function saveImageFile(blob: Blob, extension = 'webp'): Promise<str
  * claims a full-resolution image it never had.
  */
 export function reserveImagePath(extension = 'webp'): string {
-  return `${IMAGES_DIR}/${crypto.randomUUID()}.${extension}`;
+  return `${PATH_PREFIX}/${crypto.randomUUID()}.${extension}`;
 }
 
 /**
@@ -305,17 +310,20 @@ async function discardEmptyFile(dir: FileSystemDirectoryHandle, name: string): P
 }
 
 /**
- * Remove the entire OPFS `images/` directory and everything in it (the §3 "Erase my data"
- * full photo wipe / hard reset). Recursive so it drops every stored full-resolution file in
+ * Remove the entire OPFS image directory and everything in it (the §3 "Erase my data"
+ * full photo wipe / hard reset), and the one from before the rename, whose photos would otherwise
+ * come back on the next start. Recursive so it drops every stored full-resolution file in
  * one call. Swallows a missing directory (and any OPFS unavailability) like the other helpers,
  * so erasing photos when none were ever saved is a harmless no-op.
  */
 export async function removeImagesDirectory(): Promise<void> {
-  try {
-    const root = await navigator.storage.getDirectory();
-    await root.removeEntry(IMAGES_DIR, { recursive: true });
-  } catch {
-    // Directory never created, or OPFS unavailable — nothing to remove.
+  for (const name of [IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY]) {
+    try {
+      const root = await navigator.storage.getDirectory();
+      await root.removeEntry(name, { recursive: true });
+    } catch {
+      // Directory never created, or OPFS unavailable — nothing to remove.
+    }
   }
 }
 

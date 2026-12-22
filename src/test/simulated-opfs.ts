@@ -1,0 +1,261 @@
+/**
+ * An in-memory Origin Private File System, complete enough for the real `opfs-sahpool` VFS.
+ *
+ * The rules that decide whether data survives are kept: a sync access handle is exclusive, a file
+ * it holds cannot be moved or removed, a `createWritable` commits only when it is closed, and a
+ * missing entry is a `NotFoundError`. {@link SimulatedOpfs.clone} stands for a tab killed part-way,
+ * because it copies the bytes as they are and holds none of the handles.
+ */
+import { vi } from 'vitest';
+
+interface FileNode {
+  readonly kind: 'file';
+  bytes: Uint8Array<ArrayBuffer>;
+  locked: boolean;
+}
+interface DirectoryNode {
+  readonly kind: 'directory';
+  readonly entries: Map<string, FileNode | DirectoryNode>;
+}
+
+/**
+ * Which `move` a file handle has. Chromium and Firefox take a name alone, a directory alone, or
+ * both. WebKit takes only the directory and the name together. `none` is a browser without it, and
+ * `refused` is one that has it and rejects every call.
+ */
+export type MoveSupport = 'every-form' | 'directory-and-name' | 'refused' | 'none';
+
+const notFound = (name: string) => new DOMException(`No entry "${name}".`, 'NotFoundError');
+const locked = (name: string) => new DOMException(`"${name}" is in use.`, 'NoModificationAllowedError');
+const mismatch = (name: string) => new DOMException(`"${name}" is another kind.`, 'TypeMismatchError');
+
+export class SimulatedOpfs {
+  move: MoveSupport = 'every-form';
+  /** Every change to the tree, in order: `move a -> b`, `remove a`, `write a`. */
+  readonly log: string[] = [];
+  /** Set to make an operation fail: it is given each {@link log} line before that change happens. */
+  failBefore: (operation: string) => boolean = () => false;
+  /** Files whose sync access handle cannot be opened, by name. */
+  readonly unopenable = new Set<string>();
+
+  readonly root: DirectoryNode;
+
+  constructor(root: DirectoryNode = { kind: 'directory', entries: new Map() }) {
+    this.root = root;
+  }
+
+  /** The same bytes, with no handle open: what the next tab finds after this one is killed. */
+  clone(): SimulatedOpfs {
+    const copy = <T extends FileNode | DirectoryNode>(node: T): T =>
+      (node.kind === 'file'
+        ? { kind: 'file', bytes: node.bytes.slice(), locked: false }
+        : {
+            kind: 'directory',
+            entries: new Map([...node.entries].map(([name, child]) => [name, copy(child)])),
+          }) as T;
+    const next = new SimulatedOpfs(copy(this.root));
+    next.move = this.move;
+    return next;
+  }
+
+  /** Put a file at `path`, creating its directories. */
+  write(path: string, content: string | Uint8Array): void {
+    const names = path.split('/');
+    const name = names.pop()!;
+    let directory = this.root;
+    for (const part of names) {
+      let next = directory.entries.get(part);
+      if (!next) directory.entries.set(part, (next = { kind: 'directory', entries: new Map() }));
+      if (next.kind !== 'directory') throw mismatch(part);
+      directory = next;
+    }
+    const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+    directory.entries.set(name, { kind: 'file', bytes: new Uint8Array(bytes), locked: false });
+  }
+
+  /** Every file as text, by path. */
+  texts(): Record<string, string> {
+    return Object.fromEntries(
+      [...this.#walk(this.root, '')].map(([path, bytes]) => [path, new TextDecoder().decode(bytes)]),
+    );
+  }
+
+  /** The bytes of every file, by path. */
+  files(): Record<string, Uint8Array> {
+    return Object.fromEntries(this.#walk(this.root, ''));
+  }
+
+  has(name: string): boolean {
+    return this.root.entries.has(name);
+  }
+
+  *#walk(directory: DirectoryNode, prefix: string): Generator<[string, Uint8Array]> {
+    for (const [name, node] of directory.entries) {
+      if (node.kind === 'file') yield [prefix + name, node.bytes.slice()];
+      else yield* this.#walk(node, `${prefix}${name}/`);
+    }
+  }
+
+  /** @internal Record a change, or refuse it where the test asked for that. */
+  change(operation: string): void {
+    if (this.failBefore(operation)) throw new Error(`interrupted before: ${operation}`);
+    this.log.push(operation);
+  }
+
+  /** Make this the origin's file system, with the globals that sqlite-wasm looks for. */
+  install(extraNavigator: Record<string, unknown> = {}): this {
+    vi.stubGlobal('FileSystemHandle', class {});
+    vi.stubGlobal('FileSystemDirectoryHandle', SimulatedDirectoryHandle);
+    vi.stubGlobal('FileSystemFileHandle', SimulatedFileHandle);
+    vi.stubGlobal('navigator', {
+      ...extraNavigator,
+      storage: { getDirectory: async () => new SimulatedDirectoryHandle(this, '', this.root) },
+    });
+    return this;
+  }
+}
+
+class SimulatedDirectoryHandle {
+  readonly kind = 'directory';
+  readonly opfs: SimulatedOpfs;
+  readonly name: string;
+  readonly node: DirectoryNode;
+
+  constructor(opfs: SimulatedOpfs, name: string, node: DirectoryNode) {
+    this.opfs = opfs;
+    this.name = name;
+    this.node = node;
+  }
+
+  async getDirectoryHandle(name: string, options: { create?: boolean } = {}) {
+    let node = this.node.entries.get(name);
+    if (!node) {
+      if (!options.create) throw notFound(name);
+      node = { kind: 'directory', entries: new Map() };
+      this.node.entries.set(name, node);
+    }
+    if (node.kind !== 'directory') throw mismatch(name);
+    return new SimulatedDirectoryHandle(this.opfs, name, node);
+  }
+
+  async getFileHandle(name: string, options: { create?: boolean } = {}) {
+    let node = this.node.entries.get(name);
+    if (!node) {
+      if (!options.create) throw notFound(name);
+      node = { kind: 'file', bytes: new Uint8Array(), locked: false };
+      this.node.entries.set(name, node);
+    }
+    if (node.kind !== 'file') throw mismatch(name);
+    return new SimulatedFileHandle(this.opfs, this.node, name);
+  }
+
+  async removeEntry(name: string, options: { recursive?: boolean } = {}) {
+    const node = this.node.entries.get(name);
+    if (!node) throw notFound(name);
+    if (node.kind === 'directory' && node.entries.size > 0 && !options.recursive) {
+      throw new DOMException(`"${name}" is not empty.`, 'InvalidModificationError');
+    }
+    const inUse = (entry: FileNode | DirectoryNode): boolean =>
+      entry.kind === 'file' ? entry.locked : [...entry.entries.values()].some(inUse);
+    if (inUse(node)) throw locked(name);
+    this.opfs.change(`remove ${name}`);
+    this.node.entries.delete(name);
+  }
+
+  async *entries() {
+    for (const [name, node] of [...this.node.entries]) {
+      yield [
+        name,
+        node.kind === 'file'
+          ? new SimulatedFileHandle(this.opfs, this.node, name)
+          : new SimulatedDirectoryHandle(this.opfs, name, node),
+      ] as const;
+    }
+  }
+
+  [Symbol.asyncIterator]() {
+    return this.entries();
+  }
+}
+
+class SimulatedFileHandle {
+  readonly kind = 'file';
+  readonly opfs: SimulatedOpfs;
+  readonly parent: DirectoryNode;
+  readonly name: string;
+  readonly move?: (...args: unknown[]) => Promise<void>;
+
+  constructor(opfs: SimulatedOpfs, parent: DirectoryNode, name: string) {
+    this.opfs = opfs;
+    this.parent = parent;
+    this.name = name;
+    if (opfs.move !== 'none') this.move = (...args) => this.#move(args);
+  }
+
+  #node(): FileNode {
+    const node = this.parent.entries.get(this.name);
+    if (node?.kind !== 'file') throw notFound(this.name);
+    return node;
+  }
+
+  async #move(args: unknown[]) {
+    if (this.opfs.move === 'refused') throw new DOMException('Not allowed.', 'NotAllowedError');
+    if (this.opfs.move === 'directory-and-name' && args.length < 2) {
+      throw new TypeError('Not enough arguments');
+    }
+    const node = this.#node();
+    if (node.locked) throw locked(this.name);
+    const directory = typeof args[0] === 'string' ? this.parent : (args[0] as SimulatedDirectoryHandle).node;
+    const name = args.find((argument) => typeof argument === 'string') ?? this.name;
+    this.opfs.change(`move ${this.name} -> ${name}`);
+    this.parent.entries.delete(this.name);
+    directory.entries.set(name, node);
+  }
+
+  async getFile() {
+    return new File([this.#node().bytes.slice()], this.name);
+  }
+
+  async createWritable() {
+    const node = this.#node();
+    const staged: Blob[] = [];
+    return {
+      write: async (data: BlobPart) => void staged.push(new Blob([data])),
+      close: async () => {
+        const bytes = new Uint8Array(await new Blob(staged).arrayBuffer());
+        this.opfs.change(`write ${this.name}`);
+        node.bytes = bytes;
+      },
+      abort: async () => {},
+    };
+  }
+
+  async createSyncAccessHandle() {
+    const node = this.#node();
+    if (node.locked || this.opfs.unopenable.has(this.name)) throw locked(this.name);
+    node.locked = true;
+    const { opfs, name } = this;
+    const resize = (size: number) => {
+      const next = new Uint8Array(size);
+      next.set(node.bytes.subarray(0, size));
+      node.bytes = next;
+    };
+    return {
+      getSize: () => node.bytes.byteLength,
+      flush: () => {},
+      close: () => void (node.locked = false),
+      truncate: resize,
+      read: (target: ArrayBufferView, { at = 0 } = {}) => {
+        const source = node.bytes.subarray(at, at + target.byteLength);
+        new Uint8Array(target.buffer, target.byteOffset, target.byteLength).set(source);
+        return source.byteLength;
+      },
+      write: (data: ArrayBufferView, { at = 0 } = {}) => {
+        opfs.change(`write ${name}`);
+        if (at + data.byteLength > node.bytes.byteLength) resize(at + data.byteLength);
+        node.bytes.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), at);
+        return data.byteLength;
+      },
+    };
+  }
+}

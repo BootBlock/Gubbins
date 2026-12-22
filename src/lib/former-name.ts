@@ -27,18 +27,27 @@ export function withCurrentNames<T>(record: Readonly<Record<string, T>>): Record
 /** The `localStorage` prefix the app used before the rename. */
 export const FORMER_KEY_PREFIX = 'gubbins:';
 
+/** The IndexedDB store the app used before the rename. It held the chosen sync folder. */
+export const FORMER_FS_HANDLE_DB = 'gubbins-fs';
+
 /**
- * Set once the settings saved under the former name are safely this build's. Read by
- * `public/adopt-gubbins-storage.js`, which cannot import it; a test pins the two together.
+ * Set once the settings saved under the former name are safely this build's. Also written out in
+ * `public/adopt-gubbins-storage.js`, which cannot import it. `adopt-gubbins-storage.test.ts` runs
+ * that script against this constant, and fails if the two differ.
  */
 export const STORAGE_ADOPTED_KEY = 'itemgubbins:former-name-adopted';
+
+/** Set once every photo has left the directory shared with the build from before the rename. */
+export const FORMER_IMAGES_ADOPTED_KEY = 'itemgubbins:former-images-adopted';
 
 /**
  * Finish adopting the settings that `public/adopt-gubbins-storage.js` copied: remove the old keys,
  * and record that it is done, so an old copy of the app opened later cannot replace newer settings.
  *
- * Called only once the database has opened, because that proves no tab is still running the old
- * build. Until then the old keys stay, and each visit copies them again.
+ * Call this only once the database has opened, and while this tab holds the old build's tab lock as
+ * well as its own (see `db/tab-lock.ts`). Then no tab of the old build is using these settings, and
+ * the user's data is here to go with them. Until then the old keys stay, and each visit copies them
+ * again.
  */
 export function completeStorageAdoption(storage: Storage = localStorage): void {
   try {

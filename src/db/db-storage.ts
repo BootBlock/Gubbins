@@ -15,11 +15,13 @@
  * and quietly replaced by an empty one. {@link detectDbStorageLayout} is that single rule, and
  * both sides call it so they cannot disagree about where the bytes are.
  *
- * Deliberately imports nothing but {@link DB_FILENAME}: the main thread reaches for these on
- * the crash screen and must never pull the SQLite WASM glue in for the sake of a path
- * (issue #165). Everything here is plain File System Access API.
+ * Deliberately imports only leaf modules: the main thread reaches for these on the crash screen
+ * and must never pull the SQLite WASM glue in for the sake of a path (issue #165). Everything
+ * here is plain File System Access API.
  */
+import { findFile, isNotFound } from '@/lib/opfs-move';
 import { DB_FILENAME } from './db-file';
+import { readPoolFiles } from './sahpool-files';
 
 /** The primary VFS name as registered by sqlite-wasm (spec §2.2.1). */
 export const OPFS_VFS = 'opfs';
@@ -69,11 +71,27 @@ export type DbStorageLayout = 'opfs' | 'sahpool' | 'none';
  * running on it, even if a pool was left behind by a spell without isolation. An empty husk of
  * a file does not count — a failed `create` would otherwise pin the origin to a VFS it never
  * managed to use.
+ *
+ * A database under the current name, in **either** store, wins over one under the former name. An
+ * old copy of the app can still be opened after the user's data moved here, and it then makes a new
+ * and empty database of its own. That one must never hide the real one.
  */
 export async function detectDbStorageLayout(): Promise<DbStorageLayout> {
-  const file = await readPlainDatabaseFile();
-  if (file && file.size > 0) return 'opfs';
+  const current = await readRootFile(DB_BASENAME);
+  if (current && current.size > 0) return 'opfs';
+  const legacy = await readRootFile(LEGACY_DB_BASENAME);
+  if (legacy && legacy.size > 0 && !(await currentPoolHasDatabase())) return 'opfs';
   return (await hasSahPoolStore()) ? 'sahpool' : 'none';
+}
+
+/** Whether the current pool holds a database. One that cannot be read is in use, so it counts. */
+async function currentPoolHasDatabase(): Promise<boolean> {
+  try {
+    const database = (await readPoolFiles(SAHPOOL_DIRECTORY))?.get(DB_FILENAME);
+    return database !== undefined && database.size > 0;
+  } catch {
+    return true;
+  }
 }
 
 /** True when the SAHPool VFS has a store on this origin (whether or not it holds a database). */
@@ -81,16 +99,20 @@ export async function hasSahPoolStore(): Promise<boolean> {
   return (await hasDirectory(SAHPOOL_DIRECTORY)) || (await hasDirectory(LEGACY_SAHPOOL_DIRECTORY));
 }
 
-/** True when the OPFS root holds a directory of this name. */
-export async function hasDirectory(name: string): Promise<boolean> {
+/**
+ * True when the OPFS root holds a directory of this name. Only absence is `false`: a store that is
+ * there and cannot be reached must not be taken for one that does not exist, because the app would
+ * then start a new database beside it.
+ */
+async function hasDirectory(name: string): Promise<boolean> {
   const root = await opfsRoot();
   if (!root) return false;
   try {
     await root.getDirectoryHandle(name);
     return true;
-  } catch {
-    // Absent, or OPFS refused the lookup — either way there is no pool to read.
-    return false;
+  } catch (error) {
+    if (isNotFound(error)) return false;
+    throw error;
   }
 }
 
@@ -117,13 +139,7 @@ export async function readPlainDatabaseFile(): Promise<File | null> {
 export async function readRootFile(name: string): Promise<File | null> {
   const root = await opfsRoot();
   if (!root) return null;
-  try {
-    const handle = await root.getFileHandle(name);
-    return await handle.getFile();
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'NotFoundError') return null;
-    throw error;
-  }
+  return (await (await findFile(root, name))?.getFile()) ?? null;
 }
 
 /** The outcome of {@link writePlainDatabaseFile} — see {@link PlainWriteResult.staleSidecar}. */
@@ -175,7 +191,7 @@ export async function writePlainDatabaseFile(bytes: Uint8Array): Promise<PlainWr
     try {
       await root.removeEntry(name);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotFoundError') continue;
+      if (isNotFound(error)) continue;
       return { staleSidecar: name, cause: error };
     }
   }
@@ -207,13 +223,21 @@ export async function deletePlainDatabaseFiles(): Promise<void> {
 export async function deleteSahPoolStore(): Promise<void> {
   const root = await opfsRoot();
   if (!root) return;
-  for (const name of [SAHPOOL_DIRECTORY, LEGACY_SAHPOOL_DIRECTORY]) {
-    try {
-      await root.removeEntry(name, { recursive: true });
-    } catch {
-      // Absent, or a sync access handle is still open on one of its files — the worker-side
-      // wipe is the authoritative half of the purge; this is the backstop.
-    }
+  try {
+    await root.removeEntry(SAHPOOL_DIRECTORY, { recursive: true });
+  } catch {
+    // Absent, or a sync access handle is still open on one of its files — the worker-side
+    // wipe is the authoritative half of the purge; this is the backstop.
+  }
+  await deleteLegacySahPoolStore();
+}
+
+/** Delete the pool the app used under its former name, best-effort. No code holds it open. */
+export async function deleteLegacySahPoolStore(): Promise<void> {
+  try {
+    await (await opfsRoot())?.removeEntry(LEGACY_SAHPOOL_DIRECTORY, { recursive: true });
+  } catch {
+    // Absent, or a tab of the old build has it open.
   }
 }
 

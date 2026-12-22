@@ -7,43 +7,28 @@
  *
  * `worker/sqlite-bootstrap.ts` adopts the database as part of opening it, so nothing can open an
  * empty database beside one that has not moved yet. A plain OPFS file is renamed here. One in the
- * `opfs-sahpool` fallback can only be reached through its VFS, so the bootstrap copies it.
+ * `opfs-sahpool` fallback is stored in another form, so the bootstrap copies it.
  *
- * The settings in `localStorage` are adopted earlier, by `public/adopt-gubbins-storage.js`.
+ * The settings in `localStorage` are adopted earlier, by `public/adopt-gubbins-storage.js`, and the
+ * photos by `features/images/adopt-legacy-images.ts`. The tab lock (see `tab-lock.ts`) keeps every
+ * tab of the old build out of the database while this happens, and afterwards.
  */
+import { findFile, moveFile, removeFile } from '@/lib/opfs-move';
 import { DB_BASENAME, DB_SIDECAR_SUFFIXES, LEGACY_DB_BASENAME, readRootFile } from './db-storage';
-
-/** The Web Lock a tab still running the old build holds while it has the database open. */
-const LEGACY_DB_TAB_LOCK = 'gubbins:db-tab';
-
-/** A file handle that can be renamed in place. Not yet in lib.dom, nor in every browser. */
-interface MovableFileHandle extends FileSystemFileHandle {
-  move?(name: string): Promise<void>;
-}
-
-/**
- * A tab still running the old build with its database open, or `null` when there is none.
- * `whenReleased` settles once that tab goes away.
- *
- * The rename changed the lock's name too, so the ordinary single-tab guard cannot see such a tab.
- */
-export async function findLegacyTab(): Promise<{ readonly whenReleased: Promise<void> } | null> {
-  const locks = navigator.locks;
-  if (!locks?.query) return null;
-  const { held = [] } = await locks.query();
-  if (!held.some((lock) => lock.name === LEGACY_DB_TAB_LOCK)) return null;
-  return { whenReleased: locks.request(LEGACY_DB_TAB_LOCK, () => undefined).then(() => undefined) };
-}
 
 /**
  * Rename the old database file, and its journal, to the names this build opens.
  *
  * Does nothing when there is no old database, or when this build already has one: the database
- * in use is never replaced. The journal moves *before* the database, because the database file is
- * what marks the work as still to do. An interruption between the two therefore resumes on the
- * next boot, instead of leaving a database without the journal that repairs it.
+ * in use is never replaced.
  *
- * The app must hold the tab lock, and this must run before the database is opened.
+ * The database file under the old name is what marks the work as still to do, so it moves last. Until
+ * then its journal is **copied**, not moved. An interruption therefore leaves the old build with both,
+ * and it may be used again before the next attempt. So each attempt starts by making the journals
+ * under the new name match the old ones, because a stale one would be played back over newer data.
+ *
+ * The app must hold the tab lock, and this must run before the database is opened. It needs a worker,
+ * because sync access handles exist only there.
  */
 export async function adoptLegacyDatabaseFile(): Promise<void> {
   const legacy = await readRootFile(LEGACY_DB_BASENAME);
@@ -52,36 +37,33 @@ export async function adoptLegacyDatabaseFile(): Promise<void> {
   if (current && current.size > 0) return;
 
   const root = await navigator.storage.getDirectory();
-  for (const suffix of [...DB_SIDECAR_SUFFIXES, '']) {
-    await renameEntry(root, `${LEGACY_DB_BASENAME}${suffix}`, `${DB_BASENAME}${suffix}`);
+  for (const suffix of DB_SIDECAR_SUFFIXES) {
+    await copySidecar(root, `${LEGACY_DB_BASENAME}${suffix}`, `${DB_BASENAME}${suffix}`);
+  }
+  await moveFile({ directory: root, name: LEGACY_DB_BASENAME }, { directory: root, name: DB_BASENAME });
+
+  for (const suffix of DB_SIDECAR_SUFFIXES) {
+    // The database is safely moved. An old journal with no database beside it does no harm.
+    await removeFile(root, `${LEGACY_DB_BASENAME}${suffix}`).catch(() => {});
   }
 }
 
-/** Rename one OPFS file, replacing any file of the new name. A missing source is not an error. */
-async function renameEntry(root: FileSystemDirectoryHandle, from: string, to: string): Promise<void> {
-  let source: MovableFileHandle;
-  try {
-    source = await root.getFileHandle(from);
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'NotFoundError') return;
-    throw error;
-  }
+/** Make `to` an exact copy of `from`, or make sure that it does not exist when `from` does not. */
+async function copySidecar(root: FileSystemDirectoryHandle, from: string, to: string): Promise<void> {
+  await removeFile(root, to);
+  const source = await findFile(root, from);
+  if (!source) return;
+  const bytes = new Uint8Array(await (await source.getFile()).arrayBuffer());
 
-  if (typeof source.move === 'function') {
-    await source.move(to);
-    return;
-  }
-
-  // No rename in this browser: copy, and remove the original only once the copy has committed.
-  // `createWritable` stages its bytes, so an interrupted copy never appears under the new name.
+  // Not `createWritable`, which Safari did not have until long after it could open this database.
   const target = await root.getFileHandle(to, { create: true });
-  const writable = await target.createWritable();
+  const access = await target.createSyncAccessHandle();
   try {
-    await writable.write(await source.getFile());
-    await writable.close();
-  } catch (error) {
-    await writable.abort?.().catch(() => {});
-    throw error;
+    if (access.write(bytes, { at: 0 }) !== bytes.byteLength) {
+      throw new Error(`Could not copy ${from}: the device may be full.`);
+    }
+    access.flush();
+  } finally {
+    access.close();
   }
-  await root.removeEntry(from);
 }

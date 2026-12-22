@@ -15,7 +15,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const initModule = vi.hoisted(() => vi.fn());
 vi.mock('@sqlite.org/sqlite-wasm', () => ({ default: initModule }));
 
-import { LEGACY_SAHPOOL_DIRECTORY, SAHPOOL_DIRECTORY } from '../db-storage';
+import { SAHPOOL_DIRECTORY } from '../db-storage';
+import { SimulatedOpfs } from '../../test/simulated-opfs';
+
+// How a pool database is opened, repaired and adopted is tested against the real library, in
+// `sqlite-bootstrap.pool.test.ts`. Here only the choice of VFS is.
+vi.mock('./sah-pool', () => ({
+  installSahPool: async (_sqlite3: unknown, directory: string) => await installSahPool(directory),
+  openSahPoolDatabase: () => sahPoolDb,
+}));
 
 /** A stand-in database handle: the bootstrap only PRAGMAs and probes FTS5 through it. */
 function fakeDb(label: string) {
@@ -29,34 +37,17 @@ function fakeDb(label: string) {
 
 const sahPoolDb = fakeDb('sahpool');
 const primaryDb = fakeDb('opfs');
-/** What each pool holds, by directory, so an adoption can be watched moving a file across. */
-const poolFiles: Record<string, Map<string, Uint8Array>> = {};
-const installOpfsSAHPoolVfs = vi.fn(async ({ directory }: { directory: string }) => ({
-  vfsName: 'opfs-sahpool',
-  getFileNames: () => [...(poolFiles[directory] ??= new Map()).keys()],
-  exportFile: async (name: string) => poolFiles[directory].get(name),
-  // The real one refuses bytes that are not a whole SQLite file, and so must this.
-  importDb: async (name: string, bytes: Uint8Array) => {
-    if (bytes.length < 512 || bytes.length % 512 !== 0) throw new Error('Byte array size is invalid');
-    poolFiles[directory].set(name, bytes);
-  },
-  removeVfs: async () => {
-    delete poolFiles[directory];
-    return true;
-  },
-  OpfsSAHPoolDb: function OpfsSAHPoolDb() {
-    return sahPoolDb;
-  },
-}));
+const installSahPool = vi.fn(async (_directory: string) => ({ vfsName: 'opfs-sahpool' }));
 
 /** Configure the loaded module: `primaryVfs` mirrors sqlite-wasm registering `oo1.OpfsDb`. */
-function stubSqlite(options: { primaryVfs: boolean }) {
+function stubSqlite(options: { primaryVfs: boolean; onOpen?: () => void }) {
   initModule.mockResolvedValue({
     version: { libVersion: '3.53.0' },
-    installOpfsSAHPoolVfs,
+    installOpfsSAHPoolVfs: () => {},
     oo1: options.primaryVfs
       ? {
           OpfsDb: function OpfsDb() {
+            options.onOpen?.();
             return primaryDb;
           },
         }
@@ -65,7 +56,7 @@ function stubSqlite(options: { primaryVfs: boolean }) {
 }
 
 /** Configure OPFS: which of the two stores this origin already has, if either. */
-function stubOpfs(store: 'plain-database' | 'sahpool' | 'legacy-sahpool' | 'empty') {
+function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
   vi.stubGlobal('navigator', {
     storage: {
       getDirectory: async () => ({
@@ -74,8 +65,7 @@ function stubOpfs(store: 'plain-database' | 'sahpool' | 'legacy-sahpool' | 'empt
           return { getFile: async () => new File([new Uint8Array(4096)], 'itemgubbins.sqlite3') };
         },
         getDirectoryHandle: async (name: string) => {
-          const present = { sahpool: SAHPOOL_DIRECTORY, 'legacy-sahpool': LEGACY_SAHPOOL_DIRECTORY };
-          if (!(store in present) || name !== present[store as keyof typeof present]) {
+          if (store !== 'sahpool' || name !== SAHPOOL_DIRECTORY) {
             throw new DOMException('No such directory.', 'NotFoundError');
           }
           return {};
@@ -94,7 +84,6 @@ async function freshBootstrap() {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
-  for (const directory of Object.keys(poolFiles)) delete poolFiles[directory];
 });
 
 describe('bootstrapDatabase — VFS selection', () => {
@@ -105,7 +94,7 @@ describe('bootstrapDatabase — VFS selection', () => {
     const { bootstrapDatabase } = await freshBootstrap();
 
     expect((await bootstrapDatabase()).vfs).toBe('opfs');
-    expect(installOpfsSAHPoolVfs).not.toHaveBeenCalled();
+    expect(installSahPool).not.toHaveBeenCalled();
   });
 
   it('falls back to opfs-sahpool where it does not — instead of refusing to start', async () => {
@@ -116,9 +105,7 @@ describe('bootstrapDatabase — VFS selection', () => {
     const { bootstrapDatabase } = await freshBootstrap();
 
     expect((await bootstrapDatabase()).vfs).toBe('opfs-sahpool');
-    expect(installOpfsSAHPoolVfs).toHaveBeenCalledWith(
-      expect.objectContaining({ directory: SAHPOOL_DIRECTORY }),
-    );
+    expect(installSahPool).toHaveBeenCalledWith(SAHPOOL_DIRECTORY);
   });
 
   it('keeps using the pool once one holds the data, even when isolation comes back', async () => {
@@ -140,88 +127,26 @@ describe('bootstrapDatabase — VFS selection', () => {
     const { bootstrapDatabase } = await freshBootstrap();
 
     await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
-    expect(installOpfsSAHPoolVfs).not.toHaveBeenCalled();
-  });
-});
-
-describe('a fallback database from before the rename', () => {
-  const OLD = '/gubbins.sqlite3';
-  const CURRENT = '/itemgubbins.sqlite3';
-  const DATA = new Uint8Array(1024).fill(7);
-
-  beforeEach(() => {
-    stubSqlite({ primaryVfs: true });
-    stubOpfs('legacy-sahpool');
-    poolFiles[LEGACY_SAHPOOL_DIRECTORY] = new Map([[OLD, DATA]]);
-  });
-
-  it('is copied into the current pool, and the old pool is then removed', async () => {
-    const { bootstrapDatabase } = await freshBootstrap();
-
-    // Still the pool, although this browser offers the primary VFS: that is where the data is.
-    expect((await bootstrapDatabase()).vfs).toBe('opfs-sahpool');
-    expect(poolFiles[SAHPOOL_DIRECTORY].get(CURRENT)).toEqual(DATA);
-    expect(poolFiles[LEGACY_SAHPOOL_DIRECTORY]).toBeUndefined();
-  });
-
-  it('never replaces a database the current pool already holds', async () => {
-    const current = new Uint8Array(512).fill(9);
-    poolFiles[SAHPOOL_DIRECTORY] = new Map([[CURRENT, current]]);
-
-    const { bootstrapDatabase } = await freshBootstrap();
-    await bootstrapDatabase();
-
-    expect(poolFiles[SAHPOOL_DIRECTORY].get(CURRENT)).toEqual(current);
-    expect(poolFiles[LEGACY_SAHPOOL_DIRECTORY].get(OLD)).toEqual(DATA);
-  });
-
-  it('does not block the start when it is the empty file of an unfinished first run', async () => {
-    poolFiles[LEGACY_SAHPOOL_DIRECTORY] = new Map([[OLD, new Uint8Array()]]);
-
-    const { bootstrapDatabase } = await freshBootstrap();
-
-    expect((await bootstrapDatabase()).vfs).toBe('opfs-sahpool');
-    expect(poolFiles[LEGACY_SAHPOOL_DIRECTORY]).toBeUndefined();
-  });
-
-  it('stays where it is, and can still be exported, when its journal cannot be applied', async () => {
-    sahPoolDb.exec.mockImplementationOnce(() => {
-      throw new Error('disk I/O error');
-    });
-
-    const { bootstrapDatabase, readLegacyPoolDatabase } = await freshBootstrap();
-    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
-
-    expect(poolFiles[SAHPOOL_DIRECTORY].has(CURRENT)).toBe(false);
-    expect(await readLegacyPoolDatabase()).toEqual(DATA);
+    expect(installSahPool).not.toHaveBeenCalled();
   });
 });
 
 it('adopts a plain database from before the rename before it opens one', async () => {
   // Opened first, the old database would sit unseen beside a new and empty one.
-  stubSqlite({ primaryVfs: true });
-  const files = new Map([['gubbins.sqlite3', 'data']]);
-  vi.stubGlobal('navigator', {
-    storage: {
-      getDirectory: async () => ({
-        getFileHandle: async (name: string) => {
-          if (!files.has(name)) throw new DOMException('No such file.', 'NotFoundError');
-          return {
-            getFile: async () => new File([files.get(name)!], name),
-            move: async (to: string) => {
-              files.set(to, files.get(name)!);
-              files.delete(name);
-            },
-          };
-        },
-      }),
-    },
+  const opfs = new SimulatedOpfs();
+  opfs.write('gubbins.sqlite3', 'data');
+  opfs.install();
+  let foundOnOpen: Record<string, string> | null = null;
+  stubSqlite({
+    primaryVfs: true,
+    // The real one creates the file when there is none, so what it finds has to be read here.
+    onOpen: () => (foundOnOpen = opfs.texts()),
   });
 
   const { bootstrapDatabase } = await freshBootstrap();
   expect((await bootstrapDatabase()).vfs).toBe('opfs');
 
-  expect([...files]).toEqual([['itemgubbins.sqlite3', 'data']]);
+  expect(foundOnOpen).toEqual({ 'itemgubbins.sqlite3': 'data' });
 });
 
 describe('resolveVfsTarget — where a restore must write', () => {

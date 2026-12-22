@@ -20,7 +20,13 @@ import { hasWebLocks } from '@/lib/env/feature-detection';
 // deliberate override would silently disarm the guard for every future tab.
 import { TAB_LOCK_OVERRIDE_KEY } from '@/lib/storage-keys';
 
-const DB_TAB_LOCK = 'itemgubbins:db-tab';
+/**
+ * The locks a tab holds while it owns the database: this build's, and the one that a tab still
+ * running the build from before the rename from Gubbins takes. The old build opens the same database
+ * until it is adopted, and an installed copy of it can start at any moment. So its lock is **held**,
+ * for as long as this build's is, and an old tab then shows its own "open in another tab" screen.
+ */
+const DB_TAB_LOCKS = ['itemgubbins:db-tab', 'gubbins:db-tab'] as const;
 
 export interface TabLockHandle {
   /** Release the lock (also released automatically when the tab is closed). */
@@ -76,8 +82,11 @@ const UNARBITRATED: TabLockOutcome = { acquired: false, reason: 'unavailable', w
 
 /**
  * Attempt to become the sole database-owning tab. Resolves as soon as the
- * acquisition outcome is known; when acquired, the underlying lock is held until
+ * acquisition outcome is known; when acquired, the underlying locks are held until
  * `release()` or tab close.
+ *
+ * All or nothing: a tab that is denied one lock lets go of the others, so that it never keeps
+ * the database from a tab that could have it.
  */
 export async function acquireDatabaseTabLock(): Promise<TabLockOutcome> {
   // No Web Locks API — we cannot arbitrate at all, so deny unless this tab has been
@@ -86,11 +95,26 @@ export async function acquireDatabaseTabLock(): Promise<TabLockOutcome> {
     return hasTabLockOverride() ? { acquired: true, handle: { release: () => {} } } : UNARBITRATED;
   }
 
+  const handles: TabLockHandle[] = [];
+  const release = () => handles.forEach((handle) => handle.release());
+  for (const name of DB_TAB_LOCKS) {
+    const outcome = await acquireLock(name);
+    if (!outcome.acquired) {
+      release();
+      return outcome;
+    }
+    handles.push(outcome.handle);
+  }
+  return { acquired: true, handle: { release } };
+}
+
+/** Take one lock without waiting for it, and hold it until it is released. */
+function acquireLock(name: string): Promise<TabLockOutcome> {
   return new Promise<TabLockOutcome>((resolveOutcome) => {
     let releaseHeld: (() => void) | null = null;
 
     void navigator.locks
-      .request(DB_TAB_LOCK, { mode: 'exclusive', ifAvailable: true }, (lock) => {
+      .request(name, { mode: 'exclusive', ifAvailable: true }, (lock) => {
         if (lock === null) {
           // Blocked — another tab owns the database. Queue a second, blocking
           // request so we learn when that tab releases (i.e. closes); the UI uses
@@ -98,7 +122,7 @@ export async function acquireDatabaseTabLock(): Promise<TabLockOutcome> {
           // we simply never settle, leaving the user the manual reload button —
           // an unhandled rejection here would help nobody.
           const whenReleased = navigator.locks
-            .request(DB_TAB_LOCK, { mode: 'exclusive' }, async () => {
+            .request(name, { mode: 'exclusive' }, async () => {
               // Acquired momentarily once the owner is gone; release immediately —
               // the caller will reload and re-run the full boot as the sole tab.
             })

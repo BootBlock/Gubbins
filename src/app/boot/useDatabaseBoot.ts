@@ -25,7 +25,7 @@ import {
 } from '@/lib/env/support-diagnosis';
 import { isolationWaived } from '@/lib/env/isolation-waiver';
 import { detectDbStorageLayout } from '@/db/db-storage';
-import { findLegacyTab } from '@/db/legacy-database';
+import { adoptLegacyImages } from '@/features/images/adopt-legacy-images';
 import { completeStorageAdoption } from '@/lib/former-name';
 import { acquireDatabaseTabLock, type TabLockDenial } from '@/db/tab-lock';
 import { bootDatabase, countStoredItems, type DbBootResult } from '@/db/client';
@@ -212,18 +212,12 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
     return;
   }
 
-  // 2a. A tab still running the build from before the rename holds a lock of the old name, so the
-  // guard above cannot see it. Its database must not be adopted while it is open.
-  const legacyTab = await findLegacyTab().catch(() => null);
-  if (legacyTab) {
-    lock.handle.release();
-    commit({ status: 'multi-tab', reason: 'held', whenReleased: legacyTab.whenReleased });
-    return;
-  }
-
-  // 3. Boot the database and migrate to the target schema.
+  // 3. Boot the database and migrate to the target schema. The photos come first: once the database
+  // is this build's, an old copy of the app would see every photo it could still reach as an orphan.
   try {
+    const completeImageAdoption = await adoptLegacyImages();
     const result = await bootDatabase();
+    completeImageAdoption();
     completeStorageAdoption();
 
     // 3a. Was there a database here before this one? Read the marker *before* re-stamping it, and

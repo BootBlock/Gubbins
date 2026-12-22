@@ -39,9 +39,10 @@ vi.mock('@/db/db-storage', () => ({
   detectDbStorageLayout: () => detectDbStorageLayout(),
 }));
 
-const findLegacyTab = vi.fn(() => Promise.resolve(null as { whenReleased: Promise<void> } | null));
-vi.mock('@/db/legacy-database', () => ({
-  findLegacyTab: () => findLegacyTab(),
+const completeImageAdoption = vi.fn();
+const adoptLegacyImages = vi.fn(() => Promise.resolve(completeImageAdoption));
+vi.mock('@/features/images/adopt-legacy-images', () => ({
+  adoptLegacyImages: () => adoptLegacyImages(),
 }));
 
 vi.mock('@/db/client', () => ({
@@ -75,7 +76,8 @@ afterEach(() => {
     .mockClear()
     .mockResolvedValue({ cause: 'browser-unsupported', missing: [], signals: {} });
   acquireDatabaseTabLock.mockClear();
-  findLegacyTab.mockReset().mockResolvedValue(null);
+  adoptLegacyImages.mockClear();
+  completeImageAdoption.mockClear();
   bootDatabase.mockClear().mockResolvedValue({ driver: {}, migration: { from: 0, to: 1, applied: [] } });
   countStoredItems.mockClear().mockResolvedValue(0);
   detectDbStorageLayout.mockClear().mockResolvedValue('none');
@@ -428,25 +430,28 @@ describe('useDatabaseBoot — `schema-too-new` lab flag', () => {
 });
 
 describe('useDatabaseBoot — a database from before the rename', () => {
-  it('retires the old settings only once the database has opened', async () => {
+  it('retires the old settings and photo directory only once the database has opened', async () => {
     localStorage.setItem('gubbins:layout', 'old');
     localStorage.setItem('itemgubbins:layout', 'old');
     bootDatabase.mockRejectedValueOnce(new Error('locked'));
     const failed = renderHook(() => useDatabaseBoot());
     await waitFor(() => expect(failed.result.current.status).toBe('error'));
     expect(localStorage.getItem('gubbins:layout')).toBe('old');
+    expect(completeImageAdoption).not.toHaveBeenCalled();
 
     const opened = renderHook(() => useDatabaseBoot());
     await waitFor(() => expect(opened.result.current.status).toBe('ready'));
     expect(localStorage.getItem('gubbins:layout')).toBeNull();
+    expect(completeImageAdoption).toHaveBeenCalledOnce();
   });
 
-  it('leaves it alone while a tab running the old build has it open', async () => {
-    findLegacyTab.mockResolvedValue({ whenReleased: new Promise(() => {}) });
-
+  it('moves the photos before the database, which is what an old copy of the app would sweep by', async () => {
     const { result } = renderHook(() => useDatabaseBoot());
-    await waitFor(() => expect(result.current).toMatchObject({ status: 'multi-tab', reason: 'held' }));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
 
-    expect(bootDatabase).not.toHaveBeenCalled();
+    const [images] = adoptLegacyImages.mock.invocationCallOrder;
+    expect(images).toBeLessThan(bootDatabase.mock.invocationCallOrder[0]);
+    // And under the lock that keeps an old copy of the app out.
+    expect(images).toBeGreaterThan(acquireDatabaseTabLock.mock.invocationCallOrder[0]);
   });
 });

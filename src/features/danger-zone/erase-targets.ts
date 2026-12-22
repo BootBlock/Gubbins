@@ -37,6 +37,7 @@
  * already says what its own rows are worth.
  */
 import type { SqlStatement } from '@/db/rpc/driver';
+import { FORMER_FS_HANDLE_DB } from '@/lib/former-name';
 import { eraseGroupKeys, type LocalEraseGroupId } from '@/lib/storage-keys';
 import type { PermissionKey } from '@/features/users/permission-registry';
 
@@ -791,7 +792,7 @@ export const ERASE_TARGETS: readonly EraseTarget[] = [
     // deletes the file-system-access IndexedDB store, so it is a db-scope target. It also
     // clears the local unresolved-conflict list, which the executor removes post-commit.
     scope: 'db',
-    clearsIdb: ['itemgubbins-fs'],
+    clearsIdb: ['itemgubbins-fs', FORMER_FS_HANDLE_DB],
     localKeys: localKeysFor('sync-links'),
     countSql: 'SELECT COUNT(*) AS n FROM tombstones',
     buildStatements: () => [

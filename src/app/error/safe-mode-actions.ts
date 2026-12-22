@@ -6,7 +6,7 @@
  * Browser for SQLite), a JSON dump, or hard-reset local storage as a last resort.
  * Every action is defensive — the database may be in a poor state.
  */
-import { FORMER_KEY_PREFIX } from '@/lib/former-name';
+import { FORMER_FS_HANDLE_DB, FORMER_KEY_PREFIX } from '@/lib/former-name';
 import { downloadBlob, fileTimestamp } from '@/lib/download';
 import { saveBeforeDestroying, type SafeSave, type SaveFileKind } from '@/lib/save-file';
 import { resetAppShell } from '@/lib/app-shell-reset';
@@ -27,9 +27,19 @@ import { isSqliteFile } from '@/db/sqlite-header';
 import { removeImagesDirectory } from '@/features/images/opfs-images';
 import { reportStorageFailure } from '@/features/storage/exhaustion';
 
-/** Download the live database as a raw .sqlite binary (spec §3 — the key rescue). */
+/**
+ * Download the live database as a raw .sqlite binary (spec §3 — the key rescue).
+ *
+ * A database that does not open gives the file as it is stored instead, which includes one that
+ * could not be adopted from before the rename. That is when a copy is needed most.
+ */
 export async function downloadRawSqlite(): Promise<void> {
-  const bytes = await (await getRescueDatabaseDriver()).exportBinary();
+  const db = await getRescueDatabaseDriver();
+  const bytes = await db.exportBinary().catch(async (error: unknown) => {
+    const stored = await db.readDatabaseFile();
+    if (!stored || stored.length === 0) throw error;
+    return stored;
+  });
   // Copy into a standalone ArrayBuffer so the Blob is independent of WASM memory.
   const copy = bytes.slice();
   downloadBlob(`itemgubbins-${fileTimestamp()}.sqlite`, new Blob([copy], { type: 'application/x-sqlite3' }));
@@ -162,14 +172,15 @@ export async function captureRestorePoint(save: SafeSave): Promise<boolean> {
   // there and we could not copy it, so `readPlainDatabaseFile` lets the failure reach the
   // caller and stop the restore. Swallowing it would overwrite a database with no copy behind
   // it, which is the exact loss this function exists to prevent.
-  const file = await readPlainDatabaseFile();
-  if (file && file.size > 0) {
+  const layout = await detectDbStorageLayout();
+  if (layout === 'none') return false;
+  if (layout === 'opfs') {
+    const file = await readPlainDatabaseFile();
+    if (!file || file.size === 0) return false;
     // The `File` is already a `Blob` over the OPFS bytes, so it saves without ever
     // materialising the whole database in memory.
     return await saveRestorePoint(file, save);
   }
-  if (!(await hasSahPoolStore())) return false;
-
   const bytes = await (await getRescueDatabaseDriver()).readDatabaseFile();
   if (!bytes || bytes.length === 0) return false;
   // Copy into a standalone ArrayBuffer: bytes crossing from the worker can be
@@ -370,7 +381,8 @@ export async function hardResetLocalData(): Promise<void> {
   // a sync access handle on every file in it — a directory removal can fail outright while
   // those are live, which would leave a "purge everything" quietly not purging the data. So
   // ask the VFS to blank its own files *first*, while it still owns them (issue #255).
-  if (await hasSahPoolStore()) {
+  // A store that cannot even be looked up may still be there, so the wipe is tried.
+  if (await hasSahPoolStore().catch(() => true)) {
     try {
       await (await getRescueDatabaseDriver()).wipeDatabaseFiles();
     } catch {
@@ -442,10 +454,12 @@ export async function clearLocalAppState(): Promise<void> {
     // localStorage unavailable (e.g. privacy mode) — ignore.
   }
 
-  try {
-    indexedDB.deleteDatabase('itemgubbins-fs');
-  } catch {
-    // IndexedDB unavailable — ignore.
+  for (const name of ['itemgubbins-fs', FORMER_FS_HANDLE_DB]) {
+    try {
+      indexedDB.deleteDatabase(name);
+    } catch {
+      // IndexedDB unavailable — ignore.
+    }
   }
 }
 

@@ -34,6 +34,7 @@ import {
   RestorePointError,
   RestorePointNotSavedError,
   captureRestorePoint,
+  clearLocalAppState,
   downloadJsonDump,
   downloadRawSqlite,
   hardResetLocalData,
@@ -44,6 +45,7 @@ import {
 } from './safe-mode-actions';
 import { setStorageOutcomeObserver } from '@/features/storage/exhaustion';
 import { SAHPOOL_DIRECTORY } from '@/db/db-storage';
+import { SimulatedOpfs } from '@/test/simulated-opfs';
 import { readDbPresence, writeDbPresence } from '@/db/db-presence';
 import { SQLITE_MAGIC } from '@/db/sqlite-header';
 import type { SafeSave } from '@/lib/save-file';
@@ -460,6 +462,18 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
     );
   });
 
+  it('captures the pool, not the new database an old copy of the app made beside it', async () => {
+    // Keep in the pool a slot that nothing can read, as it is while the worker has it open.
+    const opfs = new SimulatedOpfs();
+    opfs.write('gubbins.sqlite3', 'typed in the old app');
+    opfs.write(`${SAHPOOL_DIRECTORY}/.opaque`, 'unreadable');
+    opfs.install();
+    readDatabaseFile.mockResolvedValue(sqliteBytes(4096));
+
+    expect(await captureRestorePoint(anchorSave())).toBe(true);
+    expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
+  });
+
   it('reports nothing captured when the pool holds no database', async () => {
     mockOpfs('absent', { sahPool: true });
     readDatabaseFile.mockResolvedValue(null);
@@ -534,6 +548,19 @@ describe('the extraction rescues after a worker crash (issue #503)', () => {
     expect(downloadBlob).toHaveBeenCalledWith(expect.stringContaining('.sqlite'), expect.any(Blob));
   });
 
+  it('downloads the file as it is stored when the database does not open', async () => {
+    exportBinary.mockRejectedValueOnce(new Error('could not be repaired'));
+    readDatabaseFile.mockResolvedValue(sqliteBytes(4096));
+
+    await downloadRawSqlite();
+    expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
+
+    // With nothing stored, the reason that it did not open is what the user needs to see.
+    exportBinary.mockRejectedValueOnce(new Error('could not be repaired'));
+    readDatabaseFile.mockResolvedValue(null);
+    await expect(downloadRawSqlite()).rejects.toThrow('could not be repaired');
+  });
+
   it('exports the JSON dump through a driver whose dead worker has been replaced', async () => {
     await downloadJsonDump();
 
@@ -556,5 +583,16 @@ describe('isSqliteFile (§3 raw restore guard)', () => {
 
   it('rejects a truncated file shorter than the header', () => {
     expect(isSqliteFile(new Uint8Array([0x53, 0x51, 0x4c]))).toBe(false);
+  });
+});
+
+describe('clearLocalAppState', () => {
+  it('deletes the sync folder store, under the current name and the former one', async () => {
+    const deleteDatabase = vi.fn();
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+
+    await clearLocalAppState();
+
+    expect(deleteDatabase.mock.calls).toEqual([['itemgubbins-fs'], ['gubbins-fs']]);
   });
 });

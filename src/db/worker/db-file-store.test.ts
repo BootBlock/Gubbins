@@ -17,12 +17,12 @@ const pool = vi.hoisted(() => ({
   wipeFiles: vi.fn(async () => {}),
 }));
 
-const legacyPool = vi.hoisted(() => ({ removeVfs: vi.fn(async () => true) }));
+const repairedOrStored = vi.hoisted(() => vi.fn(async (bytes: Uint8Array) => bytes));
 const readLegacyPoolDatabase = vi.hoisted(() => vi.fn(async () => null as Uint8Array | null));
 
 vi.mock('./sqlite-bootstrap', () => ({
   resolveVfsTarget,
-  loadLegacySahPool: async () => legacyPool,
+  repairedOrStored,
   readLegacyPoolDatabase,
   loadSahPool: async () => pool,
 }));
@@ -31,12 +31,14 @@ const writePlainDatabaseFile = vi.hoisted(() =>
   vi.fn(async () => ({ staleSidecar: null, cause: undefined })),
 );
 const deletePlainDatabaseFiles = vi.hoisted(() => vi.fn(async () => {}));
+const deleteLegacySahPoolStore = vi.hoisted(() => vi.fn(async () => {}));
 const readPlainDatabaseFile = vi.hoisted(() => vi.fn(async () => null as File | null));
 
 vi.mock('../db-storage', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../db-storage')>()),
   writePlainDatabaseFile,
   deletePlainDatabaseFiles,
+  deleteLegacySahPoolStore,
   readPlainDatabaseFile,
 }));
 
@@ -70,7 +72,7 @@ describe('on the opfs-sahpool VFS', () => {
   it('wipes the pool under the former name too, so the next boot cannot adopt it', async () => {
     await wipeDatabaseFiles();
     expect(pool.wipeFiles).toHaveBeenCalled();
-    expect(legacyPool.removeVfs).toHaveBeenCalled();
+    expect(deleteLegacySahPoolStore).toHaveBeenCalled();
   });
 
   it('imports a restore into the pool and clears the sidecars it left behind', async () => {
