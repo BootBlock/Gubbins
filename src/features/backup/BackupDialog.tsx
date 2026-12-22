@@ -603,8 +603,8 @@ function RestorePanel({
               value="merge"
               checked={mode === 'merge'}
               onChange={() => resetMode('merge')}
-              label="Merge into current data"
-              hint="Add and update records from the backup; keep anything you've added since. Non-destructive."
+              label={t('backup.merge.label')}
+              hint={t('backup.merge.hint')}
               disabled={busy}
             />
             {mayReplace ? (
@@ -686,7 +686,7 @@ function RestorePanel({
                   </>
                 ) : (
                   <>
-                    <p>This adds and updates records from the backup.</p>
+                    <p>{t('backup.merge.confirm')}</p>
                     {quota && !quota.willFit ? (
                       <p className="font-medium" data-testid="restore-quota-warning">
                         This backup (~{fmt.bytes(quota.incomingBytes)}) may not fit in the storage still

@@ -3,9 +3,23 @@
 **Gubbins** is now called **itemGubbins**. It is the same app, from the same author. This page
 tells you what moves by itself and what you must change.
 
+| What | What you do |
+| --- | --- |
+| Items, photos and settings in this browser | Nothing. They move the first time that you open itemGubbins. |
+| Backups and archives that Gubbins made | Nothing. itemGubbins can restore them. |
+| Printed QR labels | Nothing. They continue to work. |
+| The installed app | [Install itemGubbins, then uninstall Gubbins](#the-app-in-your-browser). |
+| Cloud sync to a folder | [Choose the folder again](#cloud-sync). |
+| `web+gubbins://…` links | [Change them](#links-and-labels). |
+| The bridge, MQTT, webhooks and AI assistants | [Change the names in your configuration](#the-bridge). |
+| Home Assistant | [Add the integration again](#home-assistant). |
+| The browser extension | [Install it again](#the-browser-extension-and-docker). |
+
 ## The app in your browser
 
-The new address is **<https://bootblock.github.io/itemGubbins/>**. The old address sends you there.
+The new address is **<https://bootblock.github.io/itemGubbins/>**. If you used the
+old address before, your browser can still show the old app there. Accept its update, and it sends you to the
+new address.
 
 Open the new address in the same browser, on the same device. itemGubbins then finds your items,
 photos and settings, and continues to use them. You do not need to move anything.
@@ -36,6 +50,20 @@ these photos in itemGubbins, and a backup includes them.
 
 If your items cannot move, your photos stay with them in the old app, and you can continue to use it.
 
+### If an old tab or the old app is open
+
+Only one tab or window can use your data at a time. This is also true for Gubbins and itemGubbins together.
+
+- If itemGubbins says that it is already open elsewhere, close every tab and window of the old app.
+  itemGubbins then continues by itself.
+- If the old app says that it is already open elsewhere, close it and use itemGubbins.
+- If the old app offers an update, accept it. This is true for a browser tab and for the installed app. The app
+  then opens itemGubbins.
+
+Do not add items in the old app after itemGubbins has your data. The old app no longer has your items, so
+it starts with a new and empty database. What you add there stays on the
+device, and itemGubbins does not import it.
+
 ## Links and labels
 
 Printed QR labels continue to work.
@@ -60,11 +88,22 @@ configuration before you start the new version.
 | Environment variables | `GUBBINS_…` | `ITEMGUBBINS_…` |
 | Snapshot file | `gubbins-sync.json` | `itemgubbins-sync.json` |
 | Service file | `gubbins-bridge.service` | `itemgubbins-bridge.service` |
-| MQTT topics | `gubbins/…` | `itemgubbins/…` |
+| MQTT topics, if you did not set a prefix | `gubbins/…` | `itemgubbins/…` |
+| MQTT client name, if you did not set one | `gubbins-bridge` | `itemgubbins-bridge` |
+| MQTT entities in Home Assistant | `gubbins_…` | `itemgubbins_…` |
 | Prometheus metrics | `gubbins_…` | `itemgubbins_…` |
 | Webhook headers | `X-Gubbins-…` | `X-ItemGubbins-…` |
 | AI assistant (MCP) tools | `gubbins_…` | `itemgubbins_…` |
 | Network discovery | `_gubbins._tcp` | `_itemgubbins._tcp` |
+
+Some things outside the bridge also know the old names:
+
+- **MQTT:** your broker can keep the last messages under the old topics. Delete those messages, or Home
+  Assistant can continue to show the old entities as unavailable.
+- **Webhooks:** a receiver that checks the signature must read the new header.
+- **AI assistants:** if your assistant has a list of permitted tools, add the new tool names to it.
+- **Calendar feed:** each event has a new identity. If your calendar shows an event two times, subscribe to
+  the feed again.
 
 ## Home Assistant
 
