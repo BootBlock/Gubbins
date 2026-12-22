@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { repoPath } from '../test/repo-path';
-import { STORAGE_ADOPTED_KEY, completeStorageAdoption } from './former-name';
+import { FORMER_SWEEP_HELD, STORAGE_ADOPTED_KEY, completeStorageAdoption } from './former-name';
 
 /**
  * `public/adopt-gubbins-storage.js` is a plain static asset, so nothing else would run it. It is
@@ -53,6 +53,21 @@ describe('adopting the settings saved under the former name', () => {
     localStorage.setItem('gubbins:layout', 'the only copy');
     completeStorageAdoption();
     expect(localStorage.getItem('gubbins:layout')).toBe('the only copy');
+  });
+
+  it('leaves the hold on the sweep of the old build where it is, even when there is no room', () => {
+    // It protects photos that did not move, and a start that was closed can have left it.
+    localStorage.setItem('gubbins:last-orphan-sweep', FORMER_SWEEP_HELD);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('Full.', 'QuotaExceededError');
+    });
+    run();
+    vi.restoreAllMocks();
+    completeStorageAdoption();
+    expect(stored()).toEqual({
+      'gubbins:last-orphan-sweep': FORMER_SWEEP_HELD,
+      [STORAGE_ADOPTED_KEY]: '1',
+    });
   });
 
   it('runs before the module bundle, where the stores read storage', () => {

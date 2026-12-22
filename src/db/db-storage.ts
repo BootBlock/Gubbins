@@ -101,7 +101,11 @@ export type DatabaseBuild = 'current' | 'former';
 
 /** The one database that holds the user's data: see {@link locateDatabase}. */
 export interface DatabaseLocation {
-  readonly build: DatabaseBuild;
+  /**
+   * `unknown` when the pool of this build was found and cannot be read. It may hold the database, or be
+   * empty beside one of the former build. So it can stop a decision, and never be the reason for one.
+   */
+  readonly build: DatabaseBuild | 'unknown';
   readonly store: 'opfs' | 'sahpool';
   /** Read it as it is stored. Rejects when it is there and cannot be read. */
   readonly read: () => Promise<DatabaseFiles>;
@@ -128,8 +132,8 @@ export type PoolReader = () => Promise<ReadonlyMap<string, Blob> | null>;
  *  - The database that a restore set aside in the pool counts only when the pool has no other: see
  *    {@link PREVIOUS_FILENAME}.
  *
- * A pool of this build that was found and cannot be read is in use, so it counts, and
- * {@link DatabaseLocation.read} rejects. Every other failure is an error here: a storage root that the
+ * A pool of this build that was found and cannot be read counts, because it may be the one in use. Its
+ * build is `unknown`, and {@link DatabaseLocation.read} rejects. Every other failure is an error here: a storage root that the
  * browser did not give says nothing about what is stored.
  *
  * `currentPool` lets a worker that holds the pool open read it through its own handles.
@@ -153,9 +157,15 @@ export async function locateDatabase(
   } catch (error) {
     // Only a pool that was found. When the browser does not give the storage root, nothing is known.
     if (!(error instanceof PoolUnreadableError)) throw error;
-    return { build: 'current', store: 'sahpool', read: () => Promise.reject(error) };
+    return { build: 'unknown', store: 'sahpool', read: () => Promise.reject(error) };
   }
   return locateFormerDatabase();
+}
+
+/** Which build has a located database, or `null` for none. Throws when that is not known. */
+export function buildOf(found: DatabaseLocation | null): DatabaseBuild | null {
+  if (found?.build === 'unknown') throw new Error('The database store was found, but it cannot be read now.');
+  return found?.build ?? null;
 }
 
 /**
@@ -240,7 +250,7 @@ async function hasDirectory(name: string): Promise<boolean> {
  * It then still belongs to the old build. Throws when a store cannot be read.
  */
 export async function hasUnadoptedDatabase(): Promise<boolean> {
-  return (await locateDatabase())?.build === 'former';
+  return buildOf(await locateDatabase()) === 'former';
 }
 
 /**

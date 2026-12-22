@@ -3,11 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SimulatedOpfs } from '../../test/simulated-opfs';
 import { locateDatabase } from '@/db/db-storage';
-import {
-  adoptLegacyDatabaseFile,
-  checkLegacyDatabaseFile,
-  removeAdoptedOriginal,
-} from '@/db/legacy-database';
+import { checkLegacyDatabaseFile, settlePlainDatabase } from '@/db/legacy-database';
 import { recordFormerPhotos } from '@/features/images/image-directories';
 import { readAllImages, readImageBlob } from '@/features/images/opfs-images';
 import { openAdoptedDatabase } from './adopt-former-build';
@@ -41,8 +37,11 @@ const ADOPTED = {
 let stored: Map<string, string>;
 /** Set to make a write to `localStorage` fail while it has this many entries or more. */
 let room: number;
+/** Called before each change to `localStorage`. */
+let beforeStoring: () => void;
 
 beforeEach(() => {
+  beforeStoring = () => {};
   stored = new Map([
     ['gubbins:db-presence', 'old'],
     ['itemgubbins:db-presence', 'old'],
@@ -57,10 +56,14 @@ beforeEach(() => {
     key: (index: number) => [...stored.keys()][index] ?? null,
     getItem: (key: string) => stored.get(key) ?? null,
     setItem(key: string, value: string) {
+      beforeStoring();
       if (!stored.has(key) && stored.size >= room) throw new DOMException('Full.', 'QuotaExceededError');
       stored.set(key, value);
     },
-    removeItem: (key: string) => void stored.delete(key),
+    removeItem(key: string) {
+      beforeStoring();
+      stored.delete(key);
+    },
   });
   // Forget what an earlier test could not record.
   recordFormerPhotos('all');
@@ -84,11 +87,7 @@ afterEach(() => {
 });
 
 /** What the worker does with the database file before it opens it. */
-async function adoptDatabase(): Promise<void> {
-  const found = await locateDatabase();
-  if (found?.build === 'current') await removeAdoptedOriginal(found);
-  await adoptLegacyDatabaseFile(found);
-}
+const adoptDatabase = async () => settlePlainDatabase(await locateDatabase());
 
 const HOLD = 'gubbins:last-orphan-sweep';
 const RECORD = 'itemgubbins:former-images-adopted';
@@ -234,6 +233,34 @@ describe('openAdoptedDatabase', () => {
     // The database is this build's now, so an old copy of the app must not take its marker for a loss.
     expect(stored.has('gubbins:db-presence')).toBe(false);
     expect(await (await readImageBlob('images/a.webp'))?.text()).toBe('A');
+  });
+
+  it.each([
+    ['never moves', Infinity],
+    ['moves at the second attempt', 1],
+  ])('holds the sweep back at every moment that a photo is behind, when it %s', async (_, failures) => {
+    // A tab can be closed at any of them, and an old copy of the app can be opened next.
+    const opfs = install(OLD_APP);
+    let moments = 0;
+    const check = () => {
+      const files = opfs.texts();
+      if (!files['itemgubbins.sqlite3'] || !('images/a.webp' in files)) return;
+      moments += 1;
+      expect(isHeld()).toBe(true);
+    };
+    let attempts = 0;
+    beforeStoring = check;
+    opfs.failBefore = (operation) => {
+      check();
+      if (!cannotMove('a.webp')(operation)) return false;
+      if (operation.startsWith('move')) attempts += 1;
+      return attempts <= failures;
+    };
+    const { unmovedPhotos } = await openAdoptedDatabase();
+    check();
+    expect(moments).toBeGreaterThan(2);
+    expect(unmovedPhotos).toEqual(new Set(failures === 1 ? [] : ['a.webp']));
+    expect(stored.has(HOLD)).toBe(failures !== 1);
   });
 
   it('gives the sweep back to the old build with its database, after a killed start too', async () => {

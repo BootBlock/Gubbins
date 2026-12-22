@@ -10,7 +10,7 @@
  */
 import { listStoredPhotoPaths } from '@/db/client';
 import { locateFormerDatabase } from '@/db/db-storage';
-import { FORMER_KEY_PREFIX } from '@/lib/former-name';
+import { FORMER_KEY_PREFIX, FORMER_SWEEP_HELD } from '@/lib/former-name';
 import { copyFile, findFile, isNotFound, moveFile, removeFile } from '@/lib/opfs-move';
 import { LAST_ORPHAN_SWEEP_KEY } from '@/lib/storage-keys';
 import {
@@ -110,9 +110,6 @@ export const isFormerDatabasePresent = (): Promise<boolean> =>
 /** The time of its last sweep, as the build from before the rename keeps it. */
 const FORMER_SWEEP_KEY = LAST_ORPHAN_SWEEP_KEY.replace(/^itemgubbins:/, FORMER_KEY_PREFIX);
 
-/** Later than any clock. The old build counts from it, so its next automatic sweep is never due. */
-const NEVER_SWEEP = String(Number.MAX_SAFE_INTEGER);
-
 /**
  * Hold back the sweep that an old copy of the app starts by itself, and return a function that undoes it.
  *
@@ -124,15 +121,16 @@ export function holdBackFormerSweep(): () => void {
   try {
     const previous = localStorage.getItem(FORMER_SWEEP_KEY);
     try {
-      localStorage.setItem(FORMER_SWEEP_KEY, NEVER_SWEEP);
+      localStorage.setItem(FORMER_SWEEP_KEY, FORMER_SWEEP_HELD);
     } catch {
       // Site data is full. Our own last sweep is as long as this, and without it our next one is only early.
       localStorage.removeItem(LAST_ORPHAN_SWEEP_KEY);
-      localStorage.setItem(FORMER_SWEEP_KEY, NEVER_SWEEP);
+      localStorage.setItem(FORMER_SWEEP_KEY, FORMER_SWEEP_HELD);
     }
     return () => {
-      if (previous !== null && previous !== NEVER_SWEEP) localStorage.setItem(FORMER_SWEEP_KEY, previous);
-      else releaseFormerSweep();
+      if (previous !== null && previous !== FORMER_SWEEP_HELD) {
+        localStorage.setItem(FORMER_SWEEP_KEY, previous);
+      } else releaseFormerSweep();
     };
   } catch (cause) {
     throw new Error(
@@ -146,7 +144,9 @@ export function holdBackFormerSweep(): () => void {
 /** Let the old build sweep again, unless the value is its own. */
 function releaseFormerSweep(): void {
   try {
-    if (localStorage.getItem(FORMER_SWEEP_KEY) === NEVER_SWEEP) localStorage.removeItem(FORMER_SWEEP_KEY);
+    if (localStorage.getItem(FORMER_SWEEP_KEY) === FORMER_SWEEP_HELD) {
+      localStorage.removeItem(FORMER_SWEEP_KEY);
+    }
   } catch {
     // Site data is blocked, so it was never held back.
   }

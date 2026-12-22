@@ -187,8 +187,8 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
   }
 
   /** Open the OPFS database, verify FTS5, and return a diagnostics snapshot. */
-  init(): Promise<DbDiagnostics> {
-    return this.#send<DbDiagnostics>({ kind: 'init' });
+  init(expected: DatabaseBuild | null): Promise<DbDiagnostics> {
+    return this.#send<DbDiagnostics>({ kind: 'init', expected });
   }
 
   diagnostics(): Promise<DbDiagnostics> {

@@ -248,6 +248,25 @@ describe('a photo that could not be moved', () => {
     expect(opfs.texts()).toHaveProperty(['images/b.webp'], 'BB');
   });
 
+  it.each([
+    ['is there', () => {}],
+    ['cannot be read', (opfs: SimulatedOpfs) => opfs.unreadable.add('gubbins.sqlite3')],
+  ])('is copied, and never taken, while an old database %s', async (_, damage) => {
+    // That database names photos of its own, and one of them can be the same file.
+    const opfs = stubOpfs({
+      'gubbins.sqlite3': 'data',
+      'itemgubbins.sqlite3': 'restored',
+      'images/a.webp': 'A',
+      'images/b.webp': 'B',
+      'itemgubbins-images/a.webp': 'A',
+    });
+    const before = opfs.texts();
+    damage(opfs);
+    listStoredPhotoPaths.mockResolvedValue(['images/a.webp', 'images/b.webp']);
+    expect(await settleFormerPhotos()).toEqual(new Set());
+    expect(opfs.texts()).toEqual({ ...before, 'itemgubbins-images/b.webp': 'B' });
+  });
+
   it('leaves no empty file in its new place', async () => {
     const opfs = await leaveOneBehind();
     expect(opfs.texts()).not.toHaveProperty(['itemgubbins-images/b.webp']);

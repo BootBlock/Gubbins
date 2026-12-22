@@ -24,6 +24,7 @@ import {
 } from './sqlite-bootstrap';
 import { readDatabaseFile, wipeDatabaseFiles, writeDatabaseFile } from './db-file-store';
 import { verifySqliteBinary } from './verify-binary';
+import { buildOf, type DatabaseBuild } from '../db-storage';
 import { DbError } from '../errors';
 import { runSnapshotMerge, type SnapshotMergeRequest, type SnapshotMergeResult } from '@/features/sync/merge';
 import type { BindingSpec } from '@sqlite.org/sqlite-wasm';
@@ -80,7 +81,7 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     return checkLegacyAdoption();
   }
   if (request.kind === 'findDatabaseBuild') {
-    return (await locateDatabaseHere())?.build ?? null;
+    return buildOf(await locateDatabaseHere());
   }
   if (request.kind === 'writeDatabaseFile') {
     closeConnection();
@@ -139,16 +140,17 @@ async function openFor(request: DbRequest): Promise<BootstrapResult> {
   if (request.kind === 'init') {
     formerCopy?.db.close();
     formerCopy = null;
-    return ensureBoot();
+    return ensureBoot(request.expected);
   }
   formerCopy ??= await openFormerCopy();
   return formerCopy ?? ensureBoot();
 }
 
-function ensureBoot(): Promise<BootstrapResult> {
+/** Without `expected`, which only `init` has, no database is adopted. */
+function ensureBoot(expected?: DatabaseBuild | null): Promise<BootstrapResult> {
   if (boot) return Promise.resolve(boot);
   if (!bootPromise) {
-    bootPromise = bootstrapDatabase().then((result) => {
+    bootPromise = bootstrapDatabase(expected).then((result) => {
       boot = result;
       return result;
     });

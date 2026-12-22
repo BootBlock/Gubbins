@@ -30,14 +30,15 @@ export async function openAdoptedDatabase(): Promise<AdoptedDatabase> {
   try {
     // Only a database that is about to move takes these with it. Whatever is found under the old name
     // later belongs to an old copy of the app.
-    if ((await checkLegacyAdoption()) === 'former') {
+    const build = await checkLegacyAdoption();
+    if (build === 'former') {
       // The photos come first: once the database is this build's, an old copy of the app would see every
       // photo that it could still reach as an orphan.
       const unmoved = await adoptLegacyImages();
       if (!isNoPhoto(unmoved)) restoreFormerSweep = holdBackFormerSweep();
       restoreFormerPresence = releaseFormerDbPresence();
     }
-    result = await bootDatabase();
+    result = await bootDatabase(build);
   } catch (error) {
     // The database stays with the old build, so all the rest goes back to it. That includes what an
     // earlier start moved, if that one was cut off and this one failed before it moved anything.

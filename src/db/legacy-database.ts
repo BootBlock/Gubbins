@@ -24,6 +24,15 @@ import {
 } from './db-storage';
 
 /**
+ * Everything that a start does with the plain files before it opens the database, for `found`, the one in
+ * use. It finishes an adoption that was cut off, or makes one.
+ */
+export async function settlePlainDatabase(found: DatabaseLocation | null): Promise<void> {
+  if (found) await removeAdoptedOriginal(found);
+  await adoptLegacyDatabaseFile(found);
+}
+
+/**
  * Rename the old database file, and its journal, to the names this build opens.
  *
  * Does nothing unless `found`, the database in use, is an old one in this store. So the caller must have

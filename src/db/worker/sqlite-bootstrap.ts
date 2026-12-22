@@ -26,7 +26,7 @@ import sqlite3InitModule, {
 } from '@sqlite.org/sqlite-wasm';
 import { DbError } from '../errors';
 import { DB_FILENAME } from '../db-file';
-import { adoptLegacyDatabaseFile, checkLegacyDatabaseFile, removeAdoptedOriginal } from '../legacy-database';
+import { checkLegacyDatabaseFile, settlePlainDatabase } from '../legacy-database';
 import {
   DB_SIDECAR_SUFFIXES,
   OPFS_VFS,
@@ -135,6 +135,54 @@ export async function locateDatabaseHere(): Promise<DatabaseLocation | null> {
   return locateDatabase(await heldPoolReader());
 }
 
+/** A located database of which the build is known. */
+type KnownLocation = DatabaseLocation & { readonly build: DatabaseBuild };
+
+/**
+ * As {@link locateDatabaseHere}, but it opens the pool when only that can say whose the database is. It
+ * throws when the pool does not open: another page has it, or let go of it only a moment ago.
+ */
+async function locateDatabaseForCertain(): Promise<KnownLocation | null> {
+  const found = await locateDatabaseHere();
+  return isKnown(found) ? found : (await locateInOpenPool(found)).found;
+}
+
+const isKnown = (found: DatabaseLocation | null): found is KnownLocation | null => found?.build !== 'unknown';
+
+/**
+ * Open the pool, and locate the database again through its own handles. `first` is what was found before.
+ * A second answer that differs from it means that something cannot be read, so it is not to be acted on.
+ */
+async function locateInOpenPool(
+  first: DatabaseLocation | null,
+): Promise<{ readonly pool: SAHPoolUtil; readonly found: KnownLocation | null }> {
+  const pool = await loadSahPool();
+  const found = await locateDatabaseHere();
+  // The names are known now that it is open. One file that cannot be read must not stop SQLite from trying.
+  if (!isKnown(found)) {
+    if (!(await holdsDatabase(pool))) throw unreadableDatabase();
+    return { pool, found: { ...found, build: 'current' } };
+  }
+  const isSame = isKnown(first)
+    ? !first || (found?.build === first.build && found.store === first.store)
+    : found !== null;
+  if (!isSame) throw unreadableDatabase();
+  return { pool, found };
+}
+
+/** True when the open pool has a database that is not empty. One that cannot be read is not empty. */
+async function holdsDatabase(pool: SAHPoolUtil): Promise<boolean> {
+  if (!pool.getFileNames().includes(DB_FILENAME)) return false;
+  try {
+    return (await pool.exportFile(DB_FILENAME)).byteLength > 0;
+  } catch {
+    return true;
+  }
+}
+
+const unreadableDatabase = () =>
+  new DbError('OPFS_UNAVAILABLE', 'Your database was found, but it cannot be read now. Reload to try again.');
+
 /**
  * The database's bytes, with its journal applied where it has one that still can be.
  *
@@ -180,7 +228,7 @@ async function readFormerDatabase(sqlite3: Sqlite3Static, found: DatabaseLocatio
 async function adoptLegacyPool(
   sqlite3: Sqlite3Static,
   pool: SAHPoolUtil,
-  found: DatabaseLocation | null,
+  found: KnownLocation | null,
 ): Promise<void> {
   // An old copy of the app made the old pool after the adoption, and it is not this build's to remove.
   if (found?.build === 'current' && !(await isAdoptedOriginal(sqlite3, found))) return;
@@ -395,7 +443,7 @@ function removeStoredDatabase(pool: SAHPoolUtil): void {
 export async function checkLegacyAdoption(): Promise<DatabaseBuild | null> {
   const sqlite3 = await loadSqlite3();
   try {
-    const found = await locateDatabaseHere();
+    const found = await locateDatabaseForCertain();
     if (found?.build !== 'former') return found?.build ?? null;
     if (found.store === 'opfs') {
       requirePrimaryVfs(sqlite3);
@@ -440,9 +488,13 @@ async function vfsTargetOf(found: DatabaseLocation | null): Promise<DbVfsTarget>
   return hasPrimaryVfs(await loadSqlite3()) ? 'opfs' : 'sahpool';
 }
 
-export async function bootstrapDatabase(): Promise<BootstrapResult> {
+/**
+ * Open the live database. `expected` is the build that {@link checkLegacyAdoption} named, and a database of
+ * the former build is adopted only when it is `'former'`: the photos moved, or did not, because of it.
+ */
+export async function bootstrapDatabase(expected?: DatabaseBuild | null): Promise<BootstrapResult> {
   const sqlite3 = await loadSqlite3();
-  const { db, vfs } = await openConnection(sqlite3);
+  const { db, vfs } = await openConnection(sqlite3, expected);
 
   try {
     // Enforce referential integrity for every connection (spec §7.5 relies on it).
@@ -479,7 +531,7 @@ export async function bootstrapDatabase(): Promise<BootstrapResult> {
  * screen can run when the start has refused to, and must still be able to read the user's data.
  */
 export async function openFormerCopy(): Promise<BootstrapResult | null> {
-  const found = await locateDatabaseHere();
+  const found = await locateDatabaseForCertain();
   if (found?.build !== 'former') return null;
   const sqlite3 = await loadSqlite3();
   try {
@@ -505,12 +557,16 @@ export async function openFormerCopy(): Promise<BootstrapResult | null> {
  * It is located once, and that answer decides all the rest. A new database is created only when there is
  * none: one that is created although a database was found would hide it.
  */
-async function openConnection(sqlite3: Sqlite3Static): Promise<{ db: OpfsDatabase; vfs: string }> {
+async function openConnection(
+  sqlite3: Sqlite3Static,
+  expected: DatabaseBuild | null | undefined,
+): Promise<{ db: OpfsDatabase; vfs: string }> {
   const found = await locateDatabaseHere();
-  if ((await vfsTargetOf(found)) === 'sahpool') return openOnSahPool(sqlite3, found);
+  if ((await vfsTargetOf(found)) === 'sahpool') return openOnSahPool(sqlite3, found, expected);
 
   requirePrimaryVfs(sqlite3);
   try {
+    assertExpected(found, expected);
     const { staleSidecar, cause } = await finishPlainRestore();
     if (staleSidecar) {
       throw new DbError(
@@ -519,12 +575,22 @@ async function openConnection(sqlite3: Sqlite3Static): Promise<{ db: OpfsDatabas
           `Close any other itemGubbins tabs and reload. (${String(cause)})`,
       );
     }
-    if (found) await removeAdoptedOriginal(found);
-    await adoptLegacyDatabaseFile(found);
+    await settlePlainDatabase(found);
     // Both flags open it for reading and writing. Only 'c' creates one that does not exist.
     return { db: new sqlite3.oo1.OpfsDb(DB_FILENAME, found ? 'w' : 'c'), vfs: OPFS_VFS };
   } catch (err) {
     throw DbError.fromUnknown(err, 'OPFS_UNAVAILABLE');
+  }
+}
+
+/** Refuse to open what the check before the photos moved did not find. */
+function assertExpected(found: DatabaseLocation | null, expected: DatabaseBuild | null | undefined): void {
+  if (!found && expected) throw unreadableDatabase();
+  if (found?.build === 'former' && expected !== 'former') {
+    throw new DbError(
+      'OPFS_UNAVAILABLE',
+      'Your data from Gubbins was found, but it is not moved to itemGubbins yet. Reload to move it.',
+    );
   }
 }
 
@@ -546,19 +612,15 @@ function requirePrimaryVfs(sqlite3: Sqlite3Static): void {
 /** Open the database on the fallback VFS, mapping every failure onto `OPFS_UNAVAILABLE`. */
 async function openOnSahPool(
   sqlite3: Sqlite3Static,
-  expected: DatabaseLocation | null,
+  first: DatabaseLocation | null,
+  expected: DatabaseBuild | null | undefined,
 ): Promise<{ db: OpfsDatabase; vfs: string }> {
-  let pool: SAHPoolUtil;
   try {
-    pool = await loadSahPool();
-    // Again, because this build's pool can be read for certain only now that it is open.
-    const found = await locateDatabaseHere();
-    if (expected && !found) {
-      throw new DbError(
-        'OPFS_UNAVAILABLE',
-        'Your database was found, but it cannot be read now. Reload to try again.',
-      );
-    }
+    // Again, because this build's pool can be read for certain only once it is open.
+    const { pool, found } = await locateInOpenPool(first);
+    // A plain file is not in the pool, and to copy it there would leave the original beside the copy.
+    if (found?.store === 'opfs') throw unreadableDatabase();
+    assertExpected(found, expected);
     await adoptLegacyPool(sqlite3, pool, found);
     return { db: openSahPoolDatabase(sqlite3, pool, DB_FILENAME), vfs: pool.vfsName };
   } catch (err) {

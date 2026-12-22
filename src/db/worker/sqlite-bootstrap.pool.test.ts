@@ -129,8 +129,22 @@ async function savedRows(bytes: Uint8Array): Promise<unknown> {
 
 /** A fresh copy of the code under test, as a new worker would load it. */
 async function freshBootstrap() {
+  return withCheckedBuild(await freshModule());
+}
+
+/** The same, to say to `bootstrapDatabase` which build has the database. */
+async function freshModule() {
   vi.resetModules();
   return await import('./sqlite-bootstrap');
+}
+
+/** As a start does: `bootstrapDatabase` is told which build has the database. */
+function withCheckedBuild(module: typeof import('./sqlite-bootstrap')) {
+  const bootstrapDatabase = async () => {
+    const build = (await module.locateDatabaseHere())?.build ?? null;
+    return module.bootstrapDatabase(build === 'unknown' ? undefined : build);
+  };
+  return { ...module, bootstrapDatabase };
 }
 
 function expectSaved(db: Database, value = 'saved'): void {
@@ -147,7 +161,12 @@ async function startWorker() {
   vi.stubGlobal('addEventListener', (_: string, listener: typeof receive) => (receive = listener));
   vi.stubGlobal('postMessage', (reply: (typeof replies)[number]) => replies.push(reply));
   await import('./database.worker');
-  return async (request: { kind: string; sql?: string; bytes?: Uint8Array }) => {
+  return async (request: {
+    kind: string;
+    sql?: string;
+    bytes?: Uint8Array;
+    expected?: 'former' | 'current' | null;
+  }) => {
     const id = replies.length;
     receive({ data: { id, request } });
     await vi.waitFor(() => expect(replies).toHaveLength(id + 1), { timeout: 5000 });
@@ -295,11 +314,11 @@ describe('a fallback database from before the rename', () => {
   );
 
   /** Start on a stored old pool, and do `at` just before the original is removed. */
-  async function adoptUntilRemoval(at: (tab: SimulatedOpfs) => boolean) {
+  async function adoptUntilRemoval(at: (tab: SimulatedOpfs, original: string) => boolean) {
     await storePool(OLD);
     const original = databaseSlot();
     const tab = opfs;
-    tab.failBefore = (operation) => operation === `remove ${original}` && at(tab);
+    tab.failBefore = (operation) => operation === `remove ${original}` && at(tab, original);
     return (await freshBootstrap()).bootstrapDatabase();
   }
 
@@ -327,6 +346,33 @@ describe('a fallback database from before the rename', () => {
 
     expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
     expect(opfs.has(OLD.directory)).toBe(false);
+  });
+
+  it.each([
+    [
+      'only a part of it is left',
+      (tab: SimulatedOpfs, slot: string) => {
+        const path = `${OLD.directory}/.opaque/${slot}`;
+        tab.write(path, tab.files()[path].subarray(0, 8192));
+      },
+    ],
+    ['it cannot be read any more', (tab: SimulatedOpfs, slot: string) => tab.unreadable.add(slot)],
+  ])('leaves the copy in use when its removal fails and %s', async (_, damage) => {
+    // The copy is then the only whole database, so it must not be the one that goes.
+    const { db } = await adoptUntilRemoval((tab, slot) => {
+      damage(tab, slot);
+      return true;
+    });
+    expectSaved(db);
+  });
+
+  it('does not stop the database of this build when it cannot be read', async () => {
+    await storePool(CURRENT);
+    await storePool(OLD, 'typed later');
+    const slot = slotsStarting(DATABASE_MAGIC).find((path) => path.startsWith(OLD.directory))!;
+    opfs.unreadable.add(slot.split('/').pop()!);
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
+    expect(opfs.files()).toHaveProperty([slot]);
   });
 
   it('is kept, and this build keeps its own, when an old copy of the app changed it after the copy', async () => {
@@ -432,6 +478,72 @@ describe('a fallback database from before the rename', () => {
     const boot = await (await freshBootstrap()).bootstrapDatabase();
     expect(boot.db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
     expect(opfs.has(OLD.directory)).toBe(false);
+  });
+});
+
+describe('a start while the empty pool of this build cannot be read', () => {
+  /** A start that was closed after the check, and before the database moved. */
+  async function storeCheckedPool(): Promise<void> {
+    await storePool(OLD);
+    await (await freshBootstrap()).checkLegacyAdoption();
+    opfs = opfs.clone().install();
+  }
+
+  it('finds the former database, although that pool could not be read at first', async () => {
+    await storeCheckedPool();
+    const failOnce = () => vi.spyOn(opfs.unreadable, 'has').mockReturnValueOnce(true);
+    const { checkLegacyAdoption, bootstrapDatabase, locateDatabaseHere } = await freshModule();
+    failOnce();
+    expect((await locateDatabaseHere())?.build).toBe('unknown');
+    failOnce();
+    // Never `current`, on which the photos would stay behind while the database moves.
+    expect(await checkLegacyAdoption()).toBe('former');
+    expectSaved((await bootstrapDatabase('former')).db);
+  });
+
+  it('gives a rescue its copy then, and does not adopt the database', async () => {
+    await storeCheckedPool();
+    const before = digest();
+    const { openFormerCopy } = await freshModule();
+    vi.spyOn(opfs.unreadable, 'has').mockReturnValueOnce(true);
+    expectSaved((await openFormerCopy())!.db);
+    expect(digest()).toMatchObject(before);
+  });
+
+  it.each(['current', null, undefined] as const)(
+    'does not adopt a database when the check said %s',
+    async (expected) => {
+      await storeCheckedPool();
+      const before = digest();
+      const { bootstrapDatabase } = await freshModule();
+      await expect(bootstrapDatabase(expected)).rejects.toThrow(/not moved to itemGubbins yet/);
+      expect(digest()).toMatchObject(before);
+    },
+  );
+
+  it('still opens the database of this build when a file beside it cannot be read', async () => {
+    await storePool(CURRENT);
+    const { bootstrapDatabase, checkLegacyAdoption, loadSahPool } = await freshModule();
+    const pool = await loadSahPool();
+    const { exportFile } = pool;
+    pool.exportFile = () => Promise.reject(new Error('a fault on the device'));
+    expect(await checkLegacyAdoption()).toBe('current');
+    pool.exportFile = exportFile;
+    expectSaved((await bootstrapDatabase('current')).db);
+  });
+
+  it('refuses the check, and names no build, while the pool cannot be opened either', async () => {
+    await storeCheckedPool();
+    const slot = Object.keys(opfs.files())
+      .find((path) => path.startsWith(`${CURRENT.directory}/`))!
+      .split('/')
+      .pop()!;
+    opfs.unreadable.add(slot);
+    opfs.unopenable.add(slot);
+    const send = await startWorker();
+    expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: false });
+    expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: false });
+    expect(opfs.has(OLD.directory)).toBe(true);
   });
 });
 
@@ -629,13 +741,13 @@ describe('a rescue copy of a database that could not be adopted', () => {
     expect(await send({ kind: 'execute', sql: 'DELETE FROM items;' })).toMatchObject({ ok: false });
     expect(digest()).toEqual(before);
 
-    expect(await send({ kind: 'init' })).toMatchObject({ ok: true });
+    expect(await send({ kind: 'init', expected: 'former' })).toMatchObject({ ok: true });
     expect(opfs.has(OLD.directory)).toBe(false);
     expect(await send(count)).toMatchObject({ ok: true, result: [{ n: ROWS }] });
   });
 
   it('is named by the worker, which holds the pool that the page cannot read', async () => {
-    // The page would say that this build has the database, and the photos would then not go back.
+    // The page could not say which build has the database, and the photos would then not go back.
     await storePool(OLD);
     opfs.refusesHeldFiles = true;
     const send = await startWorker();
@@ -644,10 +756,10 @@ describe('a rescue copy of a database that could not be adopted', () => {
     expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: 'former' });
     expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: true, result: 'former' });
     // The check opened the current pool, and holds it.
-    expect((await locateDatabase())?.build).toBe('current');
+    expect((await locateDatabase())?.build).toBe('unknown');
     expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: 'former' });
 
-    expect(await send({ kind: 'init' })).toMatchObject({ ok: true });
+    expect(await send({ kind: 'init', expected: 'former' })).toMatchObject({ ok: true });
     expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: true, result: 'current' });
     expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: true, result: 'current' });
   });

@@ -18,11 +18,7 @@ const MOVES = ['every-form', 'directory-and-name', 'onto-nothing', 'refused', 'n
 const adoptLegacyDatabaseFile = async () => legacy.adoptLegacyDatabaseFile(await locateDatabase());
 const checkLegacyDatabaseFile = async () => legacy.checkLegacyDatabaseFile(await locateDatabase());
 /** What a start does with the files before it opens the database. */
-const start = async () => {
-  const found = await locateDatabase();
-  if (found) await legacy.removeAdoptedOriginal(found);
-  await legacy.adoptLegacyDatabaseFile(found);
-};
+const start = async () => legacy.settlePlainDatabase(await locateDatabase());
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -151,6 +147,17 @@ describe('removeAdoptedOriginal', () => {
     expect(opfs.texts()).toEqual(files);
   });
 
+  it('leaves an old database that differs only after the part that is compared first', async () => {
+    const large = 'x'.repeat(4 * 1024 * 1024);
+    const opfs = stubOpfs({ 'gubbins.sqlite3': `${large}a`, 'itemgubbins.sqlite3': `${large}b` });
+    await start();
+    expect(opfs.has('gubbins.sqlite3')).toBe(true);
+
+    opfs.write('gubbins.sqlite3', `${large}b`);
+    await start();
+    expect(opfs.has('gubbins.sqlite3')).toBe(false);
+  });
+
   it('stops the start when the original cannot be removed, so that the copy is not used', async () => {
     const opfs = stubOpfs(copied);
     opfs.failBefore = (operation) => operation === 'remove gubbins.sqlite3';
@@ -208,15 +215,19 @@ describe('detectDbStorageLayout', () => {
     ['one of its files cannot be read', 'slot', (opfs: SimulatedOpfs) => opfs.unreadable.add('slot')],
     ['its files cannot be listed', 'slot', (opfs: SimulatedOpfs) => opfs.unlistable.add('.opaque')],
     ['its directory of files is not one', '', () => {}],
-  ])('counts a pool of this build that was found as in use when %s', async (_, slot, fail) => {
-    // It may hold the database, so the old one beside it must not be adopted over it.
-    const opaque = `.itemgubbins-sahpool/.opaque${slot && `/${slot}`}`;
-    const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', [opaque]: 'held' });
-    fail(opfs);
-    const found = await locateDatabase();
-    expect(found).toMatchObject({ build: 'current', store: 'sahpool' });
-    await expect(found!.read()).rejects.toMatchObject({ name: 'PoolUnreadableError' });
-  });
+  ])(
+    'does not say whose the database is when a pool of this build was found and %s',
+    async (_, slot, fail) => {
+      // It may hold the database, so the old one beside it must not be adopted over it.
+      const opaque = `.itemgubbins-sahpool/.opaque${slot && `/${slot}`}`;
+      const opfs = stubOpfs({ 'gubbins.sqlite3': 'data', [opaque]: 'held' });
+      fail(opfs);
+      const found = await locateDatabase();
+      expect(found).toMatchObject({ build: 'unknown', store: 'sahpool' });
+      await expect(hasUnadoptedDatabase()).rejects.toThrow(/cannot be read/);
+      await expect(found!.read()).rejects.toMatchObject({ name: 'PoolUnreadableError' });
+    },
+  );
 
   it('reports a store it cannot look up, instead of calling it absent', async () => {
     const opfs = stubOpfs({ '.gubbins-sahpool': 'not a directory' });

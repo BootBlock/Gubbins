@@ -49,7 +49,8 @@ export interface WriteDatabaseFileResult {
 
 /** The request union — every supported worker operation. */
 export type DbRequest =
-  | { readonly kind: 'init' }
+  /** Open the database. `expected` is the build that has it, as `checkLegacyAdoption` said. */
+  | { readonly kind: 'init'; readonly expected: DatabaseBuild | null }
   | { readonly kind: 'diagnostics' }
   | { readonly kind: 'exportBinary' }
   | { readonly kind: 'query'; readonly sql: string; readonly params?: SqlParams }

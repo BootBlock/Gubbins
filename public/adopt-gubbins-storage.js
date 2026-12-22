@@ -19,6 +19,7 @@
   var OLD_PREFIX = 'gubbins:';
   var NEW_PREFIX = 'itemgubbins:';
   var DONE_KEY = 'itemgubbins:former-name-adopted';
+  var HELD_SWEEP = '9007199254740991';
   try {
     if (localStorage.getItem(DONE_KEY) !== null) return;
     var oldKeys = [];
@@ -29,6 +30,8 @@
     oldKeys.forEach(function (oldKey) {
       var newKey = NEW_PREFIX + oldKey.slice(OLD_PREFIX.length);
       var value = localStorage.getItem(oldKey);
+      /* This build wrote it, to protect photos that did not move yet. It must stay where it is. */
+      if (value === HELD_SWEEP) return;
       try {
         localStorage.setItem(newKey, value);
       } catch {

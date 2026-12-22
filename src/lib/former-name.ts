@@ -44,6 +44,13 @@ export const STORAGE_ADOPTED_KEY = 'itemgubbins:former-name-adopted';
 export const FORMER_IMAGES_ADOPTED_KEY = 'itemgubbins:former-images-adopted';
 
 /**
+ * What this build writes in place of the time of the former build's last photo sweep, to hold that sweep
+ * back: see `holdBackFormerSweep`. It is later than any clock, so the next automatic sweep is never due.
+ * `public/adopt-gubbins-storage.js` has it too, and `adopt-gubbins-storage.test.ts` fails if they differ.
+ */
+export const FORMER_SWEEP_HELD = String(Number.MAX_SAFE_INTEGER);
+
+/**
  * Finish adopting the settings that `public/adopt-gubbins-storage.js` copied: remove the old keys,
  * and record that it is done, so an old copy of the app opened later cannot replace newer settings.
  *
@@ -60,6 +67,8 @@ export function completeStorageAdoption(storage: Storage = localStorage): void {
     );
     // One that was never copied, for want of room, stays: it is the only copy there is.
     for (const key of old) {
+      // Not a setting, but the protection of photos that did not move. It goes when they do.
+      if (storage.getItem(key) === FORMER_SWEEP_HELD) continue;
       if (storage.getItem(fromFormerName(key)) !== null) storage.removeItem(key);
     }
     storage.setItem(STORAGE_ADOPTED_KEY, '1');

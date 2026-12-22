@@ -81,7 +81,16 @@ function stubOpfs(store: 'plain-database' | 'sahpool' | 'empty') {
 /** Re-import with the module-level caches (the loaded module, the installed pool) cleared. */
 async function freshBootstrap() {
   vi.resetModules();
-  return await import('./sqlite-bootstrap');
+  return withCheckedBuild(await import('./sqlite-bootstrap'));
+}
+
+/** As a start does: `bootstrapDatabase` is told which build has the database. */
+function withCheckedBuild(module: typeof import('./sqlite-bootstrap')) {
+  const bootstrapDatabase = async () => {
+    const build = (await module.locateDatabaseHere())?.build ?? null;
+    return module.bootstrapDatabase(build === 'unknown' ? undefined : build);
+  };
+  return { ...module, bootstrapDatabase };
 }
 
 beforeEach(() => {
@@ -134,10 +143,17 @@ describe('bootstrapDatabase — VFS selection', () => {
   });
 });
 
-it('adopts a plain database from before the rename before it opens one', async () => {
+it.each([
+  ['adopts a plain database from before the rename', { 'gubbins.sqlite3': 'data' }],
+  // The tab was closed after the copy. An old copy of the app would go on with the original.
+  [
+    'removes the original of an adoption that was cut off',
+    { 'gubbins.sqlite3': 'data', 'itemgubbins.sqlite3': 'data' },
+  ],
+])('%s before it opens one', async (_, files) => {
   // Opened first, the old database would sit unseen beside a new and empty one.
   const opfs = new SimulatedOpfs();
-  opfs.write('gubbins.sqlite3', 'data');
+  for (const [name, content] of Object.entries(files)) opfs.write(name, content);
   opfs.install();
   let foundOnOpen: Record<string, string> | null = null;
   stubSqlite({
