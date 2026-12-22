@@ -513,7 +513,7 @@ describe('printed QR size (issue #330)', () => {
   const fit = (t: LabelTemplate) => toLabelCells([item], BASE, t)[0].qrFit;
 
   it('flags the small die-cut preset the issue was raised about', () => {
-    // 30 × 15 mm with a name line: ~6 mm of height for 45 modules. The user sticks these on
+    // 30 × 15 mm with a name line: ~6 mm of height for 49 modules. The user sticks these on
     // boxes and finds out later that phones will not read them.
     const t = template({ sizeMode: 'die-cut', labelWidthMm: 30, labelHeightMm: 15 });
     expect(moduleMm(t)).toBeLessThan(MIN_QR_MODULE_MM);

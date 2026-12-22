@@ -471,7 +471,7 @@ describe('fitBarcodeValue', () => {
 describe('printed QR module size (issue #330)', () => {
   const URL = `https://example.test/itemGubbins/#/inventory?item=${ID}`;
   /** The symbol this deep-link encodes, plus its 4-module quiet zone either side. */
-  const TOTAL_MODULES = 37 + 8;
+  const TOTAL_MODULES = 41 + 8;
 
   it('measures a module across the whole drawn symbol, quiet zone included', () => {
     // The quiet zone is drawn, so it takes printed width like any other module — measuring

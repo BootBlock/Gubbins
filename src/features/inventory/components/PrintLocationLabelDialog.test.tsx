@@ -72,7 +72,7 @@ describe('PrintLocationLabelDialog — barcode readability (issue #331)', () => 
     // The default A4 grid has plenty of room for the deep-link's code.
     expect(screen.queryByTestId('loc-label-qr-too-small')).toBeNull();
 
-    // 30 × 15 mm with a name line leaves the QR a few millimetres for 45 modules.
+    // 30 × 15 mm with a name line leaves the QR a few millimetres for 49 modules.
     chooseOption('loc-label-size', /30 .* 15 mm/);
     expect(screen.getByTestId('loc-label-qr-too-small')).toBeTruthy();
     // Still drawn: a QR's payload cannot be shortened the way a barcode's value can, and it
