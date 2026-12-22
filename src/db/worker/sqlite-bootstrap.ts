@@ -90,6 +90,9 @@ export function loadSqlite3(): Promise<Sqlite3Static> {
 /** The SAHPool VFS, installed at most once per worker. */
 let poolPromise: Promise<SAHPoolUtil> | null = null;
 
+/** True when the pool had a database that was not empty, directly before this worker opened it. */
+let poolHadDatabase = false;
+
 /**
  * Install (once) and return the SAHPool VFS.
  *
@@ -166,9 +169,10 @@ async function locateInOpenPool(
     if (!(await holdsDatabase(pool))) throw unreadableDatabase();
     return { pool, found: { ...found, build: 'current' } };
   }
+  // What could not be read at first was empty, if none of its files had data when this worker opened it.
   const isSame = isKnown(first)
     ? !first || (found?.build === first.build && found.store === first.store)
-    : found !== null;
+    : found !== null || !poolHadDatabase;
   if (!isSame) throw unreadableDatabase();
   return { pool, found };
 }
@@ -184,7 +188,16 @@ async function holdsDatabase(pool: SAHPoolUtil): Promise<boolean> {
 }
 
 const unreadableDatabase = () =>
-  new DbError('OPFS_UNAVAILABLE', 'Your database was found, but it cannot be read now. Reload to try again.');
+  new DbError(
+    'DATABASE_UNREACHABLE',
+    'A database store was found, but it cannot be read now. Reload to try again.',
+  );
+
+/** What to report when a database does not open. That it is there is what the user has to know first. */
+function openingError(error: unknown, found: DatabaseLocation | null): DbError {
+  const isThere = found !== null || error instanceof PoolUnreadableError;
+  return DbError.fromUnknown(error, isThere ? 'DATABASE_UNREACHABLE' : 'OPFS_UNAVAILABLE');
+}
 
 /**
  * The database's bytes, with its journal applied where it has one that still can be.
@@ -316,7 +329,7 @@ async function replaceStoredDatabase(pool: SAHPoolUtil, bytes: Uint8Array): Prom
 
 async function assertStored(pool: SAHPoolUtil, name: string, bytes: Uint8Array): Promise<void> {
   if (!isSameDatabase(await pool.exportFile(name), bytes)) {
-    throw new DbError('OPFS_UNAVAILABLE', 'The copy of your database does not match the original.');
+    throw new DbError('DATABASE_UNREACHABLE', 'The copy of your database does not match the original.');
   }
 }
 
@@ -335,6 +348,8 @@ async function releaseHeldPool(): Promise<void> {
 async function preparePool(): Promise<void> {
   await clearDuplicateSlots(SAHPOOL_DIRECTORY);
   await finishPoolRestore();
+  const files = await readPoolFiles(SAHPOOL_DIRECTORY);
+  poolHadDatabase = [DB_FILENAME, RESTORED_FILENAME].some((name) => (files?.get(name)?.size ?? 0) > 0);
   try {
     await ensurePoolSlots(SAHPOOL_DIRECTORY);
   } catch (error) {
@@ -445,8 +460,9 @@ function removeStoredDatabase(pool: SAHPoolUtil): void {
  */
 export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPlan> {
   const sqlite3 = await loadSqlite3();
+  let found: KnownLocation | null = null;
   try {
-    const found = await locateDatabaseForCertain();
+    found = await locateDatabaseForCertain();
     if (found?.build !== 'former') return found?.build ?? null;
     if (wasAdopted) return 'lost';
     if (found.store === 'opfs') {
@@ -462,7 +478,7 @@ export async function checkLegacyAdoption(wasAdopted: boolean): Promise<StartPla
     );
     return 'former';
   } catch (error) {
-    throw DbError.fromUnknown(error, 'OPFS_UNAVAILABLE');
+    throw openingError(error, found);
   }
 }
 
@@ -547,7 +563,7 @@ export async function openFormerCopy(): Promise<BootstrapResult | null> {
       filename: DB_FILENAME,
     };
   } catch (error) {
-    throw DbError.fromUnknown(error, 'OPFS_UNAVAILABLE');
+    throw openingError(error, found);
   }
 }
 
@@ -582,7 +598,7 @@ async function openPlainDatabase(
     const { staleSidecar, cause } = await finishPlainRestore();
     if (staleSidecar) {
       throw new DbError(
-        'OPFS_UNAVAILABLE',
+        'DATABASE_UNREACHABLE',
         `Your restored data is safe, but ${staleSidecar} from the previous database cannot be removed. ` +
           `Close any other itemGubbins tabs and reload. (${String(cause)})`,
       );
@@ -591,7 +607,7 @@ async function openPlainDatabase(
     // Both flags open it for reading and writing. Only 'c' creates one that does not exist.
     return new sqlite3.oo1.OpfsDb(DB_FILENAME, found ? 'w' : 'c');
   } catch (err) {
-    throw DbError.fromUnknown(err, 'OPFS_UNAVAILABLE');
+    throw openingError(err, found);
   }
 }
 
@@ -604,7 +620,7 @@ function assertExpected(found: DatabaseLocation | null, expected: StartPlan | un
   if (!found && expected && expected !== 'lost') throw unreadableDatabase();
   if (found?.build === 'former' && expected !== 'former') {
     throw new DbError(
-      'OPFS_UNAVAILABLE',
+      'DATABASE_UNREACHABLE',
       'Your data from Gubbins was found, but it is not moved to itemGubbins yet. Reload to move it.',
     );
   }
@@ -617,7 +633,7 @@ function requirePrimaryVfs(sqlite3: Sqlite3Static): void {
     // the fallback must *not* be used: opening a pool here would present an empty app and let
     // the user write into a second database, while the real one stays on disk out of reach.
     throw new DbError(
-      'OPFS_UNAVAILABLE',
+      'DATABASE_UNREACHABLE',
       'Your data is held in this browser’s OPFS storage, which is not reachable right now. That ' +
         'usually means the page is no longer cross-origin isolated (COOP/COEP): reload, and if it ' +
         'persists, check that nothing between you and the site is stripping those headers.',
@@ -625,7 +641,7 @@ function requirePrimaryVfs(sqlite3: Sqlite3Static): void {
   }
 }
 
-/** Open the database on the fallback VFS, mapping every failure onto `OPFS_UNAVAILABLE`. */
+/** Open the database on the fallback VFS, or on the primary one when the pool turns out to be empty. */
 async function openOnSahPool(
   sqlite3: Sqlite3Static,
   first: DatabaseLocation | null,
@@ -637,14 +653,23 @@ async function openOnSahPool(
     // Again, because this build's pool can be read for certain only once it is open.
     const { pool, found: opened } = await locateInOpenPool(first);
     const found = withoutOthers(opened, expected);
-    // A plain file is not in the pool, and to copy it there would leave the original beside the copy.
-    if (found?.store === 'opfs') throw unreadableDatabase();
+    // The pool could not be read at first, and is empty. The database is the plain file, which stays one.
+    if (found?.store === 'opfs') return await openFoundPlain(sqlite3, expected);
     assertExpected(found, expected);
     if (expected !== 'lost') await adoptLegacyPool(sqlite3, pool, found);
     return { db: openSahPoolDatabase(sqlite3, pool, DB_FILENAME), vfs: pool.vfsName };
   } catch (err) {
-    throw DbError.fromUnknown(err, 'OPFS_UNAVAILABLE');
+    throw openingError(err, first);
   }
+}
+
+/** Open the plain database that was found after the pool was open. It is located again, under the lock. */
+function openFoundPlain(sqlite3: Sqlite3Static, expected: StartPlan | undefined) {
+  return withRestoreLock(async () => {
+    const found = await locateDatabaseHere();
+    if (found?.store !== 'opfs') throw unreadableDatabase();
+    return { db: await openPlainDatabase(sqlite3, found, expected), vfs: OPFS_VFS };
+  });
 }
 
 /**

@@ -45,6 +45,7 @@ const ENVIRONMENTAL_MESSAGES: Partial<Record<DbErrorCode, string>> = {
   WRITE_SUSPENDED: 'db.error.writeSuspended',
   MULTI_TAB_LOCKED: 'db.error.multiTab',
   OPFS_UNAVAILABLE: 'db.error.opfsUnavailable',
+  DATABASE_UNREACHABLE: 'db.error.databaseUnreachable',
   NOT_CROSS_ORIGIN_ISOLATED: 'db.error.notIsolated',
   SCHEMA_TOO_NEW: 'db.error.schemaTooNew',
   SCHEMA_STALE: 'db.error.schemaStale',

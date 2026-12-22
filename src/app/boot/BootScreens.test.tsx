@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DataLossScreen, MultiTabScreen, UnsupportedScreen } from './BootScreens';
+import { BootErrorScreen, DataLossScreen, MultiTabScreen, UnsupportedScreen } from './BootScreens';
+import { DbError } from '@/db/errors';
 import { ISOLATION_WAIVER_KEY, TAB_LOCK_OVERRIDE_KEY } from '@/lib/storage-keys';
 import type { SupportCause, SupportDiagnosis } from '@/lib/env/support-diagnosis';
 
@@ -236,5 +237,13 @@ describe('DataLossScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue with an empty inventory' }));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BootErrorScreen for a database that is there and does not open', () => {
+  it('says that there is a database, beside the button that would erase it', () => {
+    render(<BootErrorScreen error={new DbError('DATABASE_UNREACHABLE', 'busy')} />);
+    expect(screen.getByText(/A database was found on this device/)).toBeInTheDocument();
+    expect(screen.queryByText(/is unavailable here/)).not.toBeInTheDocument();
   });
 });

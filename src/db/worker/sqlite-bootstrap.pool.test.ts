@@ -260,7 +260,7 @@ describe('a fallback database from before the rename', () => {
     opfs.unopenable.add(slot);
 
     await expect((await freshBootstrap()).bootstrapDatabase()).rejects.toMatchObject({
-      code: 'OPFS_UNAVAILABLE',
+      code: 'DATABASE_UNREACHABLE',
     });
 
     expect(digest()).toEqual(before);
@@ -332,7 +332,7 @@ describe('a fallback database from before the rename', () => {
   });
 
   it('stays the only database when it cannot be removed after the copy, and is adopted later', async () => {
-    await expect(adoptUntilRemoval(() => true)).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
+    await expect(adoptUntilRemoval(() => true)).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
     opfs = opfs.clone().install();
 
     const { hasUnadoptedDatabase } = await import('../db-storage');
@@ -417,7 +417,7 @@ describe('a fallback database from before the rename', () => {
     await storePool(OLD);
     opfs.unopenable.add(slot);
     await expect((await freshBootstrap()).checkLegacyAdoption()).rejects.toMatchObject({
-      code: 'OPFS_UNAVAILABLE',
+      code: 'DATABASE_UNREACHABLE',
     });
   });
 
@@ -557,6 +557,55 @@ describe('a start while the empty pool of this build cannot be read', () => {
     },
   );
 
+  it('starts a new database when that pool turns out to be empty, and there is no other', async () => {
+    await storeCheckedPool();
+    opfs.root.entries.delete(OLD.directory);
+    const { checkLegacyAdoption, bootstrapDatabase } = await freshModule();
+    vi.spyOn(opfs.unreadable, 'has').mockReturnValueOnce(true);
+    expect(await checkLegacyAdoption(false)).toBeNull();
+    const { db } = await bootstrapDatabase(null);
+    expect(db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
+  });
+
+  it('refuses when that pool had a database, and shows none once it is open', async () => {
+    await storePool(CURRENT);
+    const { checkLegacyAdoption, loadSahPool } = await freshModule();
+    const pool = await loadSahPool();
+    pool.unlink(CURRENT.database);
+    vi.spyOn(pool, 'getFileNames').mockImplementationOnce(() => {
+      throw new Error('a fault on the device');
+    });
+    await expect(checkLegacyAdoption(false)).rejects.toThrow(/was found, but it cannot be read now/);
+  });
+
+  it.each(['offers', 'does not offer'])(
+    'keeps a plain former database a plain file, where the browser %s the store for it',
+    async (offers) => {
+      await storePool(OLD);
+      await storePlainFrom(OLD);
+      // The pool of a first run that was cut off.
+      await (await freshModule()).loadSahPool();
+      opfs = opfs.clone().install();
+      const opened = vi.fn(function () {
+        return { exec: () => {}, close: () => {}, selectValue: () => 1 };
+      });
+      if (offers === 'offers') openPrimary = opened;
+      const { bootstrapDatabase } = await freshModule();
+      vi.spyOn(opfs.unreadable, 'has').mockReturnValueOnce(true);
+      const start = bootstrapDatabase('former');
+      if (offers === 'offers') {
+        expect((await start).vfs).toBe('opfs');
+        expect(opened).toHaveBeenCalledExactlyOnceWith(CURRENT.database, 'w');
+        expect(slotsStarting(DATABASE_MAGIC)).toEqual([]);
+        expect([...opfs.root.entries.keys()]).toContain('itemgubbins.sqlite3');
+      } else {
+        await expect(start).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
+        expect([...opfs.root.entries.keys()].sort()).toEqual([CURRENT.directory, 'gubbins.sqlite3']);
+        expect(slotsStarting(DATABASE_MAGIC)).toEqual([]);
+      }
+    },
+  );
+
   it('still opens the database of this build when a file beside it cannot be read', async () => {
     await storePool(CURRENT);
     const { bootstrapDatabase, checkLegacyAdoption, loadSahPool } = await freshModule();
@@ -577,7 +626,8 @@ describe('a start while the empty pool of this build cannot be read', () => {
     opfs.unreadable.add(slot);
     opfs.unopenable.add(slot);
     const send = await startWorker();
-    expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: false });
+    const code = 'DATABASE_UNREACHABLE';
+    expect(await send({ kind: 'checkLegacyAdoption' })).toMatchObject({ ok: false, error: { code } });
     expect(await send({ kind: 'findDatabaseBuild' })).toMatchObject({ ok: false });
     expect(opfs.has(OLD.directory)).toBe(true);
   });
@@ -625,7 +675,7 @@ describe('the current fallback database', () => {
     opfs.unopenable.add(databaseSlot());
 
     const { bootstrapDatabase } = await freshBootstrap();
-    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
+    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
     expect(digest()).toEqual(before);
 
     opfs = opfs.clone().install();
@@ -660,7 +710,7 @@ describe('the current fallback database', () => {
     opfs.unopenable.add(databaseSlot());
     opfs.slowToOpen = true;
     const { bootstrapDatabase } = await freshBootstrap();
-    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
+    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
 
     opfs.unopenable.clear();
     const { readDatabaseFile } = await import('./db-file-store');
@@ -824,7 +874,7 @@ describe('a rescue copy of a database that could not be adopted', () => {
       if (where === OLD) await storePool(OLD);
       opfs.unopenable.add(slot);
       const { bootstrapDatabase } = await freshBootstrap();
-      await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
+      await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
 
       expect(await savedRows((await readStoredFile())!.bytes)).toBe(ROWS);
     },

@@ -144,7 +144,7 @@ describe('bootstrapDatabase — VFS selection', () => {
 
     const { bootstrapDatabase } = await freshBootstrap();
 
-    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'OPFS_UNAVAILABLE' });
+    await expect(bootstrapDatabase()).rejects.toMatchObject({ code: 'DATABASE_UNREACHABLE' });
     expect(installSahPool).not.toHaveBeenCalled();
   });
 });

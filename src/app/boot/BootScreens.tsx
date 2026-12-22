@@ -409,6 +409,7 @@ const ERROR_HINTS: Partial<Record<DbErrorCode, string>> = {
 };
 
 export function BootErrorScreen({ error }: { error: DbError }) {
+  const t = useT();
   // Both schema mismatches — data ahead of this build, or behind it — get the same
   // pre-1.0 explanation and the same backup-then-reset rescue.
   const isSchemaMismatch = error.code === 'SCHEMA_TOO_NEW' || error.code === 'SCHEMA_STALE';
@@ -422,7 +423,12 @@ export function BootErrorScreen({ error }: { error: DbError }) {
       accent="danger"
       icon={<CriticalIcon />}
       title="Couldn't start the database"
-      subtitle={ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting itemGubbins.'}
+      subtitle={
+        // The reset button is on this screen too, so here the text must not say that there is no data.
+        error.code === 'DATABASE_UNREACHABLE'
+          ? t('boot.error.databaseUnreachable')
+          : (ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting itemGubbins.')
+      }
     >
       {simulated ? (
         <div
