@@ -28,7 +28,13 @@ let captured = 0;
 let failed = 0;
 
 const browser = await chromium.launch({ channel: 'msedge' });
-const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 });
+// Reduced motion, because headline figures count up as a screen loads: a shot taken part-way through
+// documents a total that the inventory never had. With it, each figure appears at its value.
+const context = await browser.newContext({
+  viewport: VIEWPORT,
+  deviceScaleFactor: 2,
+  reducedMotion: 'reduce',
+});
 // The app shows a "Grant persistent storage" banner above every screen until the browser grants
 // it, and a headless browser never does. The banner is not what any page documents, and it moves
 // everything below it down, so the captures run as a profile whose storage is already persistent.
@@ -66,6 +72,24 @@ async function shot(name, locator, opts = {}) {
   }
 }
 
+/** Run the steps that lead to a capture; a failure is logged and counted, and the run goes on. */
+async function attempt(name, steps) {
+  try {
+    await steps();
+  } catch (err) {
+    failed += 1;
+    console.warn(`  ✗ ${name} — ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** The box of an element that must be on screen: a clip without one would shoot the whole window. */
+async function visibleBox(locator) {
+  await locator.waitFor({ state: 'visible', timeout: 8000 });
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('the element to clip to has no box');
+  return box;
+}
+
 /**
  * A full-width clip that starts just above `anchor` and runs for `height`.
  *
@@ -73,9 +97,8 @@ async function shot(name, locator, opts = {}) {
  * the anchor would otherwise make a fixed offset slice through a toolbar.
  */
 async function clipFrom(anchor, height) {
-  await anchor.waitFor({ state: 'visible', timeout: 8000 });
-  const box = await anchor.boundingBox();
-  const y = Math.max(0, (box?.y ?? 0) - 12);
+  const box = await visibleBox(anchor);
+  const y = Math.max(0, box.y - 12);
   return { x: 0, y, width: VIEWPORT.width, height: Math.min(height, VIEWPORT.height - y) };
 }
 
@@ -414,24 +437,27 @@ try {
 console.log('Capturing screenshots…');
 
 // Dashboard overview.
-await page.goto(`${BASE}`, { waitUntil: 'domcontentloaded' });
-await shot('dashboard', page.locator('#main-content'), { settle: 800 });
+await attempt('dashboard.png', async () => {
+  await page.goto(`${BASE}`, { waitUntil: 'domcontentloaded' });
+  await shot('dashboard', page.locator('#main-content'), { settle: 800 });
+});
 
 // Inventory workspace (location tree + item list).
-await gotoInventory();
-await shot('inventory-workspace', page.locator('#main-content'), { settle: 600 });
+await attempt('inventory-workspace.png', async () => {
+  await gotoInventory();
+  await shot('inventory-workspace', page.locator('#main-content'), { settle: 600 });
+});
 
 // The location tree on its own.
 // Clipped to its rows: the tree element itself stretches to the foot of the window.
-{
+await attempt('locations-tree.png', async () => {
   const tree = page.getByRole('tree', { name: 'Locations' });
-  await tree.waitFor({ state: 'visible', timeout: 8000 });
-  const treeBox = await tree.boundingBox();
-  const lastRow = await tree.getByRole('treeitem').last().boundingBox();
+  const treeBox = await visibleBox(tree);
+  const lastRow = await visibleBox(tree.getByRole('treeitem').last());
   await shot('locations-tree', null, {
-    clip: treeBox && lastRow ? { ...treeBox, height: lastRow.y + lastRow.height - treeBox.y + 8 } : undefined,
+    clip: { ...treeBox, height: lastRow.y + lastRow.height - treeBox.y + 8 },
   });
-}
+});
 
 // --- Location photos & regions (issue #81) ---------------------------------------
 // The photo is *generated in-page* rather than loaded from a fixture: it keeps the repo free
@@ -558,16 +584,18 @@ const firstCard = page
 await shot('item-card', firstCard.first());
 
 // The Add-item dialog.
-await gotoInventory();
-await page.getByRole('button', { name: 'Add item' }).click();
-await shot('add-item-dialog', page.getByRole('dialog', { name: 'Add item' }));
-await page.keyboard.press('Escape').catch(() => {});
+await attempt('add-item-dialog.png', async () => {
+  await gotoInventory();
+  await page.getByRole('button', { name: 'Add item' }).click();
+  await shot('add-item-dialog', page.getByRole('dialog', { name: 'Add item' }));
+  await page.keyboard.press('Escape');
+});
 
 // The container-weight (tare) picker, reached from the gauge fields of the Add-item dialog.
 // It only appears once the gauge is measured by mass, so the unit is set to `g` first.
-await gotoInventory();
-await page.getByRole('button', { name: 'Add item' }).click();
-{
+await attempt('tare-preset-picker.png', async () => {
+  await gotoInventory();
+  await page.getByRole('button', { name: 'Add item' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add item' });
   await chooseOption(dialog.getByLabel('Tracking'), 'Consumable');
   await dialog.getByLabel('Unit', { exact: true }).fill('g');
@@ -575,19 +603,21 @@ await page.getByRole('button', { name: 'Add item' }).click();
   const picker = page.getByRole('dialog', { name: 'Pick a container' });
   await picker.waitFor({ state: 'visible', timeout: 8000 });
   await shot('tare-preset-picker', picker, { settle: 500 });
-  await page.keyboard.press('Escape').catch(() => {});
-  await page.keyboard.press('Escape').catch(() => {});
-}
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+});
 
 // ── Search ───────────────────────────────────────────────────────────────────
 // Quick search: type a term and capture the top of the screen — the header, the search box
 // with the query, and the matching result. A clipped viewport region reads far better than
 // the full-height list panel (which is mostly empty when a query narrows to a few results).
-await gotoInventory();
-await page.getByLabel('Search items').fill('screw');
-await page.waitForTimeout(600);
-await shot('search-quick', null, { settle: 400, clip: await clipFrom(pageHeader(), 500) });
-await page.getByLabel('Search items').fill('');
+await attempt('search-quick.png', async () => {
+  await gotoInventory();
+  await page.getByLabel('Search items').fill('screw');
+  await page.waitForTimeout(600);
+  await shot('search-quick', null, { settle: 400, clip: await clipFrom(pageHeader(), 500) });
+  await page.getByLabel('Search items').fill('');
+});
 
 // Visual builder: open it from the More menu and capture the panel (its NL box, text-query
 // box and the graphical condition group are all in one Surface headed "Visual search").
@@ -606,12 +636,14 @@ try {
 
 // ── Inventory detail & views ─────────────────────────────────────────────────
 // A consumable item's card, to show the gauge (crop of the PLA filament card).
-await gotoInventory();
-const gaugeCard = page
-  .locator('#main-content')
-  .getByRole('heading', { name: 'PLA Filament — Galaxy Black' })
-  .locator('xpath=ancestor::div[contains(@class,"select-none")][1]');
-await shot('item-card-gauge', gaugeCard.first());
+await attempt('item-card-gauge.png', async () => {
+  await gotoInventory();
+  const gaugeCard = page
+    .locator('#main-content')
+    .getByRole('heading', { name: 'PLA Filament — Galaxy Black' })
+    .locator('xpath=ancestor::div[contains(@class,"select-none")][1]');
+  await shot('item-card-gauge', gaugeCard.first());
+});
 
 // The tabbed item-detail dialog (reused across many feature pages): open a card's More menu
 // and choose "Edit details…".
@@ -862,7 +894,6 @@ async function screenShot(name, path) {
 }
 
 await screenShot('contacts', 'contacts');
-await screenShot('projects', 'projects');
 await screenShot('bookings', 'bookings');
 await screenShot('reports', 'reports');
 await screenShot('activity', 'activity');
@@ -870,6 +901,73 @@ await screenShot('alerts', 'alerts');
 await screenShot('upcoming', 'upcoming');
 await screenShot('sync', 'sync');
 await screenShot('home-assistant', 'home-assistant');
+
+// ── A project with a budget, expenses and a bill of materials ────────────────
+// Filled in here rather than with the rest of the seed, so that its spend and its shopping list
+// stay out of the reports, activity, alerts and upcoming images above.
+await attempt('projects.png', async () => {
+  await page.goto(`${BASE}projects`, { waitUntil: 'domcontentloaded' });
+  const detail = page.locator('#main-content');
+  await detail.getByRole('heading', { name: 'Bill of materials' }).waitFor({ state: 'visible' });
+
+  await page.getByTestId('set-budget').click();
+  const budget = page.getByRole('dialog', { name: 'Project budget' });
+  await budget.getByTestId('budget-amount-input').fill('80');
+  await budget.getByTestId('budget-save').click();
+  await budget.waitFor({ state: 'hidden', timeout: 8000 });
+
+  for (const [name, amount] of [
+    ['Electronics', '50'],
+    ['Shipping', '10'],
+  ]) {
+    await page.getByTestId('category-name-input').fill(name);
+    await page.getByTestId('category-amount-input').fill(amount);
+    await page.getByTestId('add-category').click();
+    await detail.getByRole('button', { name: `Remove ${name}` }).waitFor({ state: 'visible' });
+  }
+
+  for (const [description, amount, category] of [
+    ['LED strip and controller', '32.50', 'Electronics'],
+    ['Postage', '4.95', 'Shipping'],
+  ]) {
+    await waitForToastsToClear();
+    await page.getByTestId('add-expense').click();
+    const expense = page.getByRole('dialog', { name: 'Add expense' });
+    await expense.getByLabel('Description').fill(description);
+    await expense.getByTestId('expense-amount-input').fill(amount);
+    await chooseOption(expense.getByRole('combobox', { name: 'Category (optional)' }), category);
+    await expense.getByTestId('expense-save').click();
+    await expense.waitFor({ state: 'hidden', timeout: 8000 });
+    await detail.getByText(description).first().waitFor({ state: 'visible' });
+  }
+  await waitForToastsToClear();
+
+  // Two parts from the inventory and one that is not in it, which is what a parts list is for.
+  for (const { item, description, quantity } of [
+    { item: 'M3 × 10 Socket Screws', quantity: '8' },
+    { item: 'USB-C Cable 1m', quantity: '1' },
+    { description: 'Frosted acrylic sheet, A4', quantity: '2' },
+  ]) {
+    await page.getByRole('button', { name: 'Add line' }).click();
+    const line = page.getByRole('dialog', { name: 'Add BOM line' });
+    if (item) {
+      await line.getByRole('combobox', { name: 'Inventory item (optional)' }).fill(item);
+      await page.getByRole('option', { name: item }).click();
+    } else {
+      await line.getByLabel('Description').fill(description);
+    }
+    await line.getByLabel('Quantity').fill(quantity);
+    await line.getByRole('button', { name: 'Add line' }).click();
+    await line.waitFor({ state: 'hidden', timeout: 8000 });
+    await detail
+      .getByText(item ?? description)
+      .first()
+      .waitFor({ state: 'visible' });
+  }
+  await waitForToastsToClear();
+  await page.mouse.move(10, 10);
+  await shot('projects', detail, { settle: 600 });
+});
 
 // ── Webhooks ─────────────────────────────────────────────────────────────────
 // The Add dialog first (captured before submitting, so the form is shown filled in), then the
@@ -961,10 +1059,6 @@ try {
   console.warn(`  ✗ purchase-orders/wishlist.png — ${err instanceof Error ? err.message : String(err)}`);
 }
 
-// The Suppliers dictionary. Whatever suppliers the seeded items and orders named above have
-// already created are listed here, so no extra seeding step is needed.
-await screenShot('suppliers', 'suppliers');
-
 // The Modules manager (populated purely from the feature registry — no seed data needed).
 try {
   await page.goto(`${BASE}modules`, { waitUntil: 'domcontentloaded' });
@@ -980,9 +1074,11 @@ try {
 await screenShot('achievements', 'achievements');
 
 // Settings → Appearance (light, then dark).
-await page.goto(`${BASE}settings`, { waitUntil: 'domcontentloaded' });
-await page.getByRole('heading', { name: 'Settings' }).waitFor({ state: 'visible', timeout: 8000 });
-await page.getByRole('tab', { name: 'Appearance' }).click();
+await attempt('settings', async () => {
+  await page.goto(`${BASE}settings`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Settings' }).waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByRole('tab', { name: 'Appearance' }).click();
+});
 
 // Force Light, capture; then Dark, capture — so the pair genuinely contrasts the themes
 // (the app's default is Dark, so an untoggled shot would be dark twice). After each click
