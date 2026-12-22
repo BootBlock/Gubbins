@@ -95,6 +95,9 @@
   "overrides": {
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
+    },
+    "workbox-build": {
+      "glob": "^14.0.9"
     }
   }
 }
