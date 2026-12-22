@@ -573,6 +573,20 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
     else await restored.toThrow('did not answer');
   });
 
+  it('does not call a database restored when a journal beside it cannot be applied', async () => {
+    mockOpfs('absent', { sahPool: true });
+    const opfs = new SimulatedOpfs();
+    opfs.write('itemgubbins.sqlite3', sqliteBytes());
+    opfs.write('itemgubbins.sqlite3-journal', 'left behind');
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(), repaired: false });
+    writeDatabaseFile.mockImplementation(async () => {
+      opfs.install();
+      throw new Error('The database worker did not answer.');
+    });
+    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toThrow('did not answer');
+    expect(readDatabaseFile).toHaveBeenCalled();
+  });
+
   it('writes through the worker on a fresh install too — only it knows which VFS will boot', async () => {
     mockOpfs('absent');
 

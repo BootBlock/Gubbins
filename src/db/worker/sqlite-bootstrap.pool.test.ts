@@ -922,7 +922,9 @@ describe('a restore', () => {
     ['', Infinity],
     [' of a piece', PIECE_BYTES],
     [' of half a name', SECTOR_BYTES],
-  ])('leaves one whole database, which later work goes to, wherever one write%s fails', async (_, piece) => {
+    [' and the next', Infinity, 2],
+  ])('leaves one whole database, which later work goes to, wherever one write%s fails', async (...row) => {
+    const [, piece, failures = 1] = row;
     await storeInterruptedPool(CURRENT);
     opfs.pieceBytes = piece;
     const start = opfs;
@@ -933,7 +935,10 @@ describe('a restore', () => {
       opfs = start.clone().install();
       const send = await startWorker();
       let count = 0;
-      opfs.failBefore = () => count++ === at;
+      opfs.failBefore = () => {
+        count += 1;
+        return count > at && count <= at + failures;
+      };
       const reply = await send({ kind: 'writeDatabaseFile', bytes: restored });
       if (count <= at) changes = count;
       opfs.failBefore = () => false;
@@ -1073,6 +1078,89 @@ describe('a restore', () => {
     opfs.write(slot, bytes.subarray(0, bytes.length - 8192));
     const { db } = await (await freshBootstrap()).bootstrapDatabase();
     expect(db.selectValue('SELECT count(*) FROM sqlite_schema;')).toBe(0);
+  });
+
+  it.each(['first', 'last'])(
+    'gives the name back to the file written last, listed %s, when two whole ones have none',
+    async (place) => {
+      // A replaced database can lose its name too, when the write that gives it up is cut off.
+      await storePool(CURRENT, 'replaced');
+      let slot = `${CURRENT.directory}/.opaque/${databaseSlot()}`;
+      const replaced = opfs.files()[slot];
+      await storePool(CURRENT);
+      const last = opfs.files()[slot];
+      for (const bytes of [replaced, last]) bytes.fill(0, 0, 4096);
+      const added = `${CURRENT.directory}/.opaque/listed-last`;
+      opfs.write(slot, place === 'first' ? last : replaced);
+      opfs.write(added, place === 'first' ? replaced : last);
+      if (place === 'last') slot = added;
+      opfs.touch(slot);
+      expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
+    },
+  );
+
+  it('opens the restored database when its copy got its name, and the device then failed twice', async () => {
+    await storePool(CURRENT);
+    await freshBootstrap();
+    const { addPoolFile } = await import('../sahpool-files');
+    await addPoolFile(CURRENT.directory, `${CURRENT.database}.restored`, await databaseBytes('restored'));
+    opfs = opfs.clone().install();
+    let left = 2;
+    const named = `${CURRENT.database}\0`;
+    opfs.failFlush = (_, bytes) => {
+      const isNamed = new TextDecoder().decode(bytes.subarray(0, named.length)) === named;
+      if (!isNamed || left < 2) return false;
+      left = 1;
+      return true;
+    };
+    // The next write is the one that takes the name away again.
+    opfs.failBefore = () => left === 1 && left-- === 1;
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db, 'restored');
+    expect(left).toBe(0);
+  });
+
+  it('stores all of a file before its name, and refuses a file that the device changed', async () => {
+    await storePool(CURRENT);
+    const restored = await databaseBytes('restored');
+    const start = opfs;
+
+    // What a slot has that is not flushed yet can reach the device in any order, or never.
+    opfs = start.clone().install();
+    let send = await startWorker();
+    const waiting = new Map<string, number>();
+    let length = 0;
+    opfs.pieceBytes = (bytes) => {
+      length = bytes;
+      return Infinity;
+    };
+    const faults: string[] = [];
+    opfs.failBefore = (operation) => {
+      const name = operation.replace('write ', '');
+      for (const [other, bytes] of waiting) {
+        // Only the header that empties a slot may still wait, and only for the data of the same slot.
+        if (other !== name || bytes > 4096) faults.push(`${operation}, before ${bytes} bytes of ${other}`);
+      }
+      waiting.set(name, Math.max(length, waiting.get(name) ?? 0));
+      return false;
+    };
+    opfs.failFlush = (name) => {
+      waiting.delete(name);
+      return false;
+    };
+    expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: true });
+    expect(faults).toEqual([]);
+    // A first name that comes back after a power cut would put the restored database over later work.
+    expect([...waiting.keys()]).toEqual([]);
+
+    opfs = start.clone().install();
+    send = await startWorker();
+    opfs.failFlush = (_, bytes) => {
+      if (bytes.length > 4096 + 100) bytes[4096 + 100] ^= 1;
+      return false;
+    };
+    expect(await send({ kind: 'writeDatabaseFile', bytes: restored })).toMatchObject({ ok: false });
+    opfs = opfs.clone().install();
+    expectSaved((await (await freshBootstrap()).bootstrapDatabase()).db);
   });
 
   it('takes a former database, and not an earlier copy of it that never got its name', async () => {

@@ -354,7 +354,6 @@ export async function restoreIntoPool(bytes: Uint8Array): Promise<{ readonly unf
   // Only the library makes a new pool.
   if (!(await hasPoolSlots(SAHPOOL_DIRECTORY))) await loadSahPool();
   await releaseHeldPool();
-  await clearDuplicateSlots(SAHPOOL_DIRECTORY);
   // One that waits already is the user's database, and this gives it the name of the present one.
   await finishPoolRestore();
 
