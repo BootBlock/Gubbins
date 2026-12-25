@@ -39,22 +39,22 @@ const UUID = '00000000-0000-4000-8000-0000000000ab';
 
 describe('scan-payload', () => {
   it('builds a parseable deep-link URL', () => {
-    const url = buildItemQrUrl(UUID, 'https://example.com/Gubbins/');
-    expect(url).toBe(`https://example.com/Gubbins/#/inventory?item=${UUID}`);
+    const url = buildItemQrUrl(UUID, 'https://example.com/itemGubbins/');
+    expect(url).toBe(`https://example.com/itemGubbins/#/inventory?item=${UUID}`);
     expect(parseScannedItemId(url)).toBe(UUID);
   });
 
   it('round-trips through buildItemQrUrl → parseScannedItemId', () => {
-    expect(parseScannedItemId(buildItemQrUrl(UUID, 'https://x.test/Gubbins/'))).toBe(UUID);
+    expect(parseScannedItemId(buildItemQrUrl(UUID, 'https://x.test/itemGubbins/'))).toBe(UUID);
   });
 
   it('accepts a bare UUID and a namespaced token', () => {
     expect(parseScannedItemId(UUID)).toBe(UUID);
-    expect(parseScannedItemId(`gubbins:item:${UUID}`)).toBe(UUID);
+    expect(parseScannedItemId(`itemgubbins:item:${UUID}`)).toBe(UUID);
     expect(parseScannedItemId(UUID.toUpperCase())).toBe(UUID);
   });
 
-  it('rejects non-Gubbins payloads', () => {
+  it('rejects non-itemGubbins payloads', () => {
     expect(parseScannedItemId('hello world')).toBeNull();
     expect(parseScannedItemId('https://example.com/other')).toBeNull();
     expect(parseScannedItemId('')).toBeNull();
@@ -130,28 +130,31 @@ describe('scan-payload', () => {
   });
 
   it('parses a location deep-link and namespaced token (Phase 73)', () => {
-    const url = buildLocationQrUrl(UUID, 'https://example.com/Gubbins/');
-    expect(url).toBe(`https://example.com/Gubbins/#/inventory?location=${UUID}`);
+    const url = buildLocationQrUrl(UUID, 'https://example.com/itemGubbins/');
+    expect(url).toBe(`https://example.com/itemGubbins/#/inventory?location=${UUID}`);
     expect(parseScannedCode(url)).toEqual({ kind: 'location', id: UUID });
-    expect(parseScannedCode(`gubbins:location:${UUID}`)).toEqual({ kind: 'location', id: UUID });
+    expect(parseScannedCode(`itemgubbins:location:${UUID}`)).toEqual({ kind: 'location', id: UUID });
     // A location code is never mistaken for an item.
     expect(parseScannedItemId(url)).toBeNull();
   });
 
   it('classifies item codes as kind item, including bare UUIDs', () => {
     expect(parseScannedCode(UUID)).toEqual({ kind: 'item', id: UUID });
-    expect(parseScannedCode(buildItemQrUrl(UUID, 'https://x.test/Gubbins/'))).toEqual({
+    expect(parseScannedCode(buildItemQrUrl(UUID, 'https://x.test/itemGubbins/'))).toEqual({
       kind: 'item',
       id: UUID,
     });
+    expect(parseScannedCode(`itemgubbins:item:${UUID}`)).toEqual({ kind: 'item', id: UUID });
+    // Written before the app was renamed, and possibly printed.
     expect(parseScannedCode(`gubbins:item:${UUID}`)).toEqual({ kind: 'item', id: UUID });
+    expect(parseScannedCode(`GUBBINS:LOCATION:${UUID}`)).toEqual({ kind: 'location', id: UUID });
     expect(parseScannedCode('hello world')).toBeNull();
   });
 
   it('classifies a valid retail barcode as kind gtin (unknown-product fallback)', () => {
     expect(parseScannedCode('4006381333931')).toEqual({ kind: 'gtin', gtin: '4006381333931' });
     expect(parseScannedCode(' 036000291452 ')).toEqual({ kind: 'gtin', gtin: '036000291452' });
-    // A Gubbins code is never re-classified as a GTIN, and a plain barcode is not an item.
+    // An itemGubbins code is never re-classified as a GTIN, and a plain barcode is not an item.
     expect(parseScannedItemId('4006381333931')).toBeNull();
     // A bad check digit is not a GTIN (stays unrecognised).
     expect(parseScannedCode('4006381333930')).toBeNull();
@@ -160,36 +163,36 @@ describe('scan-payload', () => {
 
 describe('resolveLabelBaseUrl (Link host override)', () => {
   it('derives origin + base path when no override is set', () => {
-    expect(resolveLabelBaseUrl('', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'http://localhost:5173/Gubbins/',
+    expect(resolveLabelBaseUrl('', 'http://localhost:5173', '/itemGubbins/')).toBe(
+      'http://localhost:5173/itemGubbins/',
     );
-    expect(resolveLabelBaseUrl('   ', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'http://localhost:5173/Gubbins/',
+    expect(resolveLabelBaseUrl('   ', 'http://localhost:5173', '/itemGubbins/')).toBe(
+      'http://localhost:5173/itemGubbins/',
     );
   });
 
   it('uses a full override URL verbatim, ignoring origin and base path', () => {
-    expect(resolveLabelBaseUrl('https://gubbins.local/Gubbins/', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'https://gubbins.local/Gubbins/',
-    );
+    expect(
+      resolveLabelBaseUrl('https://itemgubbins.local/itemGubbins/', 'http://localhost:5173', '/itemGubbins/'),
+    ).toBe('https://itemgubbins.local/itemGubbins/');
   });
 
-  // Issue #509: the old guess was `http://`, which is not a secure context — Gubbins cannot boot
+  // Issue #509: the old guess was `http://`, which is not a secure context — itemGubbins cannot boot
   // there, so every label printed against it scanned to the boot-failure screen.
   it('assumes https:// for a scheme-less host, keeping any port', () => {
-    expect(resolveLabelBaseUrl('gubbins.local', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'https://gubbins.local/',
+    expect(resolveLabelBaseUrl('itemgubbins.local', 'http://localhost:5173', '/itemGubbins/')).toBe(
+      'https://itemgubbins.local/',
     );
-    expect(resolveLabelBaseUrl('gubbins.local:8080', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'https://gubbins.local:8080/',
+    expect(resolveLabelBaseUrl('itemgubbins.local:8080', 'http://localhost:5173', '/itemGubbins/')).toBe(
+      'https://itemgubbins.local:8080/',
     );
   });
 
   it('keeps http:// for a scheme-less loopback host, which is a secure context', () => {
-    expect(resolveLabelBaseUrl('localhost:5173', 'http://localhost:5173', '/Gubbins/')).toBe(
+    expect(resolveLabelBaseUrl('localhost:5173', 'http://localhost:5173', '/itemGubbins/')).toBe(
       'http://localhost:5173/',
     );
-    expect(resolveLabelBaseUrl('127.0.0.1:5173', 'http://localhost:5173', '/Gubbins/')).toBe(
+    expect(resolveLabelBaseUrl('127.0.0.1:5173', 'http://localhost:5173', '/itemGubbins/')).toBe(
       'http://127.0.0.1:5173/',
     );
   });
@@ -197,27 +200,27 @@ describe('resolveLabelBaseUrl (Link host override)', () => {
   // `127.example.com` is an ordinary registrable name, not the loopback block — a prefix
   // test would have handed it the one scheme the app cannot boot from.
   it('treats a name that merely starts with 127. as any other host', () => {
-    expect(resolveLabelBaseUrl('127.example.com', 'http://localhost:5173', '/Gubbins/')).toBe(
+    expect(resolveLabelBaseUrl('127.example.com', 'http://localhost:5173', '/itemGubbins/')).toBe(
       'https://127.example.com/',
     );
     expect(isInsecureLabelBaseUrl('http://127.example.com/')).toBe(true);
   });
 
   it('leaves an explicit scheme alone, even the one the app cannot boot from', () => {
-    expect(resolveLabelBaseUrl('http://gubbins.local/', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'http://gubbins.local/',
+    expect(resolveLabelBaseUrl('http://itemgubbins.local/', 'http://localhost:5173', '/itemGubbins/')).toBe(
+      'http://itemgubbins.local/',
     );
   });
 
   it('feeds a parseable deep-link so the override round-trips through the scanner', () => {
-    const base = resolveLabelBaseUrl('gubbins.local', 'http://localhost:5173', '/Gubbins/');
+    const base = resolveLabelBaseUrl('itemgubbins.local', 'http://localhost:5173', '/itemGubbins/');
     expect(parseScannedItemId(buildItemQrUrl(UUID, base))).toBe(UUID);
   });
 
   it('flags only a non-loopback plain-http base as unbootable', () => {
-    expect(isInsecureLabelBaseUrl('http://gubbins.local/')).toBe(true);
+    expect(isInsecureLabelBaseUrl('http://itemgubbins.local/')).toBe(true);
     expect(isInsecureLabelBaseUrl('http://192.168.1.20:5173/')).toBe(true);
-    expect(isInsecureLabelBaseUrl('https://gubbins.local/')).toBe(false);
+    expect(isInsecureLabelBaseUrl('https://itemgubbins.local/')).toBe(false);
     expect(isInsecureLabelBaseUrl('http://localhost:5173/')).toBe(false);
     expect(isInsecureLabelBaseUrl('http://127.0.0.1:5173/')).toBe(false);
     expect(isInsecureLabelBaseUrl('http://[::1]:5173/')).toBe(false);
@@ -226,15 +229,17 @@ describe('resolveLabelBaseUrl (Link host override)', () => {
   });
 
   it('falls back to the derived default on an unparseable override', () => {
-    expect(resolveLabelBaseUrl('http://', 'http://localhost:5173', '/Gubbins/')).toBe(
-      'http://localhost:5173/Gubbins/',
+    expect(resolveLabelBaseUrl('http://', 'http://localhost:5173', '/itemGubbins/')).toBe(
+      'http://localhost:5173/itemGubbins/',
     );
   });
 
   it('returns a hash-only link when there is no origin and no usable override', () => {
-    expect(resolveLabelBaseUrl('', null, '/Gubbins/')).toBe('#');
+    expect(resolveLabelBaseUrl('', null, '/itemGubbins/')).toBe('#');
     // …but an absolute override still resolves without a DOM origin.
-    expect(resolveLabelBaseUrl('https://gubbins.local/', null, '/Gubbins/')).toBe('https://gubbins.local/');
+    expect(resolveLabelBaseUrl('https://itemgubbins.local/', null, '/itemGubbins/')).toBe(
+      'https://itemgubbins.local/',
+    );
   });
 });
 
@@ -391,7 +396,7 @@ describe('QR encoder (§2.4.3 lean, §5)', () => {
   });
 
   it('places the three finder patterns (dark corners)', () => {
-    const m = encodeQr('GUBBINS');
+    const m = encodeQr('ITEMGUBBINS');
     // Finder centres are dark; the module just outside the pattern is light.
     expect(m.modules[3][3]).toBe(true);
     expect(m.modules[3][m.size - 4]).toBe(true);
@@ -399,7 +404,7 @@ describe('QR encoder (§2.4.3 lean, §5)', () => {
   });
 
   it('grows the version with the payload and is deterministic', () => {
-    const url = `https://example.com/Gubbins/#/inventory?item=${UUID}`;
+    const url = `https://example.com/itemGubbins/#/inventory?item=${UUID}`;
     const a = encodeQr(url);
     const b = encodeQr(url);
     expect(a.version).toBeGreaterThanOrEqual(2);
@@ -407,7 +412,7 @@ describe('QR encoder (§2.4.3 lean, §5)', () => {
   });
 
   it('renders an SVG and rejects a payload past the version-10 ceiling', () => {
-    const svg = qrSvg(`https://example.com/Gubbins/#/inventory?item=${UUID}`);
+    const svg = qrSvg(`https://example.com/itemGubbins/#/inventory?item=${UUID}`);
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain('<path');
     expect(() => encodeQr('x'.repeat(MAX_QR_BYTES + 1))).toThrow(QrError);
@@ -418,7 +423,7 @@ describe('QR encoder (§2.4.3 lean, §5)', () => {
   it('encodes payloads up to the ceiling, using versions 7–10 for long links', () => {
     expect(encodeQr('x'.repeat(MAX_QR_BYTES)).version).toBe(10);
     // A realistically long host (a Tailscale name) used to throw at the version-6 ceiling.
-    const long = `https://gubbins-workshop.remote-access.example.com/apps/gubbins/#/inventory?item=${UUID}`;
+    const long = `https://itemgubbins-workshop.remote-access.example.com/apps/itemgubbins/#/inventory?item=${UUID}`;
     expect(long.length).toBeGreaterThan(106);
     expect(encodeQr(long).version).toBeGreaterThanOrEqual(7);
   });
@@ -447,8 +452,8 @@ describe('QR encoder (§2.4.3 lean, §5)', () => {
   it('always renders the mandatory 4-module quiet zone', () => {
     expect(QR_QUIET_ZONE_MODULES).toBe(4);
     const scale = 3;
-    const m = encodeQr(`https://example.com/Gubbins/#/inventory?item=${UUID}`);
-    const svg = qrSvg(`https://example.com/Gubbins/#/inventory?item=${UUID}`, { scale });
+    const m = encodeQr(`https://example.com/itemGubbins/#/inventory?item=${UUID}`);
+    const svg = qrSvg(`https://example.com/itemGubbins/#/inventory?item=${UUID}`, { scale });
     const side = (m.size + QR_QUIET_ZONE_MODULES * 2) * scale;
     expect(svg).toContain(`width="${side}" height="${side}"`);
     // The first dark module is inset by the quiet zone rather than sitting on the edge.
@@ -460,7 +465,7 @@ describe('QR encoder (§2.4.3 lean, §5)', () => {
   it('reports a module count matching the symbol it would encode', () => {
     for (const payload of [
       'x',
-      `https://example.com/Gubbins/#/inventory?item=${UUID}`,
+      `https://example.com/itemGubbins/#/inventory?item=${UUID}`,
       'x'.repeat(MAX_QR_BYTES),
     ]) {
       expect(qrModuleCount(payload)).toBe(encodeQr(payload).size);
@@ -511,11 +516,11 @@ describe('QR encoder — round-trips through a real decoder (issue #329)', () =>
 
   it.each([
     ['a short string (v1)', 'HI'],
-    ['a default deep-link', `https://example.com/Gubbins/#/inventory?item=${UUID}`],
+    ['a default deep-link', `https://example.com/itemGubbins/#/inventory?item=${UUID}`],
     // The case from the issue: a long "Link host" that used to exceed the v6 ceiling.
     [
       'a long custom host (v7+)',
-      `https://gubbins-workshop.remote-access.example.com/apps/gubbins/#/inventory?item=${UUID}`,
+      `https://itemgubbins-workshop.remote-access.example.com/apps/itemgubbins/#/inventory?item=${UUID}`,
     ],
     ['a v8-sized payload', 'y'.repeat(140)],
     ['a v9-sized payload', 'y'.repeat(170)],

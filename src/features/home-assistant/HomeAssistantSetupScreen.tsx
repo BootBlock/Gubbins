@@ -18,7 +18,7 @@ import { STEP_COMPONENTS } from './steps';
 /**
  * The Home Assistant setup guide (lazily loaded, seldom-used screen).
  *
- * An interactive, step-by-step walkthrough for linking a local Gubbins bridge to Home
+ * An interactive, step-by-step walkthrough for linking a local itemGubbins bridge to Home
  * Assistant's voice assistant. It hand-holds the user through a linear backbone of steps, each
  * of which branches on the choices they make and the outcomes they see, and it can mint the
  * bridge access token in-browser so a user without a terminal isn't blocked.
@@ -55,7 +55,7 @@ export function HomeAssistantSetupScreen() {
           title="Home Assistant setup"
           actions={
             <a
-              href="https://github.com/BootBlock/Gubbins/blob/main/homeassistant/README.md"
+              href="https://github.com/BootBlock/itemGubbins/blob/main/homeassistant/README.md"
               target="_blank"
               rel="noreferrer noopener"
               className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}

@@ -1,7 +1,7 @@
 /**
  * The user's decision to stop waiting for cross-origin isolation (issue #260).
  *
- * Isolation decides which VFS the database opens on, not whether Gubbins runs (issue #255), so
+ * Isolation decides which VFS the database opens on, not whether itemGubbins runs (issue #255), so
  * the boot gate waits for it rather than committing an origin to the fallback the moment a
  * first visit looks un-isolated. That wait has to end somewhere: a service worker that never
  * takes control leaves the gate with a reading that can no longer change on its own, and a

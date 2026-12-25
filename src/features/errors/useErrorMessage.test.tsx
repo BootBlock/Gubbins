@@ -76,7 +76,7 @@ describe('useErrorMessage', () => {
 
   it('blames the remote when the device believes it is online', () => {
     expect(resolve(new TypeError('NetworkError when attempting to fetch resource.'), 'Sync failed.')).toBe(
-      'Gubbins could not reach the service. Your connection may have dropped, or the service may be temporarily unavailable. Your data on this device is unaffected — try again in a moment.',
+      'itemGubbins could not reach the service. Your connection may have dropped, or the service may be temporarily unavailable. Your data on this device is unaffected — try again in a moment.',
     );
   });
 

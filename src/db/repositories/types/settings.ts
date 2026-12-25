@@ -9,9 +9,9 @@
  */
 
 export interface SettingRow {
-  /** `<store key>#<field>`, e.g. `gubbins:preferences#mode` — see `settingRowId`. */
+  /** `<store key>#<field>`, e.g. `itemgubbins:preferences#mode` — see `settingRowId`. */
   readonly id: string;
-  /** The persisted store the preference belongs to, e.g. `gubbins:preferences`. */
+  /** The persisted store the preference belongs to, e.g. `itemgubbins:preferences`. */
   readonly store_key: string;
   /** The preference's field name inside that store's persisted state, e.g. `mode`. */
   readonly field: string;

@@ -10,14 +10,14 @@ import { useT } from '@/features/i18n';
 /**
  * "A new version is ready" prompt (spec §2 installable/offline-first PWA).
  *
- * Gubbins updates in `prompt` mode (see vite.config.ts): a newer build installs in the
+ * itemGubbins updates in `prompt` mode (see vite.config.ts): a newer build installs in the
  * background but waits — it never activates or reloads the page on its own, so the
  * user's unsaved, in-flight work on the current page is never discarded by a deploy.
  * When an update is waiting this surfaces a non-blocking banner; only when the user
  * clicks "Reload now" does {@link usePwaUpdate.update} hand control to the new worker,
  * which reloads onto the new version. Until then the current page keeps running as-is.
  *
- * **Data-safety check (issue #74).** While Gubbins is pre-release (before 1.0) the on-disk
+ * **Data-safety check (issue #74).** While itemGubbins is pre-release (before 1.0) the on-disk
  * schema is not migrated forward, so *some* updates reset the user's data — and the banner must
  * not promise otherwise. When a worker is waiting the prompt fetches the incoming deploy's
  * {@link DeployedVersion} and compares its `baselineRevision` against the running build's

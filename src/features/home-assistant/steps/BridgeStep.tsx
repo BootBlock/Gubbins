@@ -17,7 +17,7 @@ type Placement = 'same-host' | 'other-host';
 type RunMethod = 'node' | 'docker' | 'systemd';
 type Outcome = 'ok' | 'port' | 'node' | 'other';
 
-const SNAPSHOT_PLACEHOLDER = '/path/to/your/gubbins-sync.json';
+const SNAPSHOT_PLACEHOLDER = '/path/to/your/itemgubbins-sync.json';
 /** Stand-in for the user's own Home Assistant long-lived token — never a real value. */
 const HA_TOKEN_PLACEHOLDER = '<YOUR_HOME_ASSISTANT_TOKEN>';
 
@@ -43,18 +43,18 @@ export function BridgeStep() {
     <div className="space-y-6">
       <StepCard title="What the bridge is" icon={<ServerIcon />}>
         <p className="text-sm text-muted-foreground">
-          Gubbins runs entirely in your browser, so it can't host a network address that Home Assistant can
-          call. The <span className="text-foreground">bridge</span> is a tiny companion service that closes
-          that gap: it reads a copy of your data and answers read-only questions over HTTP. It has no database
-          of its own and never writes to your inventory.
+          itemGubbins runs entirely in your browser, so it can't host a network address that Home Assistant
+          can call. The <span className="text-foreground">bridge</span> is a tiny companion service that
+          closes that gap: it reads a copy of your data and answers read-only questions over HTTP. It has no
+          database of its own and never writes to your inventory.
         </p>
         <p className="text-sm text-muted-foreground">
-          It ships <span className="text-foreground">inside the Gubbins repository</span>, so first get a copy
-          onto the machine that will run it, then install the toolchain it borrows:
+          It ships <span className="text-foreground">inside the itemGubbins repository</span>, so first get a
+          copy onto the machine that will run it, then install the toolchain it borrows:
         </p>
         <CommandBlock
           label="clone and install command"
-          code={`git clone https://github.com/BootBlock/Gubbins.git\ncd Gubbins\nnpm install`}
+          code={`git clone https://github.com/BootBlock/itemGubbins.git\ncd itemGubbins\nnpm install`}
         />
         <Banner tone="info" icon={<InfoIcon />} heading="Node.js 24+ (or 22.18+ LTS) is required">
           The bridge needs a modern Node for its built-in SQLite with full-text search, and for running its
@@ -91,9 +91,9 @@ export function BridgeStep() {
                 We'll bind the bridge to <code className="rounded bg-secondary/60 px-1">0.0.0.0</code> so
                 other machines on your network can reach it. Note the bridge machine's LAN address (e.g.{' '}
                 <code className="rounded bg-secondary/60 px-1">192.0.2.10</code> or{' '}
-                <code className="rounded bg-secondary/60 px-1">gubbins.local</code>) — you'll give it to Home
-                Assistant on the "Connect" step. Keep your firewall tight; only expose it on a network you
-                trust.
+                <code className="rounded bg-secondary/60 px-1">itemgubbins.local</code>) — you'll give it to
+                Home Assistant on the "Connect" step. Keep your firewall tight; only expose it on a network
+                you trust.
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -154,7 +154,7 @@ export function BridgeStep() {
               </p>
               <CommandBlock
                 label="docker build command"
-                code={`docker build -f bridge/Dockerfile -t gubbins-bridge .`}
+                code={`docker build -f bridge/Dockerfile -t itemgubbins-bridge .`}
               />
               <CommandBlock label="docker run command" code={dockerRunCommand(bindHost)} />
               <p className="text-sm text-muted-foreground">
@@ -168,24 +168,24 @@ export function BridgeStep() {
               <p className="text-sm text-muted-foreground">
                 For an always-on Linux host, run it as a hardened systemd service. The repository ships an
                 example unit and env file. In short: put a checkout at{' '}
-                <code className="rounded bg-secondary/60 px-1">/opt/gubbins</code>, create{' '}
-                <code className="rounded bg-secondary/60 px-1">/etc/gubbins-bridge.env</code> (holding your
-                token), install the unit, then:
+                <code className="rounded bg-secondary/60 px-1">/opt/itemgubbins</code>, create{' '}
+                <code className="rounded bg-secondary/60 px-1">/etc/itemgubbins-bridge.env</code> (holding
+                your token), install the unit, then:
               </p>
               <CommandBlock
                 label="systemd env file contents"
-                caption="/etc/gubbins-bridge.env"
+                caption="/etc/itemgubbins-bridge.env"
                 code={envFileContents(exposed)}
               />
               <CommandBlock
                 label="systemd enable command"
-                code={`sudo systemctl daemon-reload\nsudo systemctl enable --now gubbins-bridge\njournalctl -u gubbins-bridge -f`}
+                code={`sudo systemctl daemon-reload\nsudo systemctl enable --now itemgubbins-bridge\njournalctl -u itemgubbins-bridge -f`}
               />
               <p className="text-sm text-muted-foreground">
                 The full walkthrough (the example{' '}
-                <code className="rounded bg-secondary/60 px-1">gubbins-bridge.service</code> unit and its
+                <code className="rounded bg-secondary/60 px-1">itemgubbins-bridge.service</code> unit and its
                 sandboxing) is in the{' '}
-                <GuideLink href="https://github.com/BootBlock/Gubbins/blob/main/bridge/README.md">
+                <GuideLink href="https://github.com/BootBlock/itemGubbins/blob/main/bridge/README.md">
                   bridge README <ExternalLinkIcon />
                 </GuideLink>
                 .
@@ -229,7 +229,7 @@ export function BridgeStep() {
                 <code className="rounded bg-secondary/60 px-1">8787</code>. Either stop that, or run the
                 bridge on another port by adding this to your env and using the new port everywhere:
               </p>
-              <CommandBlock label="alternate port setting" code={`GUBBINS_BRIDGE_PORT=8788`} />
+              <CommandBlock label="alternate port setting" code={`ITEMGUBBINS_BRIDGE_PORT=8788`} />
             </BranchPanel>
           ) : outcome === 'node' ? (
             <BranchPanel>
@@ -249,7 +249,7 @@ export function BridgeStep() {
                 A missing required setting (the token or snapshot path) makes the bridge exit immediately with
                 a clear message — re-check your env values. If the message mentions the snapshot file, that's
                 expected until you complete the next step. The{' '}
-                <GuideLink href="https://github.com/BootBlock/Gubbins/blob/main/bridge/README.md">
+                <GuideLink href="https://github.com/BootBlock/itemGubbins/blob/main/bridge/README.md">
                   bridge README <ExternalLinkIcon />
                 </GuideLink>{' '}
                 lists every setting and error.
@@ -266,10 +266,10 @@ export function BridgeStep() {
       <StepCard title="Optional: read a scale from Home Assistant" icon={<ScaleIcon />}>
         <p className="text-sm text-muted-foreground">
           If you already have a scale exposed to Home Assistant, the bridge can read it for you. With this
-          turned on, Gubbins' <span className="text-foreground">Count by weight</span> dialog gains a scale
-          picker and a <span className="text-foreground">Read the scale</span> button that pulls the live
-          weight straight into the "Weight on scale" field — instead of you reading the display and typing the
-          figure in.
+          turned on, itemGubbins' <span className="text-foreground">Count by weight</span> dialog gains a
+          scale picker and a <span className="text-foreground">Read the scale</span> button that pulls the
+          live weight straight into the "Weight on scale" field — instead of you reading the display and
+          typing the figure in.
         </p>
         <p className="text-sm text-muted-foreground">
           It is <span className="text-foreground">off unless you switch it on</span>, and typing the weight by
@@ -282,17 +282,17 @@ export function BridgeStep() {
           caption="added to bridge/.env"
         />
         <p className="text-sm text-muted-foreground">
-          <code className="rounded bg-secondary/60 px-1">GUBBINS_BRIDGE_HA_URL</code> is your Home Assistant's
-          own address. The token is a <span className="text-foreground">Home Assistant</span> long-lived
-          access token — a different secret from the bridge token above. Create one from your Home Assistant{' '}
-          <span className="text-foreground">profile → Security → Long-lived access tokens</span>, and prefer
-          an account that has only the access it needs over your main administrator login.
+          <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HA_URL</code> is your Home
+          Assistant's own address. The token is a <span className="text-foreground">Home Assistant</span>{' '}
+          long-lived access token — a different secret from the bridge token above. Create one from your Home
+          Assistant <span className="text-foreground">profile → Security → Long-lived access tokens</span>,
+          and prefer an account that has only the access it needs over your main administrator login.
         </p>
         <p className="text-sm text-muted-foreground">
           If you'd rather not type the address, add{' '}
-          <code className="rounded bg-secondary/60 px-1">GUBBINS_BRIDGE_HA_DISCOVERY=on</code> and leave the
-          URL line out — the bridge looks for Home Assistant on your network at startup and uses the address
-          it advertises. A URL you set yourself always wins, and the token is still needed either way.
+          <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_BRIDGE_HA_DISCOVERY=on</code> and leave
+          the URL line out — the bridge looks for Home Assistant on your network at startup and uses the
+          address it advertises. A URL you set yourself always wins, and the token is still needed either way.
         </p>
         <Banner tone="info" icon={<InfoIcon />} heading="The Home Assistant token stays on the bridge">
           It lives in the bridge's env file and never reaches the app — the app only ever receives the
@@ -316,9 +316,9 @@ export function BridgeStep() {
  */
 function haEnvSettings(): string {
   return [
-    'GUBBINS_BRIDGE_HA=on',
-    'GUBBINS_BRIDGE_HA_URL=http://homeassistant.local:8123',
-    `GUBBINS_BRIDGE_HA_TOKEN=${HA_TOKEN_PLACEHOLDER}`,
+    'ITEMGUBBINS_BRIDGE_HA=on',
+    'ITEMGUBBINS_BRIDGE_HA_URL=http://homeassistant.local:8123',
+    `ITEMGUBBINS_BRIDGE_HA_TOKEN=${HA_TOKEN_PLACEHOLDER}`,
   ].join('\n');
 }
 
@@ -329,8 +329,8 @@ function haEnvSettings(): string {
  * (issue #79), which reaches the bridge in the sync snapshot rather than through the environment.
  */
 function envFileContents(exposed: boolean): string {
-  const lines = [`GUBBINS_SNAPSHOT_PATH=${SNAPSHOT_PLACEHOLDER}`];
-  if (exposed) lines.push('GUBBINS_BRIDGE_HOST=0.0.0.0');
+  const lines = [`ITEMGUBBINS_SNAPSHOT_PATH=${SNAPSHOT_PLACEHOLDER}`];
+  if (exposed) lines.push('ITEMGUBBINS_BRIDGE_HOST=0.0.0.0');
   return lines.join('\n');
 }
 
@@ -339,8 +339,8 @@ function dockerRunCommand(bindHost: string): string {
   return [
     'docker run --rm \\',
     `  -p ${bindHost}:8787:8787 \\`,
-    '  -e GUBBINS_SNAPSHOT_PATH=/data/gubbins-sync.json \\',
-    `  -v ${SNAPSHOT_PLACEHOLDER}:/data/gubbins-sync.json:ro \\`,
-    '  gubbins-bridge',
+    '  -e ITEMGUBBINS_SNAPSHOT_PATH=/data/itemgubbins-sync.json \\',
+    `  -v ${SNAPSHOT_PLACEHOLDER}:/data/itemgubbins-sync.json:ro \\`,
+    '  itemgubbins-bridge',
   ].join('\n');
 }

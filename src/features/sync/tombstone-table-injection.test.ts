@@ -3,7 +3,7 @@
  *
  * A tombstone names its table as a plain string, and that name has to be interpolated into
  * `DELETE FROM <table>` because SQLite cannot parameterise an identifier. The name arrives from
- * parsed JSON, so every route a foreign snapshot takes into Gubbins — an imported backup file, a
+ * parsed JSON, so every route a foreign snapshot takes into itemGubbins — an imported backup file, a
  * peer's snapshot in a shared sync folder, an authenticated bridge push — could previously choose
  * its own SQL. A name of `items WHERE 1 OR id = ?; --` forms a single valid statement with the
  * right placeholder arity and empties the table, inside the transaction the user believes is
@@ -40,11 +40,11 @@ function backupWithTombstone(tableName: string): string {
 
 describe('issue #176 — tombstone tableName is allow-listed (trust boundary)', () => {
   it('rejects the crafted table name outright rather than skipping the row', () => {
-    expect(() => parseBackupJson(backupWithTombstone(INJECTED_TABLE))).toThrow(/not part of Gubbins/i);
+    expect(() => parseBackupJson(backupWithTombstone(INJECTED_TABLE))).toThrow(/not part of itemGubbins/i);
   });
 
   it('rejects a name that is merely unknown, not just one carrying SQL', () => {
-    expect(() => parseBackupJson(backupWithTombstone('sqlite_master'))).toThrow(/not part of Gubbins/i);
+    expect(() => parseBackupJson(backupWithTombstone('sqlite_master'))).toThrow(/not part of itemGubbins/i);
   });
 
   it('rejects a tombstone whose deletedAt is not a finite number', () => {
@@ -53,7 +53,7 @@ describe('issue #176 — tombstone tableName is allow-listed (trust boundary)', 
         formatVersion: 1,
         tombstones: [{ tableName: 'items', id: 'a', deletedAt }],
       });
-      expect(() => parseBackupJson(text)).toThrow(/not part of Gubbins/i);
+      expect(() => parseBackupJson(text)).toThrow(/not part of itemGubbins/i);
     }
   });
 
@@ -72,7 +72,7 @@ describe('issue #176 — tombstone tableName is allow-listed (trust boundary)', 
       formatVersion: 1,
       tombstones: [{ tableName: 'items', id: { $ne: null }, deletedAt: 1 }],
     });
-    expect(() => parseBackupJson(text)).toThrow(/not part of Gubbins/i);
+    expect(() => parseBackupJson(text)).toThrow(/not part of itemGubbins/i);
   });
 
   it('rejects a tombstones section that is not an array', () => {
@@ -132,7 +132,7 @@ describe('issue #176 — a hostile backup cannot empty a table on restore', () =
     tampered.tombstones = [{ tableName: INJECTED_TABLE, id: 'some-id', deletedAt: Date.now() }];
 
     await expect(restoreFromBackupJson(driver, JSON.stringify(tampered))).rejects.toThrow(
-      /not part of Gubbins/i,
+      /not part of itemGubbins/i,
     );
 
     // The restore is refused whole: nothing was deleted, and no part of the payload was applied.

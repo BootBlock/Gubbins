@@ -124,7 +124,7 @@ export const PUSH_FAILED_MESSAGE =
  * cannot read two different ways depending on which path reported it.
  */
 export const CLOCK_UNTRUSTED_MESSAGE =
-  'Gubbins could not agree with the network on what the time is, so syncing stopped rather than ' +
+  'itemGubbins could not agree with the network on what the time is, so syncing stopped rather than ' +
   'stamp your changes with a time your other devices would trust over their own newer work. ' +
   'If you are on public or guest Wi-Fi, finish signing in to it and try again. If you have just ' +
-  'corrected this device’s clock, Gubbins can take up to an hour to accept the new time.';
+  'corrected this device’s clock, itemGubbins can take up to an hour to accept the new time.';

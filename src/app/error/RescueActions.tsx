@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Banner, Button, LiveRegion } from '@/components/foundry';
+import { Button, LiveRegion } from '@/components/foundry';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -9,11 +9,10 @@ import {
   ResetIcon,
   RestoreIcon,
 } from '@/components/icons';
-import { restoreArchive, type ArchiveRestoreOutcome } from '@/features/archive/restore-archive';
+import { restoreArchive } from '@/features/archive/restore-archive';
 import { createRescueBackup } from '@/features/backup/build-backup';
 import { useErrorMessage } from '@/features/errors';
 import { assertExhaustive } from '@/lib/exhaustive';
-import { plural } from '@/lib/plural';
 import { prepareSave } from '@/lib/save-file';
 import { useConfirmSaved } from '@/components/useConfirmSaved';
 import {
@@ -25,9 +24,12 @@ import {
   resetServiceWorkerOnly,
   restorePointFilename,
   RestorePointNotSavedError,
+  UnrepairedRestorePointError,
   restoreRawSqlite,
   SQLITE_FILE_KIND,
 } from './safe-mode-actions';
+import { mustBeRead } from './restore-shortfall';
+import { requireReload } from './useRestoredStore';
 
 /** A restore awaiting confirmation: a raw `.sqlite` binary or a full `.zip` archive. */
 type PendingRestore = { kind: 'sqlite' | 'archive'; file: File };
@@ -38,7 +40,10 @@ type PendingRestore = { kind: 'sqlite' | 'archive'; file: File };
  * because a schema fingerprint means nothing to a reader (issue #501).
  */
 type RestoreRefusal =
-  { readonly kind: 'damaged'; readonly problems: readonly string[] } | { readonly kind: 'incompatible' };
+  | { readonly kind: 'damaged'; readonly problems: readonly string[] }
+  | { readonly kind: 'incompatible' }
+  /** `force` is what the refused attempt used, so that accepting this one does not lose that answer. */
+  | { readonly kind: 'unrepaired-copy'; readonly force: boolean };
 
 /**
  * The confirm button's wording — it must name the risk the user is accepting, which differs per
@@ -50,7 +55,9 @@ function confirmRestoreLabel(refusal: RestoreRefusal | null): string {
     case 'damaged':
       return 'Restore anyway — this may lose records';
     case 'incompatible':
-      return 'Restore anyway — Gubbins may not start';
+      return 'Restore anyway — itemGubbins may not start';
+    case 'unrepaired-copy':
+      return 'Restore anyway — keep the damaged copy';
     default:
       assertExhaustive(refusal);
       return 'Restore anyway';
@@ -92,19 +99,15 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
   const [actionError, setActionError] = useState<string | null>(null);
   /**
    * Why the pre-flight refused the chosen file (issues #198, #501). Non-null means it is a real
-   * SQLite database that Gubbins will not restore as-is — damaged, or built by a schema this build
+   * SQLite database that itemGubbins will not restore as-is — damaged, or built by a schema this build
    * cannot open — held in state so the user can read *why* and, if they choose, override. Safe
    * Mode must never dead-end a user whose only remaining copy is an imperfect one.
    */
   const [refusal, setRefusal] = useState<RestoreRefusal | null>(null);
   /** What the rescue backup actually captured, once one has been taken (issue #197). */
   const [backupNote, setBackupNote] = useState<string | null>(null);
-  /**
-   * An archive restore that landed but could not write every image (issue #639). Non-null means
-   * the database has *already* been replaced — so this is a partial success awaiting a reload,
-   * never a failure to retry, and it is held apart from `actionError` for exactly that reason.
-   */
-  const [partialRestore, setPartialRestore] = useState<ArchiveRestoreOutcome | null>(null);
+  /** True once a database copy was downloaded that could not be repaired first. */
+  const [copyMayBeDamaged, setCopyMayBeDamaged] = useState(false);
   const describeError = useErrorMessage();
   // The restore point's fallback proof-of-save, where the browser cannot give one (issue #502).
   const { confirmSaved, confirmSavedDialog } = useConfirmSaved();
@@ -124,7 +127,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
       await action();
     } catch (error) {
       // Kept for diagnostics — the user-facing sentence is the alert below.
-      console.error('[gubbins] rescue action failed', error);
+      console.error('[itemgubbins] rescue action failed', error);
       setActionError(describeError(error, fallback));
     } finally {
       setBusy(null);
@@ -145,7 +148,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
       const summary =
         `Saved ${result.filename} — ${items} ${items === 1 ? 'item' : 'items'}` +
         (result.manifest.counts.images > 0 ? `, ${result.manifest.counts.images} images` : '') +
-        '. Restore it from Sync → Backup & restore once Gubbins starts again.';
+        '. Restore it from Sync → Backup & restore once itemGubbins starts again.';
       setBackupNote(
         result.skipped.length > 0
           ? `${summary} Some parts could not be read and are not in the file: ${result.skipped.join(', ')}.`
@@ -153,6 +156,15 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
       );
     },
     'Could not build a backup.',
+  );
+
+  const downloadCopy = run(
+    'sqlite',
+    async () => {
+      setCopyMayBeDamaged(false);
+      setCopyMayBeDamaged(!(await downloadRawSqlite()).repaired);
+    },
+    'Could not download the database file.',
   );
 
   const onFileChosen = (kind: PendingRestore['kind']) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,11 +176,13 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
   };
 
   /**
-   * Run the chosen restore. `force` re-runs one the pre-flight checks rejected, and is reachable
-   * only from the second confirmation shown after the reason has been displayed.
+   * Run the chosen restore. `accepted` is the refusal that the user read and chose to override, and is
+   * reachable only from the second confirmation shown after the reason has been displayed.
    */
-  const confirmRestore = async (force = false) => {
+  const confirmRestore = async (accepted: RestoreRefusal | null) => {
     if (!pending) return;
+    const acceptUnrepairedCopy = accepted?.kind === 'unrepaired-copy';
+    const force = acceptUnrepairedCopy ? accepted.force : accepted !== null;
     setBusy('restore');
     setActionError(null);
     // Reserved here, inside the click (issue #502): the restore point is the undo for an
@@ -188,24 +202,15 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
     }
     const save = { saver, confirmUnverified: confirmSaved };
     try {
-      // Both reload on success. Each saves a restore point of the current database first, so a
-      // restore that turns out wrong can still be undone from that copy.
-      if (pending.kind === 'archive') {
-        const outcome = await restoreArchive(pending.file, { force, save });
-        // Reached only when the archive landed but some of its images did not (issue #639):
-        // a clean restore has already navigated away. The data is in place either way, so
-        // this reports the shortfall and hands the reload to the user rather than unwinding.
-        if (outcome.imagesMissed > 0) {
-          setPartialRestore(outcome);
-          setPending(null);
-          setRefusal(null);
-          setBusy(null);
-        }
-        return;
-      }
-      await restoreRawSqlite(pending.file, { force, save });
+      // Each saves a restore point of the current database first, so a restore that turns out wrong can
+      // still be undone from that copy. A clean one reloads the page by itself.
+      const restore = pending.kind === 'archive' ? restoreArchive : restoreRawSqlite;
+      const outcome = await restore(pending.file, { force, acceptUnrepairedCopy, save });
+      // One that left something to read (issue #639) is not a failure to retry: the database is *already*
+      // replaced. So the reload page takes the place of this whole screen.
+      if (mustBeRead(outcome)) requireReload(outcome);
     } catch (error) {
-      console.error('[gubbins] rescue action failed', error);
+      console.error('[itemgubbins] rescue action failed', error);
       // Nothing was written, and the user may simply want another go at saving the copy — so
       // this keeps the chosen file pending rather than sending them back to the file picker.
       if (error instanceof RestorePointNotSavedError) {
@@ -226,44 +231,17 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
         setBusy(null);
         return;
       }
+      if (error instanceof UnrepairedRestorePointError) {
+        setRefusal({ kind: 'unrepaired-copy', force });
+        setBusy(null);
+        return;
+      }
       setActionError(describeError(error, 'Restore failed.'));
       setBusy(null);
       setPending(null);
       setRefusal(null);
     }
   };
-
-  /*
-   * The restore is done — only some of its images are not (issue #639). This replaces the whole
-   * action set rather than joining it, because every other button here addresses a database that
-   * has just been overwritten and released: there is one useful thing left to do, and the user
-   * has to be told it is *reloading*, not restoring again. Closing the tab instead is harmless —
-   * the restored database is already on disk and opens on the next start.
-   *
-   * Left untranslated like the rest of this screen: it renders after the app below it has failed
-   * (see the note further down), so its copy must not depend on the i18n catalog answering.
-   */
-  if (partialRestore) {
-    return (
-      <div className="flex flex-col gap-2">
-        <Banner tone="warning" role="alert" heading="Your data was restored">
-          <p>
-            {partialRestore.imagesMissed} of {partialRestore.images} full-resolution{' '}
-            {plural(partialRestore.images, 'image')} could not be saved to this device, which may be out of
-            storage. Your records and settings are all in place, and the images are still in the archive file.
-          </p>
-          <p className="mt-2">Reload to start using the restored data.</p>
-        </Banner>
-        <Button
-          variant="primary"
-          onClick={() => location.reload()}
-          data-testid="reload-after-partial-restore"
-        >
-          <RefreshIcon /> Reload Gubbins
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -292,13 +270,15 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
             {backupNote ? <p className="text-sm text-foreground">{backupNote}</p> : null}
           </LiveRegion>
 
-          <Button
-            variant="outline"
-            onClick={run('sqlite', downloadRawSqlite, 'Could not download the database file.')}
-            disabled={busy !== null}
-          >
+          <Button variant="outline" onClick={downloadCopy} disabled={busy !== null}>
             <DatabaseIcon /> Download raw .sqlite binary
           </Button>
+          {copyMayBeDamaged ? (
+            <p role="alert" className="text-sm text-foreground">
+              This copy may be damaged. A change to the database was interrupted, and itemGubbins could not
+              undo it. Keep the file, and do not reset itemGubbins until you know that you can read it.
+            </p>
+          ) : null}
           <Button
             variant="outline"
             onClick={run('json', downloadJsonDump, 'Could not export your data.')}
@@ -308,7 +288,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
           </Button>
           <p className="text-xs text-muted-foreground">
             Those two are copies to keep or inspect elsewhere — a database file for a SQLite browser, and a
-            plain data dump. Neither can be restored into Gubbins after a reset.
+            plain data dump. Neither can be restored into itemGubbins after a reset.
           </p>
         </>
       )}
@@ -367,21 +347,33 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
           ) : null}
           {/*
            * The other refusal (issue #501): the file is intact, but was written by a version of
-           * Gubbins whose database shape this one cannot open — so restoring it swaps a working
+           * itemGubbins whose database shape this one cannot open — so restoring it swaps a working
            * database for one that will not start. Points at the route that *does* work rather than
            * only saying no.
            */}
           {refusal?.kind === 'incompatible' ? (
             <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-2">
               <p className="font-medium">
-                This file was made by a different version of Gubbins — nothing has been changed.
+                This file was made by a different version of itemGubbins — nothing has been changed.
               </p>
               <p className="mt-1">
-                Gubbins is pre-release and cannot open a database built by another version, so restoring this
-                one would leave it unable to start. Use{' '}
+                itemGubbins is pre-release and cannot open a database built by another version, so restoring
+                this one would leave it unable to start. Use{' '}
                 <span className="font-medium">Back up everything (.zip)</span> above instead, then restore
-                that with <span className="font-medium">Merge</span> once Gubbins is running — that brings
+                that with <span className="font-medium">Merge</span> once itemGubbins is running — that brings
                 your records across a change of database shape.
+              </p>
+            </div>
+          ) : null}
+          {refusal?.kind === 'unrepaired-copy' ? (
+            <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-2">
+              <p className="font-medium">
+                The copy of your current database may be damaged — nothing has been changed.
+              </p>
+              <p className="mt-1">
+                A change to the database was interrupted, and itemGubbins could not undo it. The copy is
+                saved, but some records in it may be wrong or missing. If you restore now, that copy is all
+                that stays of your current database.
               </p>
             </div>
           ) : null}
@@ -394,7 +386,7 @@ export function RescueActions({ allowHardReset = true, restoreOnly = false }: Re
             <Button
               variant="destructive"
               data-testid="confirm-archive-restore"
-              onClick={() => void confirmRestore(refusal !== null)}
+              onClick={() => void confirmRestore(refusal)}
               disabled={busy !== null}
             >
               <RestoreIcon /> {confirmRestoreLabel(refusal)}

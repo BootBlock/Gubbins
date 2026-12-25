@@ -1296,7 +1296,7 @@ describe('LocationSidebar — export the location list', () => {
     // "Show archived" toggle is off), so its presence proves the file came from the repository.
     expect(text).toContain('Archived bin');
     expect(text).not.toContain('Workshop');
-    expect(name).toMatch(/^gubbins-locations-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(name).toMatch(/^itemgubbins-locations-\d{4}-\d{2}-\d{2}\.csv$/);
   });
 
   it('carries what nothing else exported — the description and the walk order', async () => {

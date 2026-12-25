@@ -7,11 +7,11 @@ The [[bridge|Bridge-Overview]] can expose your inventory to an **AI assistant** 
 > **ℹ️ Note**
 > This is a technical, opt-in feature for people who use MCP-capable AI tools. Setup steps and the
 > exact tool list are in the bridge `README` in the
-> [Gubbins repository](https://github.com/BootBlock/Gubbins).
+> [itemGubbins repository](https://github.com/BootBlock/itemGubbins).
 
 ## How it works
 
-The bridge includes an **MCP server** that exposes your Gubbins data as a small set of tools —
+The bridge includes an **MCP server** that exposes your itemGubbins data as a small set of tools —
 search items, get an item's details, and so on. These are **read-only**: you wire that server into
 an MCP client, and the assistant can then look things up on your behalf, in natural language.
 

@@ -96,7 +96,7 @@ function seedLockfile(scratch) {
 
 /** Resolve the lockfile in a scratch directory, so a failed run can never leave a broken one behind. */
 function regenerateViaDocker() {
-  const scratch = mkdtempSync(join(tmpdir(), 'gubbins-lock-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'itemgubbins-lock-'));
   try {
     copyFileSync(join(ROOT, 'package.json'), join(scratch, 'package.json'));
     seedLockfile(scratch);

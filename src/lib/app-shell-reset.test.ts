@@ -3,7 +3,7 @@
  *
  * The whole point of this function is what it *doesn't* touch. Before it existed, the only
  * in-app way to get a clean service worker was the hard reset, which also deleted the OPFS
- * database, the images directory and every `gubbins:` key — so a cosmetic bug cost a user
+ * database, the images directory and every `itemgubbins:` key — so a cosmetic bug cost a user
  * their entire inventory. These tests pin that boundary, and pin that neither step can be
  * blocked by the other failing.
  */

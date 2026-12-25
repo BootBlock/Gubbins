@@ -251,7 +251,7 @@ describe('PrintLabelsDialog — templated label sheet (spec §6, Phase 49/73)', 
     // The default A4 grid has plenty of room for the deep-link's code.
     expect(screen.queryByTestId('labels-qr-too-small')).toBeNull();
 
-    // 30 × 15 mm with a name line leaves the QR a few millimetres for 45 modules.
+    // 30 × 15 mm with a name line leaves the QR a few millimetres for 49 modules.
     chooseOption('label-size', /30 .* 15 mm/);
     expect(screen.getByTestId('labels-qr-too-small')).toBeTruthy();
 

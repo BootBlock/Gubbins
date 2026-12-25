@@ -1,6 +1,6 @@
 # Introduction
 
-Gubbins is an app for keeping track of your **things** — and everything you might want to know
+itemGubbins is an app for keeping track of your **things** — and everything you might want to know
 about them: how many you have, where they are, what they're worth, when they need servicing,
 who you lent them to, and when to reorder.
 
@@ -9,18 +9,18 @@ hobbyists, workshops and studios, home organisers, collectors, and small teams w
 tools and equipment. Whether you're cataloguing a component drawer, a garage, or a props
 store, the same building blocks apply.
 
-![The Gubbins dashboard, showing inventory totals and attention widgets](images/dashboard.png)
+![The itemGubbins dashboard, showing inventory totals and attention widgets](images/dashboard.png)
 
-## What makes Gubbins different
+## What makes itemGubbins different
 
 - **Local-first and fully offline.** Your inventory lives in a database inside your browser,
-  on your own device. There's no account to create and no server to sign in to — Gubbins works
+  on your own device. There's no account to create and no server to sign in to — itemGubbins works
   with no internet connection at all, and keeps working if a service ever goes away. See
   [[How your data is stored|How-Your-Data-Is-Stored]].
 - **Private by default.** Nothing is uploaded anywhere unless *you* turn on an optional
   feature and point it at *your own* storage. See [[Privacy & security|Privacy-and-Security]].
-- **Installable.** Add Gubbins to your device like a native app, with its own window and an
-  offline indicator. See [[Installing Gubbins|Installing-Gubbins]].
+- **Installable.** Add itemGubbins to your device like a native app, with its own window and an
+  offline indicator. See [[Installing itemGubbins|Installing-itemGubbins]].
 - **As simple or as deep as you need.** Track a shelf of boxes with nothing but names and
   counts, or go all the way to serialised assets with warranties, batch expiry, depreciation
   and calibration logs. Features you don't use can be hidden entirely — see [[Modular UI|Modular-UI]].

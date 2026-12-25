@@ -1,6 +1,6 @@
 # Code of conduct
 
-Gubbins is a small project with a single maintainer. This page exists so that the standard
+itemGubbins is a small project with a single maintainer. This page exists so that the standard
 expected of everyone taking part is written down rather than assumed, and so that anyone
 dealing with unacceptable behaviour knows where to take it.
 

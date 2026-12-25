@@ -1,14 +1,14 @@
 # Bridge overview
 
-The **bridge** is an optional companion server that makes your Gubbins data available to *other*
+The **bridge** is an optional companion server that makes your itemGubbins data available to *other*
 tools — a voice assistant, [[Home Assistant|Home-Assistant-Integration]], an
-[[AI assistant|AI-Assistant-Query-MCP]], your calendar, a dashboard. The Gubbins app itself never
+[[AI assistant|AI-Assistant-Query-MCP]], your calendar, a dashboard. The itemGubbins app itself never
 runs a server; the bridge is a separate thing **you** choose to run.
 
 > **ℹ️ Note**
-> The bridge is a more technical, enthusiast-oriented feature. If you just want to *use* Gubbins,
+> The bridge is a more technical, enthusiast-oriented feature. If you just want to *use* itemGubbins,
 > you can skip this whole section — nothing here is required. Full technical detail lives in the
-> bridge's own `README` in the [Gubbins repository](https://github.com/BootBlock/Gubbins).
+> bridge's own `README` in the [itemGubbins repository](https://github.com/BootBlock/itemGubbins).
 
 ## What it offers
 
@@ -44,12 +44,12 @@ The bridge is built to be cautious:
 - **Everything network-facing is opt-in** — each feature (events, MQTT, discovery) is off until you
   enable it, and every choice is logged at startup.
 
-Because you run it yourself, the bridge only updates when you update it — and Gubbins warns you on
+Because you run it yourself, the bridge only updates when you update it — and itemGubbins warns you on
 the **Sync** screen when the one you're connected to has fallen behind the app. See
 [[Keeping it up to date|Running-the-Bridge]].
 
 > **ℹ️ Note**
-> **Gubbins may ask you to reload after you enter a bridge address.** Part of keeping the app safe
+> **itemGubbins may ask you to reload after you enter a bridge address.** Part of keeping the app safe
 > is that it only contacts addresses it was told about when it started, so the first time you point
 > it at a bridge — or move it to a different one — a **Reload to connect to this bridge** notice
 > appears. One reload and it can reach it. Nothing is wrong with the bridge, and the reload costs

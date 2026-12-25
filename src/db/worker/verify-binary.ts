@@ -18,6 +18,8 @@
  * `PRAGMA user_version` and the `app_meta` baseline stamp — so a caller can refuse a database
  * that is structurally sound but that this build could not boot.
  */
+import type { Database } from '@sqlite.org/sqlite-wasm';
+import { withMemoryDatabase } from './memory-database';
 import { loadSqlite3 } from './sqlite-bootstrap';
 import { BASELINE_REVISION_KEY, MISSING_SCHEMA_MARKERS } from '../migrations/migration';
 import type { CandidateSchemaIdentity, VerifyBinaryResult } from '../rpc/protocol';
@@ -29,42 +31,26 @@ import type { CandidateSchemaIdentity, VerifyBinaryResult } from '../rpc/protoco
  */
 const MAX_PROBLEMS = 20;
 
-/** The loaded WASM module, and a connection opened from it — named so helpers can be top-level. */
-type Sqlite3 = Awaited<ReturnType<typeof loadSqlite3>>;
-type CandidateDb = InstanceType<Sqlite3['oo1']['DB']>;
-
 /**
  * Run `PRAGMA integrity_check` over `bytes`, and read which schema built them, without touching
  * the live database.
  */
 export async function verifySqliteBinary(bytes: Uint8Array): Promise<VerifyBinaryResult> {
   const sqlite3 = await loadSqlite3();
-  // A unique name per call: a previous verification's file may still be resident, and
-  // re-creating an open path would verify the wrong bytes.
-  const path = `/gubbins-verify-${crypto.randomUUID()}.sqlite3`;
-  sqlite3.capi.sqlite3_js_posix_create_file(path, bytes);
-
-  let db: InstanceType<typeof sqlite3.oo1.DB> | null = null;
   try {
-    // 'r' — read-only. Verification must never write to the candidate, so a file the user
-    // may still want to salvage in another tool comes back exactly as it went in.
-    db = new sqlite3.oo1.DB(path, 'r');
-    const rows = db.selectValues(`PRAGMA integrity_check(${MAX_PROBLEMS});`) as unknown[];
-    const problems = rows
-      .map((row) => String(row))
-      .filter((message) => message.length > 0 && message !== 'ok');
-    return { ok: problems.length === 0, problems, schema: readSchemaIdentity(db) };
+    // Read-only. Verification must never write to the candidate, so a file the user may still
+    // want to salvage in another tool comes back exactly as it went in.
+    return withMemoryDatabase(sqlite3, { bytes, readOnly: true }, (db) => {
+      const rows = db.selectValues(`PRAGMA integrity_check(${MAX_PROBLEMS});`) as unknown[];
+      const problems = rows
+        .map((row) => String(row))
+        .filter((message) => message.length > 0 && message !== 'ok');
+      return { ok: problems.length === 0, problems, schema: readSchemaIdentity(db) };
+    });
   } catch (err) {
     // A file SQLite cannot even open is as damaged as one that fails the pragma; report it
     // the same way rather than throwing, so the caller has one shape to reason about.
     return { ok: false, problems: [messageOf(err)], schema: null };
-  } finally {
-    try {
-      db?.close();
-    } catch {
-      // Already closed by the failing open — nothing to release.
-    }
-    unlink(sqlite3, path);
   }
 }
 
@@ -78,7 +64,7 @@ export async function verifySqliteBinary(bytes: Uint8Array): Promise<VerifyBinar
  * absent `app_meta` — everything else means we cannot say, and the caller should not pretend
  * otherwise.
  */
-function readSchemaIdentity(db: CandidateDb): CandidateSchemaIdentity | null {
+function readSchemaIdentity(db: Database): CandidateSchemaIdentity | null {
   let userVersion: number;
   try {
     userVersion = Number(db.selectValue('PRAGMA user_version;') ?? 0);
@@ -108,20 +94,6 @@ function readSchemaIdentity(db: CandidateDb): CandidateSchemaIdentity | null {
 function isMissingSchemaError(err: unknown): boolean {
   const message = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return MISSING_SCHEMA_MARKERS.some((marker) => message.includes(marker));
-}
-
-/**
- * Best-effort removal of the temporary in-memory file. The WASM file system is not part of
- * sqlite-wasm's supported surface, so this is probed rather than assumed; failing to reclaim
- * it merely holds the bytes until the page unloads (a restore reloads moments later anyway).
- */
-function unlink(sqlite3: Sqlite3, path: string): void {
-  try {
-    const fs = (sqlite3.wasm as unknown as { FS?: { unlink?: (p: string) => void } }).FS;
-    fs?.unlink?.(path);
-  } catch {
-    // Not available in this build — the file is transient either way.
-  }
 }
 
 function messageOf(err: unknown): string {

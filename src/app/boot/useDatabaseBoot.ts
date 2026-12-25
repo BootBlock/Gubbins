@@ -25,8 +25,9 @@ import {
 } from '@/lib/env/support-diagnosis';
 import { isolationWaived } from '@/lib/env/isolation-waiver';
 import { detectDbStorageLayout } from '@/db/db-storage';
+import { keepMovingPhotos } from '@/features/images/unmoved-photos';
 import { acquireDatabaseTabLock, type TabLockDenial } from '@/db/tab-lock';
-import { bootDatabase, countStoredItems, type DbBootResult } from '@/db/client';
+import { countStoredItems, type DbBootResult } from '@/db/client';
 import { DbError } from '@/db/errors';
 import { storageWriteGate, useStorageStore } from '@/state/stores/useStorageStore';
 import { setStorageWriteGate } from '@/features/storage/write-gate';
@@ -39,6 +40,7 @@ import {
   writeDbPresence,
   type DbLossRecord,
 } from '@/db/db-presence';
+import { openAdoptedDatabase } from './adopt-former-build';
 
 export type BootState =
   | { readonly status: 'starting' }
@@ -210,9 +212,10 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
     return;
   }
 
-  // 3. Boot the database and migrate to the target schema.
+  // 3. Boot the database and migrate to the target schema, with everything from before the rename.
   try {
-    const result = await bootDatabase();
+    const { result, unmovedPhotos } = await openAdoptedDatabase();
+    keepMovingPhotos(unmovedPhotos);
 
     // 3a. Was there a database here before this one? Read the marker *before* re-stamping it, and
     // stamp it either way: a device that has booted once is a device whose next disappearance is
@@ -256,7 +259,7 @@ async function runBoot(isMounted: () => boolean, setState: (state: BootState) =>
       .catch((error: unknown) => {
         // Logged rather than swallowed silently: the only symptom otherwise is a loss notice,
         // months later, that cannot say how much was here.
-        console.warn('[gubbins] could not record the item count for the data-loss notice', error);
+        console.warn('[itemgubbins] could not record the item count for the data-loss notice', error);
       });
 
     if (presence.verdict.kind === 'lost') {

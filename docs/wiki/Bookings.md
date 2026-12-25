@@ -15,7 +15,7 @@ that window — a plan for the future, distinct from a [[loan|Loans-Check-Out-an
 stock that's *out right now*).
 
 Naming a **contact** is optional. Leave it blank to hold the slot before you know who it's for —
-Gubbins asks who the item is going to when you check the booking out, and you can name someone
+itemGubbins asks who the item is going to when you check the booking out, and you can name someone
 on the booking itself at any time before that.
 
 Bookings are grouped by status — upcoming, active, overdue and so on — with a count beside each
@@ -34,7 +34,7 @@ clears them from their future bookings, and a booking with nobody's name on it c
 out until one is given.
 
 > **💡 Tip**
-> You don't have to edit a booking just to check it out. If it doesn't name anyone, Gubbins asks
+> You don't have to edit a booking just to check it out. If it doesn't name anyone, itemGubbins asks
 > who the item is going to at that moment and adds them to your contacts if they're new.
 
 Once a booking has been **checked out** or **cancelled** it's a record of what happened, so it can
@@ -42,13 +42,13 @@ no longer be edited — the loan it became carries its own dates and note.
 
 ## Overlap detection
 
-Gubbins checks for **clashes**: if you try to book an item that's already reserved for an
+itemGubbins checks for **clashes**: if you try to book an item that's already reserved for an
 overlapping period, it tells you — so two people can't unknowingly claim the same thing on the
 same day.
 
 > **ℹ️ Note**
 > If two devices are offline and each books the same asset for overlapping dates, they can't see
-> each other's reservation at the time. When they next [[sync|Cloud-Sync]], Gubbins keeps the
+> each other's reservation at the time. When they next [[sync|Cloud-Sync]], itemGubbins keeps the
 > booking made **first** and cancels the later clashing one — see
 > [[Cloud sync → overlapping bookings|Cloud-Sync]]. The same goes for *checking a booking out* on
 > two offline devices: the two are merged into one loan rather than lending the asset twice.
@@ -60,7 +60,7 @@ same day.
 > restore the item, whichever matches what actually happened.
 
 > **💡 Tip**
-> Bookings turn Gubbins into a simple shared-equipment scheduler. Reserve the good camera for a
+> Bookings turn itemGubbins into a simple shared-equipment scheduler. Reserve the good camera for a
 > shoot next week, and anyone else booking it sees it's taken.
 
 ## Bookings in your agenda

@@ -1,5 +1,5 @@
 /**
- * Where the Gubbins PWA actually lives — the single source of truth for the *one* page the
+ * Where the itemGubbins PWA actually lives — the single source of truth for the *one* page the
  * companion extension talks to (§9.1 origin verification, issue #493).
  *
  * The extension used to inject its content script by host alone (`https://*.github.io/*`,
@@ -11,7 +11,7 @@
  * broadcasts. Narrowing the patterns is what makes the origin check mean something again — a
  * check can only be as good as the set of pages the checking code runs in.
  *
- * Everything that needs to know "is this the app?" derives from {@link GUBBINS_APP_ORIGINS}:
+ * Everything that needs to know "is this the app?" derives from {@link ITEMGUBBINS_APP_ORIGINS}:
  * the manifest's `content_scripts.matches` (pinned by `app-origins.test.ts`), the background
  * worker's delivery targets and sender checks, and the content script's own self-check.
  *
@@ -27,21 +27,21 @@ export interface AppOrigin {
   readonly host: string;
   /**
    * The base path the app is served under — the same value Vite is built with
-   * ({@link DEFAULT_BASE_PATH}, or a `GUBBINS_BASE_PATH` override). It is carried per origin
+   * ({@link DEFAULT_BASE_PATH}, or a `ITEMGUBBINS_BASE_PATH` override). It is carried per origin
    * rather than globally because a self-hosted deployment usually serves the app at the domain
-   * root (`'/'`) while the hosted one sits under `/Gubbins/`, and because the path is the only
+   * root (`'/'`) while the hosted one sits under `/itemGubbins/`, and because the path is the only
    * narrowing a match pattern has on `localhost`, where it cannot pin a port.
    *
-   * Normalised through {@link resolveBasePath} before it is used, so an entry written `/gubbins`
-   * means the directory and not the prefix. Without that, `/gubbins` would admit
-   * `/gubbins-evil/` — the very path-prefix hole this module exists to close, reopened by a
+   * Normalised through {@link resolveBasePath} before it is used, so an entry written `/itemgubbins`
+   * means the directory and not the prefix. Without that, `/itemgubbins` would admit
+   * `/itemgubbins-evil/` — the very path-prefix hole this module exists to close, reopened by a
    * missing slash in a hand-written entry.
    */
   readonly path: string;
 }
 
 /**
- * The origins a Gubbins deployment is served from, matching the shipped build.
+ * The origins an itemGubbins deployment is served from, matching the shipped build.
  *
  * `bootblock.github.io` is the hosted deployment (spec §1.2); `localhost`/`127.0.0.1` are a
  * developer's own dev server, both serving the app under {@link DEFAULT_BASE_PATH}.
@@ -51,9 +51,9 @@ export interface AppOrigin {
  * unrelated site sharing it — which is issue #493 again. A self-hoster adds their own entry
  * here (scheme, host and the base path they built with), mirrors it into the manifest, and
  * rebuilds; `extension/README.md` carries the recipe. Editing the built manifest alone is not
- * enough, because {@link isGubbinsAppUrl} is compiled into the content script.
+ * enough, because {@link isItemGubbinsAppUrl} is compiled into the content script.
  */
-export const GUBBINS_APP_ORIGINS: readonly AppOrigin[] = [
+export const ITEMGUBBINS_APP_ORIGINS: readonly AppOrigin[] = [
   { scheme: 'https', host: 'bootblock.github.io', path: DEFAULT_BASE_PATH },
   { scheme: 'http', host: 'localhost', path: DEFAULT_BASE_PATH },
   { scheme: 'http', host: '127.0.0.1', path: DEFAULT_BASE_PATH },
@@ -64,10 +64,10 @@ export const GUBBINS_APP_ORIGINS: readonly AppOrigin[] = [
  *
  * The path component is what does the real narrowing on `localhost`, where the port cannot be
  * expressed: an unrelated dev server on `http://localhost:3000/` is no longer injected into,
- * while `http://localhost:5173/Gubbins/` still is. Used verbatim for the manifest's
+ * while `http://localhost:5173/itemGubbins/` still is. Used verbatim for the manifest's
  * `content_scripts.matches` and for the worker's `chrome.tabs.query` delivery filter.
  */
-export const GUBBINS_APP_URL_PATTERNS: readonly string[] = GUBBINS_APP_ORIGINS.map((origin) => {
+export const ITEMGUBBINS_APP_URL_PATTERNS: readonly string[] = ITEMGUBBINS_APP_ORIGINS.map((origin) => {
   const { scheme, host, path } = normaliseOrigin(origin);
   return `${scheme}://${host}${path}*`;
 });
@@ -76,7 +76,7 @@ export const GUBBINS_APP_URL_PATTERNS: readonly string[] = GUBBINS_APP_ORIGINS.m
  * An entry in the form both halves compare against: a lower-case host and a directory path.
  *
  * Chrome lower-cases a match pattern's host, and `URL` lower-cases a parsed one, so an entry
- * written `Gubbins.Example.com` would inject and then fail the predicate — an extension that is
+ * written `itemGubbins.Example.com` would inject and then fail the predicate — an extension that is
  * loaded, injected and silently inert. Normalising once here keeps the pattern and the predicate
  * reading the same thing, whatever case or trailing slash the entry was written with.
  */
@@ -89,9 +89,9 @@ function normaliseOrigin(origin: AppOrigin): AppOrigin {
 }
 
 /**
- * Is this URL a page of the Gubbins PWA — the same set the manifest injects into?
+ * Is this URL a page of the itemGubbins PWA — the same set the manifest injects into?
  *
- * Kept deliberately strict, and in step with {@link GUBBINS_APP_URL_PATTERNS}: the scheme and
+ * Kept deliberately strict, and in step with {@link ITEMGUBBINS_APP_URL_PATTERNS}: the scheme and
  * host must match an entry exactly (no subdomain, no look-alike suffix), and the path must sit
  * under *that entry's* base path. Any port is accepted, because the match patterns cannot pin
  * one and the dev server's port varies.
@@ -101,16 +101,16 @@ function normaliseOrigin(origin: AppOrigin): AppOrigin {
  * refuses to install itself anywhere else, and the worker refuses to serve or deliver to
  * anything else.
  */
-export function isGubbinsAppUrl(raw: string | undefined | null): boolean {
-  return matchesAppOrigin(raw, GUBBINS_APP_ORIGINS);
+export function isItemGubbinsAppUrl(raw: string | undefined | null): boolean {
+  return matchesAppOrigin(raw, ITEMGUBBINS_APP_ORIGINS);
 }
 
 /**
- * The rule {@link isGubbinsAppUrl} applies, against an arbitrary origin list.
+ * The rule {@link isItemGubbinsAppUrl} applies, against an arbitrary origin list.
  *
  * Split out so the rule can be exercised against an entry the shipped build does not carry — a
  * self-hoster's own origin, served at the domain root — without a test being able to widen the
- * list the extension actually runs on. Every caller in the extension uses `isGubbinsAppUrl`.
+ * list the extension actually runs on. Every caller in the extension uses `isItemGubbinsAppUrl`.
  */
 export function matchesAppOrigin(raw: string | undefined | null, origins: readonly AppOrigin[]): boolean {
   if (typeof raw !== 'string' || raw.length === 0) return false;

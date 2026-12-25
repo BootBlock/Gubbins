@@ -46,7 +46,7 @@ async function buildSyntheticSqlite(destPath: string): Promise<void> {
 
 describe('source detection', () => {
   it('classifies by extension', () => {
-    expect(sourceKindFromExtension('/a/gubbins-sync.json')).toBe('json');
+    expect(sourceKindFromExtension('/a/itemgubbins-sync.json')).toBe('json');
     expect(sourceKindFromExtension('/a/export.sqlite')).toBe('sqlite');
     expect(sourceKindFromExtension('/a/export.sqlite3')).toBe('sqlite');
     expect(sourceKindFromExtension('/a/export.DB')).toBe('sqlite');
@@ -54,7 +54,7 @@ describe('source detection', () => {
   });
 
   it('sniffs the SQLite magic header for an ambiguous extension', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'gubbins-detect-'));
+    const dir = await mkdtemp(path.join(tmpdir(), 'itemgubbins-detect-'));
     try {
       const dbPath = path.join(dir, 'mystery.bin');
       await buildSyntheticSqlite(dbPath);
@@ -98,8 +98,8 @@ describe('hydrateFromSqliteFile', () => {
   let items: ItemRepository;
 
   beforeEach(async () => {
-    dir = await mkdtemp(path.join(tmpdir(), 'gubbins-sqlite-'));
-    dbPath = path.join(dir, 'gubbins-export.sqlite');
+    dir = await mkdtemp(path.join(tmpdir(), 'itemgubbins-sqlite-'));
+    dbPath = path.join(dir, 'itemgubbins-export.sqlite');
     await buildSyntheticSqlite(dbPath);
     hydrated = await hydrateFromSqliteFile(dbPath);
     items = new ItemRepository(hydrated.driver);
@@ -176,7 +176,7 @@ describe('hydrateFromSqliteFile', () => {
     ]);
     await raw.close();
 
-    await expect(hydrateFromSqliteFile(stalePath)).rejects.toThrow(/different version of Gubbins/i);
+    await expect(hydrateFromSqliteFile(stalePath)).rejects.toThrow(/different version of itemGubbins/i);
   });
 
   it('refuses an export made before the baseline stamp existed', async () => {
@@ -186,16 +186,16 @@ describe('hydrateFromSqliteFile', () => {
     await raw.execute('DELETE FROM app_meta WHERE key = ?;', [BASELINE_REVISION_KEY]);
     await raw.close();
 
-    await expect(hydrateFromSqliteFile(unstampedPath)).rejects.toThrow(/different version of Gubbins/i);
+    await expect(hydrateFromSqliteFile(unstampedPath)).rejects.toThrow(/different version of itemGubbins/i);
   });
 });
 
 describe('hydrateFromFile dispatch', () => {
   it('hydrates a raw .sqlite identically to the JSON snapshot', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'gubbins-dispatch-'));
+    const dir = await mkdtemp(path.join(tmpdir(), 'itemgubbins-dispatch-'));
     try {
       const dbPath = path.join(dir, 'export.sqlite');
-      const jsonPath = path.join(dir, 'gubbins-sync.json');
+      const jsonPath = path.join(dir, 'itemgubbins-sync.json');
       await buildSyntheticSqlite(dbPath);
       await writeFile(jsonPath, await readFile(fileURLToPath(FIXTURE_URL), 'utf8'), 'utf8');
 

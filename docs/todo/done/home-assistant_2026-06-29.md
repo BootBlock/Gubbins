@@ -37,13 +37,13 @@
 ## The idea
 
 Let a user ask their Home Assistant voice assistant *"Where are my M3 screws?"* and be
-told the location(s) according to the Gubbins inventory. More generally: expose a
-**read-only query API** over the Gubbins data that Home Assistant — and, later, any
+told the location(s) according to the itemGubbins inventory. More generally: expose a
+**read-only query API** over the itemGubbins data that Home Assistant — and, later, any
 application — can call.
 
 ## The hard constraint that shapes everything
 
-Gubbins is a **strictly local-first PWA with no server**. The database is an in-browser
+itemGubbins is a **strictly local-first PWA with no server**. The database is an in-browser
 SQLite (WASM) on the **OPFS VFS**, living inside the user's browser profile. A web page
 **cannot host a LAN HTTP endpoint** that Home Assistant could reach, and the project's
 whole premise is that *nothing is sent to a server* (`README.md`). So Home Assistant
@@ -53,7 +53,7 @@ What the data *can* do is **leave the browser through paths that already exist**
 
 | Existing export path | What it writes | Code |
 | --- | --- | --- |
-| **FS-Access sync** (Phase 7) | A versioned-JSON snapshot `gubbins-sync.json` to a **user-chosen folder** (a NAS mount, a synced drive, a USB key) — designed for cross-device sharing. | `src/features/sync/providers/file-system-provider.ts`, `src/features/sync/backup.ts` |
+| **FS-Access sync** (Phase 7) | A versioned-JSON snapshot `itemgubbins-sync.json` to a **user-chosen folder** (a NAS mount, a synced drive, a USB key) — designed for cross-device sharing. | `src/features/sync/providers/file-system-provider.ts`, `src/features/sync/backup.ts` |
 | Raw `.sqlite` export | The whole DB file | `src/features/export/*` |
 | Markdown vault / JSON / CSV export | Human/Obsidian formats | `src/features/export/export-data.ts` |
 
@@ -63,14 +63,14 @@ design, and round-trips through the *same* code the app uses to restore a databa
 ## Architecture: an optional companion "bridge"
 
 ```
-┌─────────────────┐   writes gubbins-sync.json    ┌──────────────────────────┐
-│  Gubbins PWA    │ ─────────────────────────────▶│  Shared folder           │
+┌─────────────────┐   writes itemgubbins-sync.json    ┌──────────────────────────┐
+│  itemGubbins PWA    │ ─────────────────────────────▶│  Shared folder           │
 │ (browser, OPFS) │   (existing FS-Access sync)    │  (NAS / synced drive)    │
 └─────────────────┘                                └────────────┬─────────────┘
                                                                  │ watch + read (read-only)
                                                                  ▼
                                                   ┌──────────────────────────────┐
-                                                  │  Gubbins Bridge  (Node/TS)    │
+                                                  │  itemGubbins Bridge  (Node/TS)    │
                                                   │  • hydrate snapshot → headless│
                                                   │    node:sqlite DB (FTS5)      │
                                                   │  • reuse app's pure search    │
@@ -82,14 +82,14 @@ design, and round-trips through the *same* code the app uses to restore a databa
                                                                  ▼
                                                   ┌──────────────────────────────┐
                                                   │  Home Assistant               │
-                                                  │  custom integration `gubbins` │
+                                                  │  custom integration `itemgubbins` │
                                                   │  + conversation intent        │
                                                   │  "Where are my {item}?"       │
                                                   └──────────────────────────────┘
 ```
 
 **The key reuse win:** the bridge does **not** reimplement search. It hydrates the
-snapshot into a real, headless SQLite database and runs the *actual* Gubbins query code,
+snapshot into a real, headless SQLite database and runs the *actual* itemGubbins query code,
 so results match the app exactly:
 
 - `src/test/drivers/memory-driver.ts` — `createMemoryDriver()` is already a real
@@ -111,7 +111,7 @@ read each result's location(s).
 
 | Decision | Choice | Implication |
 | --- | --- | --- |
-| **Data source** | **Sync-folder watcher** reading `gubbins-sync.json`. | No PWA changes needed to ship a first version; bridge re-reads on file change. |
+| **Data source** | **Sync-folder watcher** reading `itemgubbins-sync.json`. | No PWA changes needed to ship a first version; bridge re-reads on file change. |
 | **HA integration** | **Custom HA integration + conversation intent** (best voice UX). A **generic REST API for any app is a deferred future task** (see "Deferred work"). | Phase HA-4 ships the Python custom component; the bridge's HTTP layer is designed neutral so the generic API is later a documentation/superset task, not a rewrite. |
 | **API scope** | **Read-only** queries (search, "where is X", quantities, locations). | No writes → no LWW/CRDT round-trip, no sync conflicts, safe by construction. Read+write is explicitly deferred. |
 
@@ -134,13 +134,13 @@ bridge/                     # the Node/TS companion service (new)
     cli.ts                  # entry point
   README.md                 # run / Docker / systemd / HA wiring
 homeassistant/              # the HA custom component (new, Phase HA-4)
-  custom_components/gubbins/ # config_flow, sensor/intent, manifest.json
+  custom_components/itemgubbins/ # config_flow, sensor/intent, manifest.json
   README.md                 # HACS install + voice-assistant setup
 ```
 
 > **Sharing pure code without copy-paste.** The reused modules under `src/` use the `@/`
 > path alias and a couple are browser-/test-scoped. HA-1 decides the mechanism (npm
-> workspace + a `@gubbins/core` export map, or a `tsconfig` path mapping `@/* →
+> workspace + a `@itemgubbins/core` export map, or a `tsconfig` path mapping `@/* →
 > ../src/*` compiled for Node). Whichever is chosen, the goal is **one source of truth
 > for search semantics** — the bridge must never fork `parseASTtoSQL`.
 
@@ -148,7 +148,7 @@ homeassistant/              # the HA custom component (new, Phase HA-4)
 
 ## Phase HA-1 — Bridge foundation & headless DB hydration
 
-**Goal:** prove the snapshot can be turned into a queryable Gubbins database in Node,
+**Goal:** prove the snapshot can be turned into a queryable itemGubbins database in Node,
 with zero HTTP and zero HA yet.
 
 - [x] Create the `bridge/` package (`package.json`, `tsconfig.json`, lint/test wired to
@@ -156,7 +156,7 @@ with zero HTTP and zero HA yet.
 - [x] Establish the **shared-module mechanism** to import the app's pure DB/search code
       into Node (workspace export or `tsconfig` path alias). Document the decision at the
       top of `bridge/README.md`.
-- [x] `hydrate.ts`: given a path to `gubbins-sync.json`, build an in-memory
+- [x] `hydrate.ts`: given a path to `itemgubbins-sync.json`, build an in-memory
       `node:sqlite` DB via the migration engine, then `parseBackupJson` +
       `restoreSnapshot` to load every synced table. Returns a ready `IDatabaseDriver`.
 - [x] Make the `node:sqlite` driver reusable from production-style code (today
@@ -307,8 +307,8 @@ guarded by a **constant-time bearer-token check** (`timingSafeEqual`; missing/wr
 `q` (>200 chars) → `400`, and the whole handler is wrapped so any unexpected failure is a
 generic `500` that never leaks SQL/paths/stacks. Abuse guards: the 200-char `q` cap, the
 query core's existing `[1,25]` limit clamp, `requestTimeout`/`headersTimeout`, and request
-bodies drained. `config.ts` is a pure, injectable env resolver (`GUBBINS_BRIDGE_TOKEN` +
-`GUBBINS_SNAPSHOT_PATH` required; host defaults to **`127.0.0.1` loopback**, port `8787`),
+bodies drained. `config.ts` is a pure, injectable env resolver (`ITEMGUBBINS_BRIDGE_TOKEN` +
+`ITEMGUBBINS_SNAPSHOT_PATH` required; host defaults to **`127.0.0.1` loopback**, port `8787`),
 throwing secret-free errors on misconfig; `0.0.0.0` LAN exposure is opt-in and logged as a
 deliberate choice. `watcher.ts` watches the snapshot's **containing directory** (filtering on
 basename, so an atomic rename-replace is still seen — a direct file watch can go deaf after
@@ -336,13 +336,13 @@ git-ignored, only `.env.example` placeholders committed). *Nothing deferred from
 
 **Goal:** the actual voice experience — "Where are my M3 screws?" answered out loud.
 
-- [x] `homeassistant/custom_components/gubbins/`: a HACS-compatible custom component
+- [x] `homeassistant/custom_components/itemgubbins/`: a HACS-compatible custom component
       (`manifest.json`, `config_flow.py`, `__init__.py`) with a UI config flow for
       **host, port, and token** (token stored by HA, never in YAML/the repo).
-- [x] A **conversation intent** (`GubbinsWhereIs`) with sample sentences ("where are my
+- [x] A **conversation intent** (`ItemGubbinsWhereIs`) with sample sentences ("where are my
       {item}", "where is my {item}", "find my {item}", "how many {item} do I have") that
       calls `GET /where?q={item}` and **speaks the bridge's sentence back**.
-- [x] Optionally a `gubbins.search` service + a template/REST sensor example for
+- [x] Optionally an `itemgubbins.search` service + a template/REST sensor example for
       dashboards, so non-voice automations can use it too.
 - [x] Graceful failure: bridge unreachable / unauthorised → a friendly spoken fallback,
       not a stack trace.
@@ -366,21 +366,21 @@ integration uses only Home Assistant built-ins (`aiohttp` via HA's shared sessio
 `voluptuous`, the `conversation`/`intent`/`update_coordinator` helpers), so there is no
 licence/maintenance/supply-chain surface to vet (`CLAUDE.md` IP-hygiene rule).
 
-**Outcome (2026-06-29).** `homeassistant/custom_components/gubbins/` is a HACS-compatible,
+**Outcome (2026-06-29).** `homeassistant/custom_components/itemgubbins/` is a HACS-compatible,
 **strictly read-only** integration that consumes the unchanged HA-3 bridge contract
 (`GET /health`, `/search`, `/where`) — it only ever issues `GET`s, never a write. `api.py` is
 a thin async client over HA's shared `aiohttp` session that maps failures to typed errors
-(`GubbinsAuthError`/`GubbinsConnectionError`) and exposes `where_spoken()`, which **never
+(`ItemGubbinsAuthError`/`ItemGubbinsConnectionError`) and exposes `where_spoken()`, which **never
 raises** — on a 401 or an unreachable bridge it returns a friendly British-English fallback
 so Assist reads a sentence, not a stack trace. `config_flow.py` is a UI flow capturing
 **host/port/token**, masking the token via a password `TextSelector` and verifying it against
 `GET /health` before saving (typed `invalid_auth`/`cannot_connect` errors); the token is held
 in HA's config-entry store, **never in YAML or this repo**. `intent.py` registers one
-`GubbinsWhereIs` handler (a wildcard `{item}` slot) that speaks the bridge's ready-made
+`ItemGubbinsWhereIs` handler (a wildcard `{item}` slot) that speaks the bridge's ready-made
 `spoken` sentence back **verbatim** — voice wording stays single-sourced in the bridge;
-sentences ship in `custom_sentences/en/gubbins.yaml` for the user to drop into their HA config
+sentences ship in `custom_sentences/en/itemgubbins.yaml` for the user to drop into their HA config
 (the standard mechanism — an integration can't inject sentences into the default Assist
-agent). `__init__.py` also registers a response-returning `gubbins.search` service, and
+agent). `__init__.py` also registers a response-returning `itemgubbins.search` service, and
 `sensor.py` adds an optional `/health` item-count sensor (via a slow `DataUpdateCoordinator`)
 for dashboards / "bridge offline" automations. `homeassistant/README.md` documents both
 install paths — the recommended custom integration (manual copy, with HACS-custom-repo noted
@@ -434,8 +434,8 @@ use with **no new dependencies**. **Hardening:** a new pure, injectable-clock pe
 token-bucket limiter (`bridge/src/rate-limit.ts`) is charged before any work (including the
 token check), so a flood is capped even unauthenticated; an exhausted client gets `429` +
 `Retry-After`, and the key is the socket IP (client `X-Forwarded-For` is deliberately *not*
-trusted, so it can't be forged away). It is configurable via `GUBBINS_BRIDGE_RATE_CAPACITY`
-(default 60; `0` disables) / `GUBBINS_BRIDGE_RATE_REFILL` (default 1/s) and on by default.
+trusted, so it can't be forged away). It is configurable via `ITEMGUBBINS_BRIDGE_RATE_CAPACITY`
+(default 60; `0` disables) / `ITEMGUBBINS_BRIDGE_RATE_REFILL` (default 1/s) and on by default.
 A security audit confirmed the rest of the checklist holds: **read-only** (hydration is the
 only write, into a private in-memory DB before any request; no write path is reachable),
 **parameterised** (all SQL flows through the single imported `parseASTtoSQL`, never
@@ -447,16 +447,16 @@ collapses to a generic `500`. **Packaging:** a thin build-free `bridge/Dockerfil
 (`node:24-slim`, single stage, runs as the unprivileged `node` user, context = repo root so
 it can import `../src`; token + snapshot passed at run time and mounted `:ro`, never baked
 in), a repo-root `.dockerignore` that keeps any real `.env`/snapshot/`.sqlite` out of the
-build context, and a hardened example `bridge/gubbins-bridge.service` systemd unit
+build context, and a hardened example `bridge/itemgubbins-bridge.service` systemd unit
 (dedicated unprivileged user, `ProtectSystem=strict`/`ProtectHome=read-only`/
-`NoNewPrivileges`, env file at `/etc/gubbins-bridge.env`). **Docs:** `bridge/README.md` was
+`NoNewPrivileges`, env file at `/etc/itemgubbins-bridge.env`). **Docs:** `bridge/README.md` was
 rewritten with a quick-start, an HTTP-API table, a full config reference, the Docker and
 systemd recipes, a "where to run it" note (HA host / Raspberry Pi / NAS), and an expanded
 security-&-hardening checklist; the top-level `README.md` gained a short, opt-in "Home
 Assistant / external query bridge" section pointing at `bridge/README.md` and making clear
 it is **not** part of the PWA / GitHub-Pages build. **Repo hygiene:** the bridge
 `.gitignore` now also blocks `*.env` (keeping `.env.example`); `git check-ignore` confirms a
-real `.env`, `gubbins-sync.json`, `*.sqlite`/`*.db`, and `bridge/local/` are all
+real `.env`, `itemgubbins-sync.json`, `*.sqlite`/`*.db`, and `bridge/local/` are all
 un-committable while the placeholder examples stay committable. **CI:** a new
 `.github/workflows/tests.yml` runs the app suite (Node 20) and the bridge suite + type-check
 (Node 24, for built-in type-stripping) on push/PR — the bridge tests now run alongside the
@@ -477,7 +477,7 @@ Per `docs/dev/deferred-features.md` conventions — each item keeps a concrete t
 - [x] **Generic REST API for any application** → **after HA-4** (own follow-up phase).
       Promote the bridge's neutral HTTP layer into a documented, versioned public API:
       an OpenAPI spec, stable DTOs, pagination, and capability/location/category
-      endpoints — so anything (not just HA) can query Gubbins. The HA integration becomes
+      endpoints — so anything (not just HA) can query itemGubbins. The HA integration becomes
       one consumer of this API. *(This was explicitly requested as a future task at
       scoping time.)* **Done — see [the Outcome below](#deferred-work--generic-rest-api).**
 - [x] **MCP server wrapper** → conditional/YAGNI (trigger: wanting an LLM/agent — e.g.
@@ -562,18 +562,18 @@ transitive deps and an `npm install` the bridge has so far avoided), breaking it
 zero-dep, no-build-step invariant. The read-only MCP surface needed (`initialize`,
 `tools/list`, `tools/call`, `ping`) is small and stable, so a tiny stdlib JSON-RPC loop
 preserves the invariant — the same "stdlib-first" call made for `chokidar` (HA-3) and the rate
-limiter (HA-5). (3) **Six `gubbins_*` tools** — one per query-core/repository capability,
-snake_case + `gubbins_`-prefixed to avoid agent tool-name collisions.
+limiter (HA-5). (3) **Six `itemgubbins_*` tools** — one per query-core/repository capability,
+snake_case + `itemgubbins_`-prefixed to avoid agent tool-name collisions.
 
 **Outcome (2026-06-29).** The bridge now exposes its **same read-only core** to an LLM/agent
 (e.g. Claude) over a Model Context Protocol **stdio** server, **purely additive** and with
 **no new dependency** (stdlib `node:readline` framing + a hand-rolled JSON-RPC 2.0 dispatcher).
-Six read-only tools wrap the existing core — never bespoke SQL: `gubbins_search` /
-`gubbins_where_is` (the transport-agnostic `query.ts` `searchItems`/`whereIs`, including the
-spoken sentence and per-location breakdown), `gubbins_get_item` (a new shared
+Six read-only tools wrap the existing core — never bespoke SQL: `itemgubbins_search` /
+`itemgubbins_where_is` (the transport-agnostic `query.ts` `searchItems`/`whereIs`, including the
+spoken sentence and per-location breakdown), `itemgubbins_get_item` (a new shared
 `loadItemDetail` extracted from the `/api/v1/items/{id}` handler so the HTTP API and the MCP
-tool return the *same* `ItemDetailDto` from one source), and `gubbins_list_locations` /
-`gubbins_list_categories` / `gubbins_list_capabilities` (the `LocationRepository` /
+tool return the *same* `ItemDetailDto` from one source), and `itemgubbins_list_locations` /
+`itemgubbins_list_categories` / `itemgubbins_list_capabilities` (the `LocationRepository` /
 `CategoryRepository` / `ItemRepository.listCapabilityKeys` reads, mapped through the same
 `api/dto.ts` DTOs and returned in the same `{ data, pagination }` envelope, clamped to the same
 `[1, 100]` bounds). Each tool result carries both human `text` content and a machine-usable
@@ -583,7 +583,7 @@ model-visible `isError` result, an unknown tool is a JSON-RPC `-32602`, an unkno
 same `hydrate.ts` + the atomic re-hydrating `watcher.ts`**, so the MCP tools answer from fresh
 data exactly like the HTTP API. **Transport posture:** stdio is the launched process's own
 pipe (trust boundary = the OS process), so there is **no network bearer token** — only
-`GUBBINS_SNAPSHOT_PATH` is required (a new shared `config.loadSnapshotPath`); **all logging
+`ITEMGUBBINS_SNAPSHOT_PATH` is required (a new shared `config.loadSnapshotPath`); **all logging
 goes to stderr** so it never corrupts the stdout protocol channel. New files:
 `bridge/src/mcp/{tools,dispatcher,stdio,serve}.ts`, the `bridge/mcp.mjs` bootstrap (mirroring
 `serve.mjs`), and `bridge/src/item-detail.ts`; the entry is `node bridge/mcp.mjs` (also `npm
@@ -594,7 +594,7 @@ Verification: bridge suite **113 green** (28 new — 16 tool tests over the synt
 shape/not-found/bounds/clamps/invalid-args, 12 dispatcher tests for the handshake, `tools/list`,
 the tool-call success/error envelopes, and the JSON-RPC guards), `tsc --noEmit` clean, and an
 end-to-end stdio smoke against the synthetic fixture confirmed the `initialize` handshake,
-`tools/list`, a `gubbins_where_is`/`gubbins_get_item` call (with both `content` and
+`tools/list`, an `itemgubbins_where_is`/`itemgubbins_get_item` call (with both `content` and
 `structuredContent`), `ping`, a silent notification, and **stderr carrying only lifecycle
 lines** (no token, item names, or query text). CI already runs the bridge tsc + vitest, so the
 new tests and type-check are wired in. One runtime gotcha fixed: Node's strip-only TypeScript
@@ -614,10 +614,10 @@ zero-dep invariant and every prior "stdlib-first" call (hand-rolled JSON-RPC, th
 the rate limiter; no `chokidar`). The read-only surface needed (encode PTR/SRV/TXT/A, parse a
 query's question names, announce/respond/goodbye) is small and RFC-specified, so a dep would
 add supply-chain surface (`CLAUDE.md` IP-hygiene) for no gain. (2) **Service type + TXT:** a
-dedicated **`_gubbins._tcp.local`** type (so HA matches precisely, not the noisy `_http._tcp`),
-instance name `Gubbins Bridge`, and a TXT record of `server=gubbins-bridge`, `api=v1`,
+dedicated **`_itemgubbins._tcp.local`** type (so HA matches precisely, not the noisy `_http._tcp`),
+instance name `itemGubbins Bridge`, and a TXT record of `server=itemgubbins-bridge`, `api=v1`,
 `path=/api/v1`, `version=<bridge version>` — enough for HA to identify and connect, with **no
-secret** (the bearer token is never advertised). (3) **Gating:** opt-in `GUBBINS_BRIDGE_MDNS`
+secret** (the bearer token is never advertised). (3) **Gating:** opt-in `ITEMGUBBINS_BRIDGE_MDNS`
 (**off by default**) **and** auto-skipped on a loopback bind (advertising a `127.0.0.1`-only
 bridge to the LAN is pointless) — both gates must pass.
 
@@ -632,13 +632,13 @@ while `bridge/src/mdns/advertise.ts` is the thin `node:dgram` shell that owns th
 socket and the announce/respond-to-query/goodbye lifecycle. It is **best-effort and read-only**:
 a bind failure (another responder holds UDP 5353, no multicast permission) logs a warning and
 the HTTP server carries on — discovery just won't be available. `config.ts` gained
-`GUBBINS_BRIDGE_MDNS` (a strict on/off `parseBool`, **off by default**) + an optional
-`GUBBINS_BRIDGE_MDNS_NAME`; `serve.ts` starts/stops the advertiser with the server, but only
+`ITEMGUBBINS_BRIDGE_MDNS` (a strict on/off `parseBool`, **off by default**) + an optional
+`ITEMGUBBINS_BRIDGE_MDNS_NAME`; `serve.ts` starts/stops the advertiser with the server, but only
 when opted in **and** LAN-exposed (`resolveMdnsPlan` auto-skips loopback with a clear log line),
 resolving the advertised IPv4 from the host's interfaces and stamping the real bridge version
 into the TXT record. **The advertisement carries no secret** — only the service type, port, and
 the `path`/`api`/`version` TXT — so the token is still entered in HA's UI. **HA side:** the
-`manifest.json` gained `"zeroconf": ["_gubbins._tcp.local."]` and `config_flow.py` gained
+`manifest.json` gained `"zeroconf": ["_itemgubbins._tcp.local."]` and `config_flow.py` gained
 `async_step_zeroconf` + `async_step_zeroconf_confirm` (via the canonical
 `homeassistant.helpers.service_info.zeroconf.ZeroconfServiceInfo`) that pre-fills the
 discovered host/port, prompts **only** for the never-advertised token, verifies it against
@@ -650,8 +650,8 @@ reference row + `.env.example` entry, the layout, and a `homeassistant/README.md
 auto-discovery callout + a manual discovery test recipe (`avahi-browse`/`dns-sd` over the
 synthetic fixture). Verification: bridge suite **134 green** (21 new — the pure
 records/gating/address tests), `tsc --noEmit` clean, Python `py_compile`-clean on all
-`custom_components/gubbins/` modules, and all JSON parses; two live `serve.mjs` smokes confirmed
-both gates — `0.0.0.0 + on` logs `mDNS advertising "Gubbins Bridge" on 224.0.0.251:5353`, while
+`custom_components/itemgubbins/` modules, and all JSON parses; two live `serve.mjs` smokes confirmed
+both gates — `0.0.0.0 + on` logs `mDNS advertising "itemGubbins Bridge" on 224.0.0.251:5353`, while
 `127.0.0.1 + on` logs the loopback auto-skip — with the server log carrying only lifecycle
 lines (no token, item names, query text, or IPs). CI already runs the bridge tsc + vitest, so
 the new tests/type-check are wired in. Read-only throughout — the advertiser only ever reads
@@ -665,7 +665,7 @@ secrets and no real/personal data in any file, fixture, log, or doc (synthetic /
 **Decisions taken at entry (all at the offered defaults, user-confirmed).** (1) **Write
 transport: "bridge as a peer device" write-back.** A write does **not** issue a bespoke SQL
 `UPDATE` on the served snapshot (which the next sync would silently overwrite, or worse, drift).
-Instead the bridge reads the latest `gubbins-sync.json` fresh, hydrates it into its private
+Instead the bridge reads the latest `itemgubbins-sync.json` fresh, hydrates it into its private
 `node:sqlite` DB (full production schema, triggers and repositories), applies the change through
 the app's **own** `ItemRepository` mutation (firing the same recompute/`updated_at` triggers and
 appending the same `item_history` ledger row a local PWA edit would), then serialises the whole
@@ -676,12 +676,12 @@ no forked merge logic, and no PWA-side change required.** (2) **Operation set: `
 `adjustGauge` only** — a signed delta on a DISCRETE item's home-location stock (check-in/out) and a
 signed delta on a CONSUMABLE_GAUGE net value; both map 1:1 to existing app repository methods.
 Transfers/moves stay out (YAGNI). (3) **Auth posture: off by default behind
-`GUBBINS_BRIDGE_ALLOW_WRITES`** (a strict on/off flag); when on, writes use the **same** bearer
+`ITEMGUBBINS_BRIDGE_ALLOW_WRITES`** (a strict on/off flag); when on, writes use the **same** bearer
 token + per-IP rate limit as reads. (4) **MCP stays read-only** — writes are HTTP-only, the
 smaller blast radius.
 
 **Outcome (2026-06-29).** The bridge gained an **opt-in, off-by-default** set of limited write
-endpoints that break the read-only invariant *only* when `GUBBINS_BRIDGE_ALLOW_WRITES=on`, and
+endpoints that break the read-only invariant *only* when `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`, and
 do so **without drift** by round-tripping through the app's real sync merge — **no bespoke SQL,
 no forked merge, no PWA change**. New `bridge/src/write.ts` holds the split core: `applyOperation`
 (pure-ish — dispatches to `ItemRepository.adjustQuantity`/`adjustGauge`, mapping a missing item to
@@ -711,7 +711,7 @@ a POST `-3` taking `M3 x 10 Hex Bolt` 42→39 (the bridge's own watcher re-hydra
 write-back so the next read reflects it), the on-disk file gaining a `QUANTITY_CHANGE` ledger row,
 `401` on a missing token, and `404` + `writable:false` when writes are off — with the log carrying
 only lifecycle lines (no token, item names, query text, or IPs). **HA side (thin):** a new opt-in
-`gubbins.adjust_quantity` service (a `POST` client method that maps a `404` to a clear "writes
+`itemgubbins.adjust_quantity` service (a `POST` client method that maps a `404` to a clear "writes
 disabled / unknown item" error), with `services.yaml`/`strings.json`/`translations` entries and a
 manual write test recipe; `py_compile`-clean and all JSON/YAML parse. Read-only stays the default
 everywhere; no secrets and no real/personal data in any file, fixture, log, or doc (synthetic /
@@ -721,9 +721,9 @@ Deferred-work item — **Direct `.sqlite` data source**.
 ## Deferred work — Direct `.sqlite` data source
 
 **Decisions taken at entry (all at the offered defaults).** (1) **Source selection: one
-`GUBBINS_SNAPSHOT_PATH`, auto-detected** — `.json` → JSON snapshot, `.sqlite`/`.sqlite3`/`.db`
+`ITEMGUBBINS_SNAPSHOT_PATH`, auto-detected** — `.json` → JSON snapshot, `.sqlite`/`.sqlite3`/`.db`
 → raw SQLite, with a 16-byte `"SQLite format 3\0"` magic-byte sniff resolving an ambiguous
-extension. Preferred over a second `GUBBINS_SQLITE_PATH` env: minimal config surface, no
+extension. Preferred over a second `ITEMGUBBINS_SQLITE_PATH` env: minimal config surface, no
 "both set" ambiguity, and transparent to the (unchanged) watcher / server / MCP. (2) **Open a
 private copy, read-write.** The raw file is *copied* to an OS temp directory and the copy is
 opened — never the user's export — because a freshly-exported file may be locked or mid-write,
@@ -736,10 +736,10 @@ mirroring the JSON path's `formatVersion` guard. (3) **Watcher re-hydrates a `.s
 re-copy + re-open + migrate**, through the unchanged atomic-swap (the old copy's temp dir is
 removed when its driver is closed). (4) **Writes stay JSON-only.** A raw `.sqlite` source has no
 sync channel to round-trip through (the PWA never reads the exported `.sqlite` back), so writes
-would drift — they are refused for a `.sqlite` source even when `GUBBINS_BRIDGE_ALLOW_WRITES=on`.
+would drift — they are refused for a `.sqlite` source even when `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`.
 
 **Outcome (2026-06-29).** The bridge can now hydrate from a **raw exported `.sqlite` database**
-as an alternate to the `gubbins-sync.json` snapshot — **purely additive**, with the query core,
+as an alternate to the `itemgubbins-sync.json` snapshot — **purely additive**, with the query core,
 HTTP API, `/api/v1`, MCP server, watcher and the opt-in writes all **unchanged**; only the
 "source → driver" front-end gained a second path. The new `bridge/src/sqlite-source.ts` holds it:
 `detectSource` (extension-first, magic-byte fallback), `sourceKindFromExtension` (the synchronous
@@ -768,7 +768,7 @@ identical items from a `.sqlite` and the JSON. Bridge suite **174 green** (was 1
 `tsc --noEmit -p bridge/tsconfig.json` clean; CI already runs the bridge suite + type-check, so
 the new tests are wired in. A live smoke confirmed it end-to-end: `node bridge/cli.mjs
 synthetic.sqlite` prints `schema migrated: v19 → v19` and `Active items: 4`, and `serve.mjs`
-against the `.sqlite` with `GUBBINS_BRIDGE_ALLOW_WRITES=on` served `/health` (`itemCount 4`), a
+against the `.sqlite` with `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on` served `/health` (`itemCount 4`), a
 spoken `/where`, a POST adjust → `404` (writes refused), and `/api/v1` `writable:false` — the log
 carrying only lifecycle lines (no token, item names, query text, or IPs). No HA-side change was
 needed (a data-source change is invisible to the integration, which still consumes the same HTTP
@@ -778,11 +778,11 @@ continuation now kicks off the next Deferred-work item — **PWA "push to bridge
 
 ## Deferred work — PWA push to bridge
 
-**Decisions taken at entry (all user-confirmed).** (1) **Flag: `GUBBINS_BRIDGE_ALLOW_PUSH`,
+**Decisions taken at entry (all user-confirmed).** (1) **Flag: `ITEMGUBBINS_BRIDGE_ALLOW_PUSH`,
 independent of writes.** Push *replaces* the whole served snapshot; the §7.3 limited writes apply a
 surgical per-item change — orthogonal concerns, so two independent off-by-default opt-ins (you can
 enable either, both, or neither). (2) **Endpoint `POST /api/v1/snapshot`; body streamed to a temp
-file; cap user-configurable** via `GUBBINS_BRIDGE_MAX_PUSH_BYTES` (default 64 MiB). The user asked
+file; cap user-configurable** via `ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES` (default 64 MiB). The user asked
 about constrained hosts (a Pi/NAS on an SD card), so the cap is tunable and the body is streamed to
 a sibling temp file as it arrives (rejected at the cap *before* it is all on disk) rather than
 buffered whole. (3) **PWA setting lives on the SyncScreen; URL + token in `usePreferencesStore`**
@@ -796,13 +796,13 @@ split core — `validateSnapshotText` (pure: runs the app's **existing** `parseB
 guard, mapping a malformed/missing-version body to a `400` and a *newer*-format snapshot to a `422`)
 and `ingestSnapshot` (streams the request body to a sibling temp file bounded by `maxBytes`, rejects
 an over-large body with `413` *before* it is all on disk, validates, then `rename`s the temp file
-over `GUBBINS_SNAPSHOT_PATH` — an atomic publish, so the **unchanged** watcher re-hydrates the
+over `ITEMGUBBINS_SNAPSHOT_PATH` — an atomic publish, so the **unchanged** watcher re-hydrates the
 pushed bytes through its normal path; the temp file is always cleaned up on failure). It runs **no
 SQL** — it only validates JSON and renames a file — so the single `parseASTtoSQL` is untouched.
 `server.ts` gained a `PushCapability` (present only when enabled) and routes `POST /api/v1/snapshot`
 to a streaming handler *before* the small bounded JSON-body reader the writes use, mapping a
 `PushError` to its status/code and `404`-ing when push is off (invisible); `config.ts` parses the
-new **independent** `GUBBINS_BRIDGE_ALLOW_PUSH` flag (off by default) + `GUBBINS_BRIDGE_MAX_PUSH_BYTES`
+new **independent** `ITEMGUBBINS_BRIDGE_ALLOW_PUSH` flag (off by default) + `ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES`
 (default `DEFAULT_MAX_PUSH_BYTES` = 64 MiB); `sqlite-source.ts` gained `pushEnabledForSource`
 (mirrors `writesEnabledForSource` — refused for a raw `.sqlite` source); `serve.ts` wires the
 capability only for a JSON source and logs an explicit "Snapshot push ENABLED" / "REFUSED" line;
@@ -867,7 +867,7 @@ was the **last** Deferred-work item — all planned (HA-1→HA-5) and deferred w
 <summary>Historical: the kick-off prompt for the final item (PWA "push to bridge"), now complete.</summary>
 
 ```text
-We're extending the Gubbins query bridge. The full plan and history are in
+We're extending the itemGubbins query bridge. The full plan and history are in
 docs/todo/done/home-assistant_2026-06-29.md — read it first (especially "The hard constraint",
 "Architecture: an optional companion bridge", the locked decisions, the "Deferred work"
 list, the "Security & privacy checklist", ALL the Phase HA-1 through HA-5 Outcome notes, and
@@ -877,22 +877,22 @@ the "## Deferred work — generic REST API", "## Deferred work — MCP server wr
 shipped, AND FIVE Deferred-work items are DONE: (a) the generic, versioned, read-only REST API,
 (b) the MCP server wrapper, (c) mDNS / zeroconf discovery, (d) Read + limited writes, and (e) the
 Direct .sqlite data source. This is the LAST Deferred-work item. Today the bridge/ package
-hydrates EITHER a gubbins-sync.json snapshot OR a raw exported .sqlite (auto-detected by
-GUBBINS_SNAPSHOT_PATH; see bridge/src/sqlite-source.ts) into a headless node:sqlite DB, has a pure
+hydrates EITHER an itemgubbins-sync.json snapshot OR a raw exported .sqlite (auto-detected by
+ITEMGUBBINS_SNAPSHOT_PATH; see bridge/src/sqlite-source.ts) into a headless node:sqlite DB, has a pure
 read-only query core (bridge/src/query.ts), and exposes it over the SAME core and the SAME atomic
 re-hydrating watcher: a local, bearer-token-protected, rate-limited node:http API (the original
 GET /health,/search,/where paths AND an additive, OpenAPI-described /api/v1 surface —
 items/locations/categories/capabilities + those three as aliases), a read-only MCP stdio server
-(six gubbins_* tools via a hand-rolled stdlib JSON-RPC dispatcher, run via bridge/mcp.mjs), and an
-OPT-IN, stdlib-only mDNS/DNS-SD advertiser (bridge/src/mdns/, gated on GUBBINS_BRIDGE_MDNS=on +
+(six itemgubbins_* tools via a hand-rolled stdlib JSON-RPC dispatcher, run via bridge/mcp.mjs), and an
+OPT-IN, stdlib-only mDNS/DNS-SD advertiser (bridge/src/mdns/, gated on ITEMGUBBINS_BRIDGE_MDNS=on +
 LAN-exposed). It also has an OPT-IN, off-by-default set of LIMITED WRITES (bridge/src/write.ts,
-gated on GUBBINS_BRIDGE_ALLOW_WRITES=on, and only for a JSON source): two POST
+gated on ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on, and only for a JSON source): two POST
 /api/v1/items/{id}/adjust-quantity|adjust-gauge endpoints that apply a stock change through the
 app's OWN ItemRepository mutation and write the merged snapshot back atomically, so the PWA merges
 it via the §7.3 LWW/Delta-CRDT path with no drift. It is packaged (build-free node:slim Docker
 image + hardened systemd unit) and documented, with CI running its tests alongside the app suite.
-A HACS-compatible Home Assistant custom integration (homeassistant/custom_components/gubbins/)
-consumes the HTTP API (zeroconf discovery + an opt-in gubbins.adjust_quantity write service). Note
+A HACS-compatible Home Assistant custom integration (homeassistant/custom_components/itemgubbins/)
+consumes the HTTP API (zeroconf discovery + an opt-in itemgubbins.adjust_quantity write service). Note
 another agent may be working on the codebase concurrently.
 
 Read bridge/README.md (the "Data sources", "HTTP API", "Versioned REST API (/api/v1)", "MCP
@@ -904,15 +904,15 @@ src/features/settings/SettingsScreen.tsx). Key facts you must reuse, NOT re-deri
 regress):
 - The bridge is stdlib-only (zero runtime deps) and runs TypeScript directly with no build
   step via bridge/loader.mjs (Node >= 22.16 or >= 24). Run the HTTP server: `node bridge/serve.mjs`
-  after copying bridge/.env.example → .env (git-ignored) and setting GUBBINS_BRIDGE_TOKEN +
-  GUBBINS_SNAPSHOT_PATH. The server binds 127.0.0.1 (loopback) by DEFAULT; LAN exposure
-  (GUBBINS_BRIDGE_HOST=0.0.0.0) and writes (GUBBINS_BRIDGE_ALLOW_WRITES=on) are explicit,
+  after copying bridge/.env.example → .env (git-ignored) and setting ITEMGUBBINS_BRIDGE_TOKEN +
+  ITEMGUBBINS_SNAPSHOT_PATH. The server binds 127.0.0.1 (loopback) by DEFAULT; LAN exposure
+  (ITEMGUBBINS_BRIDGE_HOST=0.0.0.0) and writes (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on) are explicit,
   logged opt-ins. The shipped HTTP API + /api/v1 (bridge/openapi.yaml) and MCP contract are a
   contract — DO NOT break them; keep changes ADDITIVE. ALL SQL flows through the single imported
   parseASTtoSQL — never string-build SQL; never fork it.
 - The PWA already serialises its whole dataset to the SAME versioned JSON the bridge hydrates:
   src/features/sync/backup.ts `snapshotToBackupJson(buildLocalSnapshot(driver, now))` produces
-  exactly the gubbins-sync.json bytes. The FS-Access sync (src/features/sync/providers/
+  exactly the itemgubbins-sync.json bytes. The FS-Access sync (src/features/sync/providers/
   file-system-provider.ts) writes that to a user-chosen folder. "Push to bridge" must REUSE that
   same snapshot builder — never hand-roll a payload — so what the bridge ingests is byte-identical
   to what the watcher reads from a file.
@@ -926,15 +926,15 @@ don't need a shared folder at all — the PWA hands the snapshot straight to the
 
 - Bridge side (additive, gated): add an OPT-IN ingest endpoint — POST /api/v1/snapshot (or
   similar) — that accepts the SAME versioned backup JSON the watcher reads, validates it via the
-  EXISTING parseBackupJson version guard, and writes it to GUBBINS_SNAPSHOT_PATH **atomically**
+  EXISTING parseBackupJson version guard, and writes it to ITEMGUBBINS_SNAPSHOT_PATH **atomically**
   (reuse write.ts's temp-file-then-rename writeSnapshotAtomic), so the existing watcher re-hydrates
   it through the unchanged path. It must be OFF by default behind a new explicit flag
-  (e.g. GUBBINS_BRIDGE_ALLOW_PUSH=on — decide the name and confirm at entry), use the SAME bearer
+  (e.g. ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on — decide the name and confirm at entry), use the SAME bearer
   token + rate limit as everything else, 404 when disabled, and bound the body (a snapshot is
   larger than a {delta} — pick and justify a sane cap, streamed to disk if needed). It must be
   REFUSED for a raw .sqlite source (no JSON sync channel — mirror the write-gating in
   sqlite-source.ts). It is distinct from the §7.3 limited writes: push REPLACES the snapshot the
-  bridge serves; decide and CONFIRM how it interacts with GUBBINS_BRIDGE_ALLOW_WRITES (likely
+  bridge serves; decide and CONFIRM how it interacts with ITEMGUBBINS_BRIDGE_ALLOW_WRITES (likely
   independent opt-ins).
 - PWA side (additive, design-tokens-mandatory): a small "Push to bridge" action (likely in the
   sync/settings area) that builds the snapshot via the EXISTING snapshotToBackupJson/
@@ -972,7 +972,7 @@ replacing this "Continuation prompt" section to note that ALL planned + deferred
 
 ## Open questions to resolve at the relevant phase entry
 
-1. **Shared-code mechanism** (HA-1): npm workspace + `@gubbins/core` export, or a Node
+1. **Shared-code mechanism** (HA-1): npm workspace + `@itemgubbins/core` export, or a Node
    `tsconfig` path alias over `../src`? Whichever keeps `parseASTtoSQL` single-sourced.
 2. **Dependency budget** (HA-3): stdlib `node:http`/`fs.watch` vs. a tiny framework +
    `chokidar`. Default stdlib-first.

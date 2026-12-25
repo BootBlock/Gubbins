@@ -17,11 +17,11 @@ replacing what's here.
 
 **Yes — there is genuine value, and the highest-value piece is also the smallest.**
 
-The LED scenario needs a chain of four links. Gubbins already has three of them:
+The LED scenario needs a chain of four links. itemGubbins already has three of them:
 
 | Link | Status |
 | --- | --- |
-| A stable identifier per storage location | ✅ `LocationDto.id`; MQTT already publishes `gubbins/location/<id>/state` and a discovery-created `sensor.gubbins_location_<id>` per user location. |
+| A stable identifier per storage location | ✅ `LocationDto.id`; MQTT already publishes `itemgubbins/location/<id>/state` and a discovery-created `sensor.itemgubbins_location_<id>` per user location. |
 | Somewhere to record "this location's LED is `light.bin_42`" | ✅ **The substrate exists** — the field dictionary (`field_defs` + `location_field_values` / `item_field_values`, with the effective-value VIEW). It is simply **not exposed over the bridge**. |
 | A way for Home Assistant to act on a location | ✅ Entirely HA's side — `light.turn_on` against whatever entity the user maps. Not our problem to solve. |
 | **A signal that a lookup just resolved to a location** | ✅ **Shipped as `A2`/`A3`/`A4`.** This was the blocker when the research below was written — the sections that follow describe the gap as it stood then. |
@@ -30,14 +30,14 @@ So the answer to the issue's question is: the bridge does **not** need to learn 
 or any physical device. It needs to (a) **emit a lookup as an event** and (b) **stop hiding the
 metadata the app already stores**. Everything downstream — which entity, what colour, how long it
 stays lit — is an ordinary Home Assistant automation the user writes, and stays firmly out of
-Gubbins.
+itemGubbins.
 
 The issue's own instinct ("may benefit from being able to add metadata to items that integrations
 can pull from") is right, and cheaper than it sounds: the storage layer is already built and synced.
 
 ### Why the lookup event is the blocker
 
-`GubbinsWhereIsIntent.async_handle` ([custom_components/gubbins/intent.py](../../custom_components/gubbins/intent.py))
+`ItemGubbinsWhereIsIntent.async_handle` ([custom_components/itemgubbins/intent.py](../../custom_components/itemgubbins/intent.py))
 is terminal: it asks the bridge for the spoken sentence, sets it as speech, and returns. It fires
 no Home Assistant bus event, so **no automation can trigger on "someone asked where something
 is"** — the answer is spoken and then discarded. The bridge's `whereIs` has the resolved location
@@ -58,7 +58,7 @@ built-in physical locator (and still has an open request for tracking movable co
 the well-known implementations are one-off builds (an LED-per-drawer resistor cabinet, a
 laser-turret pointer). Nobody has shipped the generic seam.
 
-That is the opportunity **and** the constraint. Gubbins should ship the *seam* — a location-keyed
+That is the opportunity **and** the constraint. itemGubbins should ship the *seam* — a location-keyed
 lookup event plus readable metadata — and let each user's automation do the physical part. Trying
 to ship the physical part itself would mean picking WLED vs. per-bin relays vs. addressable strips
 on the user's behalf, which is exactly the sort of device-specific coupling the bridge has avoided
@@ -99,18 +99,18 @@ Design notes:
   `id` contract needs a different derivation (there's no ledger row to hash).
 - Off by default under its own flag, consistent with every other opt-in surface. A lookup event
   reveals *what someone searched for*, which is a mild privacy step beyond publishing inventory
-  state — it should be an explicit choice, not implied by `GUBBINS_BRIDGE_EVENTS=on`.
+  state — it should be an explicit choice, not implied by `ITEMGUBBINS_BRIDGE_EVENTS=on`.
 - Rate-limit / debounce it: voice assistants retry, and a locate automation firing three times
   because the user rephrased is a poor experience.
 
 ### A3 — Fire a Home Assistant bus event from the intent handler — ✅ shipped
 
-With `A2` shipped, make the custom component fire `gubbins_item_located` on the HA event bus from
-`GubbinsWhereIsIntent` (in addition to speaking the sentence), carrying the matched item and
+With `A2` shipped, make the custom component fire `itemgubbins_item_located` on the HA event bus from
+`ItemGubbinsWhereIsIntent` (in addition to speaking the sentence), carrying the matched item and
 resolved location ids. An HA automation then uses a plain **event trigger** to turn on whatever
 light the user has mapped — the documented, idiomatic HA pattern for reacting to a custom intent.
 
-Also extend the `gubbins.search` service response with location ids, so a script/dashboard path
+Also extend the `itemgubbins.search` service response with location ids, so a script/dashboard path
 exists that doesn't involve voice at all.
 
 Ship a worked example in the integration README: an automation that maps location id → light
@@ -118,21 +118,21 @@ entity and flashes it for N seconds. Keep the sample data synthetic.
 
 ### A4 — MQTT locate topic — ✅ shipped
 
-For the no-custom-component path (`GUBBINS_BRIDGE_MQTT_DISCOVERY=on`), publish the `A2` lookup
-event to a transient `gubbins/locate` topic. Node-RED and MQTT-trigger automations then get the
-same capability without `custom_components/gubbins` installed. Transient, not retained — a late
+For the no-custom-component path (`ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY=on`), publish the `A2` lookup
+event to a transient `itemgubbins/locate` topic. Node-RED and MQTT-trigger automations then get the
+same capability without `custom_components/itemgubbins` installed. Transient, not retained — a late
 subscriber must not re-light a bin from a lookup that happened yesterday.
 
 ### B1 — Location metadata as MQTT/discovery attributes — ✅ shipped
 
 Once `A1` exposes location custom fields, surface them as attributes on the per-location MQTT state
-payload and the discovery-created `sensor.gubbins_location_<id>`. That lets an HA template read the
+payload and the discovery-created `sensor.itemgubbins_location_<id>`. That lets an HA template read the
 mapped entity id straight off the sensor, rather than the user maintaining a parallel mapping table
 in YAML.
 
 ## Explicitly out of scope
 
-- **Gubbins driving lights, relays or LED strips itself.** The bridge dials *out* and opens no
+- **itemGubbins driving lights, relays or LED strips itself.** The bridge dials *out* and opens no
   inbound port for device control; it should stay a source of facts and events, not a home-automation
   controller. The user's existing automation platform is better at this than we will ever be.
 - **A first-class "HA entity id" column on locations or items.** The field dictionary already covers

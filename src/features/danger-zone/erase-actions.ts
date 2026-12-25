@@ -79,7 +79,7 @@ export interface ErasePorts {
   readonly db: IDatabaseDriver;
   /**
    * Delete full-resolution OPFS files by their stored `images/<uuid>.webp` paths. Takes the whole
-   * batch so the real implementation resolves the shared `images/` directory once, however many
+   * batch so the real implementation resolves the photo directories once, however many
    * photos an erase clears.
    */
   readonly deleteImageFiles: (paths: readonly string[]) => Promise<void>;

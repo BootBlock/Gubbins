@@ -1,7 +1,7 @@
 /**
  * Guards the Home Assistant custom integration's config-flow catalogs.
  *
- * `custom_components/gubbins/` is Python, so nothing in the TypeScript build ever looks at it,
+ * `custom_components/itemgubbins/` is Python, so nothing in the TypeScript build ever looks at it,
  * and Home Assistant only notices a missing string at the moment it renders the dialog: the
  * frontend falls back to printing the raw key. A user then meets `already_in_progress` where a
  * sentence should be (issue #673). The failure is invisible until someone walks that exact path
@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repoPath } from '../test/repo-path';
 
-const COMPONENT = repoPath(import.meta.dirname, 'custom_components', 'gubbins');
+const COMPONENT = repoPath(import.meta.dirname, 'custom_components', 'itemgubbins');
 const STRINGS = join(COMPONENT, 'strings.json');
 const EN = join(COMPONENT, 'translations', 'en.json');
 const FLOW = join(COMPONENT, 'config_flow.py');

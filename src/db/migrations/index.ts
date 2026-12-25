@@ -1,10 +1,10 @@
 /**
  * The ordered migration registry (spec §2.3).
  *
- * Gubbins is pre-release with disposable developer-only data, so the entire schema lives in
+ * itemGubbins is pre-release with disposable developer-only data, so the entire schema lives in
  * a single `v1-initial` migration — every historical step (the original v1…v24 chain and the
  * later forward steps v2…v7) has been folded into that one baseline. There is no incremental
- * upgrade path from an older on-disk version. The target schema version Gubbins expects is
+ * upgrade path from an older on-disk version. The target schema version itemGubbins expects is
  * simply the highest registered version (1). Any future non-trivial schema change is likewise
  * folded into the baseline while pre-release; once released, forward migrations would instead
  * be appended here in ascending version order. A database left ahead of the highest registered

@@ -19,17 +19,17 @@ export function OverviewStep() {
         <p className="text-sm text-muted-foreground">
           By the end of this guide you'll be able to ask your Home Assistant voice assistant{' '}
           <span className="text-foreground">"Where are my M3 screws?"</span> and hear the answer from your
-          Gubbins inventory — entirely on your own network, with nothing sent to any cloud.
+          itemGubbins inventory — entirely on your own network, with nothing sent to any cloud.
         </p>
         <p className="text-sm text-muted-foreground">
-          It works through three pieces. Gubbins (this app) exports your data; a small{' '}
+          It works through three pieces. itemGubbins (this app) exports your data; a small{' '}
           <span className="text-foreground">bridge</span> service runs on your own hardware and answers
           read-only questions over your LAN; and Home Assistant asks the bridge and speaks the reply.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <PathCard
             icon={<CloudUploadIcon />}
-            title="1. Gubbins"
+            title="1. itemGubbins"
             body="Exports your inventory as a snapshot."
           />
           <PathCard
@@ -57,12 +57,12 @@ export function OverviewStep() {
           </ChecklistItem>
           <ChecklistItem>
             A machine that can run <span className="text-foreground">Node.js 24+</span> (or 22.18+ LTS) or
-            Docker, that both sees your Gubbins data and can be reached by Home Assistant. This can be the
+            Docker, that both sees your itemGubbins data and can be reached by Home Assistant. This can be the
             Home Assistant host itself, a Raspberry Pi, or a NAS.
           </ChecklistItem>
           <ChecklistItem>
-            A checkout of the <span className="text-foreground">Gubbins repository</span> on that machine (the
-            bridge ships inside it). We'll cover getting it in the next steps.
+            A checkout of the <span className="text-foreground">itemGubbins repository</span> on that machine
+            (the bridge ships inside it). We'll cover getting it in the next steps.
           </ChecklistItem>
           <ChecklistItem>
             A way to talk to it — <span className="text-foreground">Home Assistant's Assist</span> (the HA
@@ -85,7 +85,7 @@ export function OverviewStep() {
           {
             id: 'new',
             title: "I'm starting from scratch",
-            description: 'You have Home Assistant, but no Gubbins bridge yet.',
+            description: 'You have Home Assistant, but no itemGubbins bridge yet.',
             Icon: InfoIcon,
           },
           {

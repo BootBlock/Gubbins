@@ -10,7 +10,7 @@ describe('buildShareDraft', () => {
     expect(draft.name).toBe('USB-C Cable');
     expect(draft.mpn).toBe('B0F3XF5ZKF');
     expect(draft.sourceUrl).toBe('https://www.amazon.co.uk/dp/B0F3XF5ZKF?ref=synthetic');
-    expect(draft.notes).toContain('Added via Share to Gubbins.');
+    expect(draft.notes).toContain('Added via Share to itemGubbins.');
     expect(draft.notes).toContain('Source: https://www.amazon.co.uk/dp/B0F3XF5ZKF');
     expect(draft.notes).toContain('Amazon ASIN: B0F3XF5ZKF');
   });
@@ -58,6 +58,6 @@ describe('buildShareDraft', () => {
     const draft = buildShareDraft({});
     expect(draft.name).toBeUndefined();
     expect(draft.mpn).toBeUndefined();
-    expect(draft.notes).toBe('Added via Share to Gubbins.');
+    expect(draft.notes).toBe('Added via Share to itemGubbins.');
   });
 });

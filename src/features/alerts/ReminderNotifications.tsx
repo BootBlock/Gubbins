@@ -6,7 +6,7 @@
  * regardless of which screen is open — not only while the alert centre or dashboard is mounted.
  *
  * It also handles a notification **click** that arrives while a window is open: the service
- * worker focuses the window and posts a `GUBBINS_REMINDER_CLICK` message with the alert's
+ * worker focuses the window and posts a `ITEMGUBBINS_REMINDER_CLICK` message with the alert's
  * target, which this component turns into the same deep-link the in-app alert cards use (seed
  * the inventory search, navigate, flash the item).
  */

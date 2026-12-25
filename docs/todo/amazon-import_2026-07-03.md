@@ -29,7 +29,7 @@ supplier-part plumbing stores it with no persistence changes.
   in favour of paste.
 - **Path A2 — active-tab listing enrichment.** The robust Amazon path: instead of a
   background fetch, the companion extension reads the **live DOM of the Amazon tab the user
-  already has open**, on an explicit gesture (toolbar button or "Add to Gubbins" context menu).
+  already has open**, on an explicit gesture (toolbar button or "Add to itemGubbins" context menu).
   - Parser: `src/features/scraping/parsers/amazon-parser.ts` (hand-written — the ASIN comes
     from the URL/`#ASIN`, not a CSS text node). Emits the **ASIN as `mpn`**, `#productTitle` as
     `description`, the byline/brand as `manufacturer`, the buy-box `.a-offscreen` as
@@ -38,7 +38,7 @@ supplier-part plumbing stores it with no persistence changes.
     `SUPPORTED_SUPPLIER_LABELS` (it is not URL-pasteable — see below).
   - Extension (`extension/`): the `activeTab` + `scripting` permissions inject
     `active-tab-scrape.ts` into the Amazon tab, which parses the DOM with the shared `runParser`
-    and hands the outcome to the background worker; the worker routes it to an open Gubbins PWA
+    and hands the outcome to the background worker; the worker routes it to an open itemGubbins PWA
     tab (or queues it in `storage.session` for the next `PWA_READY`). New §9 wire messages
     `ACTIVE_TAB_RESULT` / `ACTIVE_TAB_ERROR` (`protocol.ts`) carry it into the page, still
     origin- and schema-validated by `parseExtensionMessage`.

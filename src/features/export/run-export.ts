@@ -476,7 +476,7 @@ export async function runExport(format: ExportFormat, options: ExportOptions): P
   if (format === 'REPORTS') {
     const kind = options.reportKind ?? 'VALUATION';
     const csv = await buildReportCsv(kind);
-    const name = `gubbins-report-${REPORT_FILE_SLUG[kind]}-${stamp()}.csv`;
+    const name = `itemgubbins-report-${REPORT_FILE_SLUG[kind]}-${stamp()}.csv`;
     download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), name);
     return name;
   }
@@ -500,7 +500,7 @@ export async function runExport(format: ExportFormat, options: ExportOptions): P
     // UUIDs (issue #596). Whole-set reads for the same reason the vault's are (issue #148): a
     // capped page would leave every item past it exporting an id again, which is the defect.
     const names = await collectCatalogNames();
-    const name = `gubbins-catalog-${stamp()}.csv`;
+    const name = `itemgubbins-catalog-${stamp()}.csv`;
     download(
       new Blob([buildCatalogCsv(allItems, columns, valuesByItem, tagsByItem, names)], {
         type: 'text/csv;charset=utf-8',
@@ -520,7 +520,7 @@ export async function runExport(format: ExportFormat, options: ExportOptions): P
     // branch. The `BlobPart` cast is the same one `TabularExportMenu` uses — both a string and a
     // Uint8Array are valid Blob parts at runtime.
     const { content, mimeType, extension } = await buildItemsExport(items, options.itemFileFormat ?? 'csv');
-    const name = `gubbins-items${suffix}-${stamp()}.${extension}`;
+    const name = `itemgubbins-items${suffix}-${stamp()}.${extension}`;
     download(new Blob([content as BlobPart], { type: mimeType }), name);
     return name;
   }
@@ -536,7 +536,7 @@ export async function runExport(format: ExportFormat, options: ExportOptions): P
       collectCheckouts(items),
       getLocationRepository().listAll(),
     ]);
-    const name = `gubbins-export${suffix}-${stamp()}.json`;
+    const name = `itemgubbins-export${suffix}-${stamp()}.json`;
     const json = buildJsonExport({ items, contacts, checkouts, locations });
     download(new Blob([json], { type: 'application/json' }), name);
     return name;
@@ -643,7 +643,7 @@ export async function runExport(format: ExportFormat, options: ExportOptions): P
   const assetBytes: Record<string, Uint8Array> = {};
   for (const asset of assets) assetBytes[asset.path] = asset.bytes;
   const zip = await zipInVaultWorker(files, assetBytes);
-  const name = `gubbins-vault${suffix}-${stamp()}.zip`;
+  const name = `itemgubbins-vault${suffix}-${stamp()}.zip`;
   download(new Blob([zip as BlobPart], { type: 'application/zip' }), name);
   return name;
 }

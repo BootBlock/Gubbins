@@ -2,7 +2,7 @@
  * PWA installation-state detection (spec §2 "Must support installation to Home
  * Screen/Desktop"; §2 ephemeral-data persistence safeguard).
  *
- * Installing Gubbins as a PWA is the most reliable route to *persistent* OPFS
+ * Installing itemGubbins as a PWA is the most reliable route to *persistent* OPFS
  * storage (the browser is far less likely to evict an installed app), so the §2
  * ephemeral-data warning explicitly nudges installation. This tiny module is the
  * pure, feature-detected seam for "are we already running as an installed app?",

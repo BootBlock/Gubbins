@@ -35,14 +35,19 @@ vi.mock('@/db/tab-lock', () => ({
 const bootDatabase = vi.fn(() => Promise.resolve({ driver: {}, migration: { from: 0, to: 1, applied: [] } }));
 const countStoredItems = vi.fn(() => Promise.resolve(0));
 const detectDbStorageLayout = vi.fn(() => Promise.resolve('none' as 'none' | 'opfs' | 'sahpool'));
-vi.mock('@/db/db-storage', () => ({
-  detectDbStorageLayout: () => detectDbStorageLayout(),
+vi.mock('@/db/db-storage', () => ({ detectDbStorageLayout: () => detectDbStorageLayout() }));
+
+// What an earlier build left, and the order in which it is adopted, are tested in adopt-former-build.test.ts.
+const unmovedPhotos = new Set(['a.webp']);
+vi.mock('./adopt-former-build', () => ({
+  openAdoptedDatabase: async () => ({ result: await bootDatabase(), unmovedPhotos }),
+}));
+const keepMovingPhotos = vi.fn();
+vi.mock('@/features/images/unmoved-photos', () => ({
+  keepMovingPhotos: (photos: unknown) => keepMovingPhotos(photos),
 }));
 
-vi.mock('@/db/client', () => ({
-  bootDatabase: () => bootDatabase(),
-  countStoredItems: () => countStoredItems(),
-}));
+vi.mock('@/db/client', () => ({ countStoredItems: () => countStoredItems() }));
 
 vi.mock('@/state/stores/useStorageStore', () => ({
   useStorageStore: {
@@ -70,6 +75,7 @@ afterEach(() => {
     .mockClear()
     .mockResolvedValue({ cause: 'browser-unsupported', missing: [], signals: {} });
   acquireDatabaseTabLock.mockClear();
+  keepMovingPhotos.mockClear();
   bootDatabase.mockClear().mockResolvedValue({ driver: {}, migration: { from: 0, to: 1, applied: [] } });
   countStoredItems.mockClear().mockResolvedValue(0);
   detectDbStorageLayout.mockClear().mockResolvedValue('none');
@@ -418,5 +424,22 @@ describe('useDatabaseBoot — `schema-too-new` lab flag', () => {
     // Nothing on disk was touched: neither the tab lock nor the real database boot ran.
     expect(acquireDatabaseTabLock).not.toHaveBeenCalled();
     expect(bootDatabase).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDatabaseBoot — a database from before the rename', () => {
+  it('tries again to move the photos that did not move, once the database has opened', async () => {
+    bootDatabase.mockRejectedValueOnce(new Error('locked'));
+    const failed = renderHook(() => useDatabaseBoot());
+    await waitFor(() => expect(failed.result.current.status).toBe('error'));
+    expect(keepMovingPhotos).not.toHaveBeenCalled();
+
+    const opened = renderHook(() => useDatabaseBoot());
+    await waitFor(() => expect(opened.result.current.status).toBe('ready'));
+    expect(keepMovingPhotos).toHaveBeenCalledExactlyOnceWith(unmovedPhotos);
+    // Under the lock that keeps an old copy of the app out.
+    expect(bootDatabase.mock.invocationCallOrder[0]).toBeGreaterThan(
+      acquireDatabaseTabLock.mock.invocationCallOrder[0],
+    );
   });
 });

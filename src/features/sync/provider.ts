@@ -1,7 +1,7 @@
 /**
  * The provider-agnostic Cloud Sync contract (spec §1.2, §2 "Initial Handshake", §7).
  *
- * Per the §1.2 locked decision, Gubbins commits to **no** concrete cloud SDK. The
+ * Per the §1.2 locked decision, itemGubbins commits to **no** concrete cloud SDK. The
  * sync engine and the Initial-Handshake wizard depend only on this strict interface;
  * concrete adapters (an in-memory test double, a File System Access "sync folder")
  * implement it, and a real cloud provider can be added later behind the same shape

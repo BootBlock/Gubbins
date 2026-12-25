@@ -30,12 +30,12 @@ export function DataStep() {
       <StepCard title="How your data reaches the bridge" icon={<DatabaseIcon />}>
         <p className="text-sm text-muted-foreground">
           The bridge needs a copy of your inventory to answer questions. There are three ways to give it one —
-          pick whichever fits how you already use Gubbins. The bridge{' '}
+          pick whichever fits how you already use itemGubbins. The bridge{' '}
           <span className="text-foreground">auto-detects</span> which you chose, and re-reads the data
           automatically whenever it changes, so you set this up once.
         </p>
         <Banner tone="info" icon={<InfoIcon />}>
-          Gubbins keeps its data separately in each browser (and each install), so run the sync or export
+          itemGubbins keeps its data separately in each browser (and each install), so run the sync or export
           below from the browser that already holds your inventory — otherwise the bridge will see an empty
           library.
         </Banner>
@@ -50,7 +50,7 @@ export function DataStep() {
           {
             id: 'folder',
             title: 'Synced folder',
-            description: 'Recommended. You already sync Gubbins to a folder.',
+            description: 'Recommended. You already sync itemGubbins to a folder.',
             Icon: FolderSyncIcon,
           },
           {
@@ -80,10 +80,10 @@ export function DataStep() {
               </Banner>
             ) : null}
             <p className="text-sm text-muted-foreground">
-              Gubbins can sync to a folder you control (e.g. one inside a cloud-drive mount, a NAS share, or a
-              synced drive). That folder holds a{' '}
-              <code className="rounded bg-secondary/60 px-1">gubbins-sync.json</code> file — exactly what the
-              bridge reads.
+              itemGubbins can sync to a folder you control (e.g. one inside a cloud-drive mount, a NAS share,
+              or a synced drive). That folder holds a{' '}
+              <code className="rounded bg-secondary/60 px-1">itemgubbins-sync.json</code> file — exactly what
+              the bridge reads.
             </p>
             <ol className="ml-4 list-decimal space-y-2 text-sm text-muted-foreground">
               <li>
@@ -92,8 +92,8 @@ export function DataStep() {
               </li>
               <li>Run a sync so the folder gets a fresh snapshot.</li>
               <li>
-                Point the bridge's <code className="rounded bg-secondary/60 px-1">GUBBINS_SNAPSHOT_PATH</code>{' '}
-                at that file.
+                Point the bridge's{' '}
+                <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_SNAPSHOT_PATH</code> at that file.
               </li>
             </ol>
             <div>
@@ -118,7 +118,7 @@ export function DataStep() {
             <p className="text-sm text-muted-foreground">
               First, add this to the bridge's env and restart it:
             </p>
-            <CommandBlock label="enable push setting" code={`GUBBINS_BRIDGE_ALLOW_PUSH=on`} />
+            <CommandBlock label="enable push setting" code={`ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on`} />
             <p className="text-sm text-muted-foreground">
               Then open Cloud Sync, fill in the bridge <span className="text-foreground">URL</span> and{' '}
               <span className="text-foreground">token</span> under "Push to bridge", and press{' '}
@@ -132,8 +132,8 @@ export function DataStep() {
             </div>
             <p className="text-xs text-muted-foreground">
               With a push source, the bridge doesn't need{' '}
-              <code className="rounded bg-secondary/60 px-1">GUBBINS_SNAPSHOT_PATH</code> to point at a shared
-              folder — it writes the pushed data to that path itself.
+              <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_SNAPSHOT_PATH</code> to point at a
+              shared folder — it writes the pushed data to that path itself.
             </p>
           </StepCard>
         </BranchPanel>
@@ -141,10 +141,11 @@ export function DataStep() {
         <BranchPanel>
           <StepCard title="Use a raw database export">
             <p className="text-sm text-muted-foreground">
-              If you'd rather not sync, you can export the whole database from Gubbins and point the bridge at
-              that file. Set <code className="rounded bg-secondary/60 px-1">GUBBINS_SNAPSHOT_PATH</code> to
-              the <code className="rounded bg-secondary/60 px-1">.sqlite</code> file — the bridge detects it
-              and opens a private copy (it never locks or changes your export).
+              If you'd rather not sync, you can export the whole database from itemGubbins and point the
+              bridge at that file. Set{' '}
+              <code className="rounded bg-secondary/60 px-1">ITEMGUBBINS_SNAPSHOT_PATH</code> to the{' '}
+              <code className="rounded bg-secondary/60 px-1">.sqlite</code> file — the bridge detects it and
+              opens a private copy (it never locks or changes your export).
             </p>
             <Banner tone="warning" icon={<InfoIcon />} heading="Read-only, and manual to refresh">
               A raw export is a point-in-time copy: the bridge can't write back to it, and it won't update

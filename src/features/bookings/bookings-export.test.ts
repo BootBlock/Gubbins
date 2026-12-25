@@ -85,7 +85,7 @@ describe('buildBookingsExport', () => {
 describe('bookingsExportFilename', () => {
   it('is date-stamped and carries the chosen extension', () => {
     expect(bookingsExportFilename('xlsx', new Date('2026-07-25T00:00:00Z'))).toBe(
-      'gubbins-bookings-2026-07-25.xlsx',
+      'itemgubbins-bookings-2026-07-25.xlsx',
     );
   });
 });

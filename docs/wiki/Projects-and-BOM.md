@@ -59,7 +59,7 @@ window and the list returns to its usual place — see
 
 ## The bill of materials
 
-A project's **BOM** lists the items it needs and how many of each. From that list, Gubbins works
+A project's **BOM** lists the items it needs and how many of each. From that list, itemGubbins works
 out:
 
 - What you **already have** versus what's **short**.
@@ -72,7 +72,7 @@ However long the bill of materials is, the whole of it is shown — and the whol
 
 ### Missing prerequisites
 
-If a part on the list **requires** another item that *isn't* also on the list, Gubbins marks that
+If a part on the list **requires** another item that *isn't* also on the list, itemGubbins marks that
 line with a warning glyph naming what's missing. It catches the bill of materials that looks
 complete but would build into something unusable — the controller without its power supply, the
 printer without its build plate.
@@ -99,7 +99,7 @@ then the earliest.
 ### When there isn't enough to go round
 
 Nothing stops two projects reserving the same units, and stock can be sold, lent or used up after
-a reservation was made. So Gubbins checks, rather than taking a reservation at its word:
+a reservation was made. So itemGubbins checks, rather than taking a reservation at its word:
 
 - The project that loses out is flagged on its BOM line, and the units it didn't get go **back on
   its shopping list** — they still have to be bought.
@@ -147,7 +147,7 @@ The list counts a line's reservation only as far as real stock backs it, so a pa
 got to first still shows up as something to buy.
 
 > **💡 Tip**
-> Projects are great even for one-off jobs: drop in the parts, see what's short, and let Gubbins
+> Projects are great even for one-off jobs: drop in the parts, see what's short, and let itemGubbins
 > build the shopping list — no need to work it out on paper.
 
 > **ℹ️ Note**

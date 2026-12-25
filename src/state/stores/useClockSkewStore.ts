@@ -15,7 +15,7 @@
  * the very clock being corrected would make a stale reading look fresh.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned, isPlainObject, normaliseInteger } from '@/lib/persisted-state';
 import { quantiseSkew } from '@/features/clock-skew/skew';
 
@@ -38,7 +38,7 @@ export const useClockSkewStore = create<ClockSkewStore>()(
       clearSkew: () => set({ ...EMPTY }),
     }),
     {
-      name: 'gubbins:clock-skew',
+      name: 'itemgubbins:clock-skew',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       // The pass-through `migrate` ships with it deliberately: zustand discards persisted state
       // when a declared version has no `migrate` (see `adoptUnversioned`).

@@ -60,7 +60,7 @@ startSettingsSync();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
-  throw new Error('Gubbins could not start: #root element is missing from the document.');
+  throw new Error('itemGubbins could not start: #root element is missing from the document.');
 }
 
 createRoot(rootElement).render(

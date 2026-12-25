@@ -20,7 +20,7 @@ Photos are optional. If you never add one, nothing about locations changes.
 
 ## Adding a photo
 
-Open a location for editing and choose the **Photos** tab, then pick an image. Gubbins
+Open a location for editing and choose the **Photos** tab, then pick an image. itemGubbins
 compresses it as it comes in — a full-resolution copy for viewing and a small thumbnail for
 lists — exactly as it does for [[item photos|Items]].
 
@@ -115,10 +115,10 @@ mark out its drawers, rather than photographing every drawer.
 
 ## Photos, storage and sync
 
-Photos are the largest thing Gubbins stores, so they behave like item photos throughout:
+Photos are the largest thing itemGubbins stores, so they behave like item photos throughout:
 
 - They count toward your storage usage, and appear in the **Storage** breakdown. If space runs
-  short, Gubbins can drop full-resolution files and keep the thumbnails — see
+  short, itemGubbins can drop full-resolution files and keep the thumbnails — see
   [[How your data is stored|How-Your-Data-Is-Stored]].
 - They are included in [[backups|Backup-and-Restore]].
 - With [[Cloud sync|Cloud-Sync]] on, the *thumbnail*, the regions and the item placements sync

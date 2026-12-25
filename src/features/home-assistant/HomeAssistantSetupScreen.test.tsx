@@ -57,7 +57,7 @@ describe('HomeAssistantSetupScreen', () => {
     expect(screen.getByText(/we'll go through it together/i)).toBeInTheDocument();
   });
 
-  // The step no longer *generates* a token: since issue #79 a token belongs to a Gubbins account
+  // The step no longer *generates* a token: since issue #79 a token belongs to an itemGubbins account
   // and is minted on the Users screen, so the guide's job is to take the value, not invent one.
   // A generated string would be one the bridge has never heard of.
   it('moves forward with Next and accepts a pasted token on the token step', async () => {
@@ -109,10 +109,10 @@ describe('HomeAssistantSetupScreen', () => {
     expect(
       screen.getByRole('heading', { name: /Optional: read a scale from Home Assistant/i }),
     ).toBeInTheDocument();
-    const settings = screen.getByText(/GUBBINS_BRIDGE_HA=on/);
-    expect(settings).toHaveTextContent('GUBBINS_BRIDGE_HA_URL=http://homeassistant.local:8123');
+    const settings = screen.getByText(/ITEMGUBBINS_BRIDGE_HA=on/);
+    expect(settings).toHaveTextContent('ITEMGUBBINS_BRIDGE_HA_URL=http://homeassistant.local:8123');
     // The Home Assistant token is the user's own secret: only ever a placeholder.
-    expect(settings).toHaveTextContent('GUBBINS_BRIDGE_HA_TOKEN=<YOUR_HOME_ASSISTANT_TOKEN>');
+    expect(settings).toHaveTextContent('ITEMGUBBINS_BRIDGE_HA_TOKEN=<YOUR_HOME_ASSISTANT_TOKEN>');
   });
 
   it('covers Google Home and reveals the conversation-automation wiring on the sentences step', async () => {

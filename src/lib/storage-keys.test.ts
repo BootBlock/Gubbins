@@ -3,14 +3,14 @@
  *
  * The point of `storage-keys.ts` is that a new persisted store cannot quietly fall out of the
  * Danger Zone's erase catalog and the backup allow-list. That only holds if the registry is
- * *exhaustive*, so this test scans `src/` for `'gubbins:…'` string literals and fails when one
+ * *exhaustive*, so this test scans `src/` for `'itemgubbins:…'` string literals and fails when one
  * isn't registered — the same "make drift a build failure, not a review catch" posture as the
  * i18n catalog and `docs/todo/` banner guards.
  *
- * The scan matches a *complete* single-segment literal (`'gubbins:audit-session'`), which is
- * what a storage key looks like. That skips the scanner's `'gubbins:item:'` /
- * `'gubbins:location:'` prefixes (a trailing colon) and the `web+gubbins:` deep-link scheme.
- * The scraping parsers' `meta[name="gubbins:mpn"]` selectors need one extra exclusion — the
+ * The scan matches a *complete* single-segment literal (`'itemgubbins:audit-session'`), which is
+ * what a storage key looks like. That skips the scanner's `'itemgubbins:item:'` /
+ * `'itemgubbins:location:'` prefixes (a trailing colon) and the `web+itemgubbins:` deep-link scheme.
+ * The scraping parsers' `meta[name="itemgubbins:mpn"]` selectors need one extra exclusion — the
  * quoted attribute value *is* a complete literal by that definition — so a `name=` lookbehind
  * drops them: an HTML meta-tag name shares the namespace but is not a stored value.
  */
@@ -24,8 +24,8 @@ import { ALL_STORAGE_KEYS, STORAGE_KEYS, backupIncludedKeys, eraseGroupKeys } fr
 // file: one, so resolve against cwd (the same approach as the docs/todo guard).
 const SRC_DIR = resolve(process.cwd(), 'src');
 
-/** A whole string literal that is exactly one `gubbins:`-namespaced key (not a meta-tag name). */
-const KEY_LITERAL = /(?<!name=)['"`](gubbins:[a-z0-9-]+)['"`]/g;
+/** A whole string literal that is exactly one `itemgubbins:`-namespaced key (not a meta-tag name). */
+const KEY_LITERAL = /(?<!name=)['"`](itemgubbins:[a-z0-9-]+)['"`]/g;
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 
@@ -43,7 +43,7 @@ function sourceFiles(dir: string): string[] {
   return out;
 }
 
-/** Every `gubbins:` key literal in the tree, mapped to the files mentioning it. */
+/** Every `itemgubbins:` key literal in the tree, mapped to the files mentioning it. */
 function scanKeys(): Map<string, string[]> {
   const found = new Map<string, string[]>();
   for (const path of sourceFiles(SRC_DIR)) {
@@ -65,7 +65,7 @@ describe('namespaced storage-key registry', () => {
     expect(scanned.size).toBeGreaterThan(10);
   });
 
-  it('registers every `gubbins:` key used in the source tree', () => {
+  it('registers every `itemgubbins:` key used in the source tree', () => {
     const registered = new Set(ALL_STORAGE_KEYS);
     const unregistered = [...scanned.entries()].filter(([key]) => !registered.has(key));
     expect(
@@ -113,13 +113,17 @@ describe('namespaced storage-key registry', () => {
   it('pins the exact set of keys a portable backup may carry', () => {
     // Asserted exhaustively, not by exclusion, so widening what every shared backup file carries
     // has to be a deliberate, reviewed edit rather than a side effect of adding a store.
-    expect(backupIncludedKeys()).toEqual(['gubbins:preferences', 'gubbins:layout', 'gubbins:saved-searches']);
+    expect(backupIncludedKeys()).toEqual([
+      'itemgubbins:preferences',
+      'itemgubbins:layout',
+      'itemgubbins:saved-searches',
+    ]);
   });
 
   it('keeps the device identity out of every selective erase', () => {
     // Clearing it would orphan locally-linked attachments; only a full reset may take it.
-    expect(eraseGroupKeys('preferences')).not.toContain('gubbins:device-id');
-    const grouped = STORAGE_KEYS.find((entry) => entry.key === 'gubbins:device-id');
+    expect(eraseGroupKeys('preferences')).not.toContain('itemgubbins:device-id');
+    const grouped = STORAGE_KEYS.find((entry) => entry.key === 'itemgubbins:device-id');
     expect(grouped?.eraseGroup).toBeNull();
   });
 
@@ -134,7 +138,7 @@ describe('namespaced storage-key registry', () => {
 
   it('would have every localStorage key swept by the hard reset prefix scan', () => {
     for (const entry of STORAGE_KEYS) {
-      expect(entry.key.startsWith('gubbins:'), entry.key).toBe(true);
+      expect(entry.key.startsWith('itemgubbins:'), entry.key).toBe(true);
     }
   });
 });

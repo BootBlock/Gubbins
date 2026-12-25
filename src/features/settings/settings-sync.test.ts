@@ -51,8 +51,8 @@ function states(overrides: Record<string, Record<string, unknown>> = {}): Settin
       setMode: () => undefined,
       ...overrides[PREFERENCES_KEY],
     },
-    'gubbins:layout': { density: 'visual', dashboardLayout: [], ...overrides['gubbins:layout'] },
-    'gubbins:saved-searches': { searches: [], ...overrides['gubbins:saved-searches'] },
+    'itemgubbins:layout': { density: 'visual', dashboardLayout: [], ...overrides['itemgubbins:layout'] },
+    'itemgubbins:saved-searches': { searches: [], ...overrides['itemgubbins:saved-searches'] },
   };
 }
 
@@ -119,12 +119,12 @@ describe('isSharedSettingField', () => {
   });
 
   it('shares a whole-key store through the group that owns the key', () => {
-    expect(isSharedSettingField('gubbins:layout', 'density', { dashboard: true })).toBe(true);
-    expect(isSharedSettingField('gubbins:layout', 'density', APPEARANCE_ONLY)).toBe(false);
+    expect(isSharedSettingField('itemgubbins:layout', 'density', { dashboard: true })).toBe(true);
+    expect(isSharedSettingField('itemgubbins:layout', 'density', APPEARANCE_ONLY)).toBe(false);
   });
 
   it('ignores a store the registry does not describe', () => {
-    expect(isSharedSettingField('gubbins:lab', 'anything', ALL_ELIGIBLE)).toBe(false);
+    expect(isSharedSettingField('itemgubbins:lab', 'anything', ALL_ELIGIBLE)).toBe(false);
   });
 });
 
@@ -245,9 +245,9 @@ describe('planSettingPublishes', () => {
 
   it('publishes fields of the whole-key stores too', () => {
     const plan = planSettingPublishes(states(), { dashboard: true, savedSearches: true }, []);
-    expect(plan).toContainEqual({ storeKey: 'gubbins:layout', field: 'density', value: '"visual"' });
+    expect(plan).toContainEqual({ storeKey: 'itemgubbins:layout', field: 'density', value: '"visual"' });
     expect(plan).toContainEqual({
-      storeKey: 'gubbins:saved-searches',
+      storeKey: 'itemgubbins:saved-searches',
       field: 'searches',
       value: '[]',
     });
@@ -290,17 +290,17 @@ describe('planSettingApplies', () => {
     const rows = [
       row(PREFERENCES_KEY, 'mode', 'light'),
       row(PREFERENCES_KEY, 'accent', 'amber'),
-      row('gubbins:layout', 'density', 'data'),
+      row('itemgubbins:layout', 'density', 'data'),
     ];
     const plan = planSettingApplies(rows, states(), { appearance: true, dashboard: true });
     expect(plan.patches).toEqual({
       [PREFERENCES_KEY]: { mode: 'light', accent: 'amber' },
-      'gubbins:layout': { density: 'data' },
+      'itemgubbins:layout': { density: 'data' },
     });
   });
 
   it('ignores a row naming a store this build does not know', () => {
-    const rows = [row('gubbins:layout', 'density', 'data')];
+    const rows = [row('itemgubbins:layout', 'density', 'data')];
     const withoutLayout = { [PREFERENCES_KEY]: states()[PREFERENCES_KEY]! };
     expect(planSettingApplies(rows, withoutLayout, { dashboard: true }).patches).toEqual({});
   });

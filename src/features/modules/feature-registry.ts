@@ -202,7 +202,7 @@ const FEATURE_DEFS: Record<FeatureId, FeatureDef> = {
     route: '/users',
     // Opt-in, unlike every other module: switching this on puts a sign-in in front of the app
     // and starts enforcing permissions, so it must be a decision rather than an inherited
-    // default (plan §3 — Gubbins behaves exactly as it always has until this is chosen).
+    // default (plan §3 — itemGubbins behaves exactly as it always has until this is chosen).
     defaultOff: true,
   },
 
@@ -442,7 +442,7 @@ const FEATURE_DEFS: Record<FeatureId, FeatureDef> = {
     id: 'home-assistant',
     kind: 'page',
     label: 'Home Assistant',
-    description: 'Connect Gubbins to Home Assistant for voice and automation.',
+    description: 'Connect itemGubbins to Home Assistant for voice and automation.',
     Icon: ExtensionIcon,
     group: 'integrations',
     route: '/home-assistant',

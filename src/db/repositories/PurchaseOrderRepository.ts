@@ -766,7 +766,7 @@ export class PurchaseOrderRepository extends BaseRepository {
    *
    * Each order is raised in the currency its group is quoted in, and a line whose quote is
    * denominated differently from the order is created **unpriced** rather than having a foreign
-   * figure copied onto it as if it were the order's own currency (issue #569). Gubbins holds no
+   * figure copied onto it as if it were the order's own currency (issue #569). itemGubbins holds no
    * exchange rates, so copying is the one thing that cannot be done; ordering the part is not.
    */
   async createDraftFromReorderPlan(groups: readonly ReorderPlanGroup[]): Promise<PurchaseOrderWithLines[]> {

@@ -2,7 +2,7 @@
  * Tare presets (issue #94) — a reusable library of "what does this container weigh empty",
  * so a tare is *picked* rather than typed from memory every time.
  *
- * Tare is already a first-class concept in Gubbins; this adds no new one. It feeds the two
+ * Tare is already a first-class concept in itemGubbins; this adds no new one. It feeds the two
  * places a tare is entered:
  *
  * - a `CONSUMABLE_GAUGE` item's `tareWeight` — the empty spool/jar the gauge's contents sit

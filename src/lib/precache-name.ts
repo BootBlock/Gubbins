@@ -24,12 +24,11 @@ export interface PrecacheEntry {
 }
 
 /**
- * Shared prefix of every precache this app has ever named, including the retired constant
- * `gubbins-precache-v1`. Exposed through {@link isPrecacheName} rather than directly: what the
+ * Shared prefix of every precache this app names. Exposed through {@link isPrecacheName} rather than directly: what the
  * worker needs is to recognise *its own* superseded precaches among `caches.keys()` — the one
  * class of cache it may delete without knowing which build wrote it — not the prefix itself.
  */
-const PRECACHE_PREFIX = 'gubbins-precache-';
+const PRECACHE_PREFIX = 'itemgubbins-precache-';
 
 /**
  * FNV-1a over `text`, seeded with `basis`, as an unsigned 32-bit integer.
@@ -89,7 +88,7 @@ export interface PrecacheRequestSpec {
 
 /**
  * How to fetch one manifest entry, resolved against `scope` (the service worker's own location,
- * so the cache keys are absolute and track the `/Gubbins/` base path).
+ * so the cache keys are absolute and track the `/itemGubbins/` base path).
  *
  * An entry that carries a `revision` has an **unhashed** URL — the app shell and the PWA-manifest
  * icons keep a stable path and record their content hash here instead — so the HTTP cache may

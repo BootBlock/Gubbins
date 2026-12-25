@@ -12,7 +12,7 @@
  * gravity distance (`gravity`) — because the CSS keyframe combines them along different curves:
  * drag decays the ejection exponentially while the fall grows with the square of time. That is
  * what produces the characteristic firework droop, where a spark shoots out fast, stalls, and then
- * arcs downward. See the `gubbins-burst-spark` keyframe for the sampled curves.
+ * arcs downward. See the `itemgubbins-burst-spark` keyframe for the sampled curves.
  *
  * The burst fills the viewport and plays for a few seconds. Everything is still bounded on purpose
  * — the count is capped and the radii/sizes/durations are clamped — so it stays a fixed,

@@ -35,8 +35,8 @@ describe('location-color', () => {
 
   it('maps a known key to its F10 edge-tint classes, and none/unknown to undefined', () => {
     // The behaviour class + the swatch var-setter, both hand-authored in styles/index.css.
-    expect(locationColorTintClass('teal')).toBe('gubbins-loc-tint loc-tint-teal');
-    expect(locationColorTintClass('rose')).toBe('gubbins-loc-tint loc-tint-rose');
+    expect(locationColorTintClass('teal')).toBe('itemgubbins-loc-tint loc-tint-teal');
+    expect(locationColorTintClass('rose')).toBe('itemgubbins-loc-tint loc-tint-rose');
     // No colour / an unrecognised key ⇒ no tint, so those items stay a neutral card.
     expect(locationColorTintClass(null)).toBeUndefined();
     expect(locationColorTintClass(undefined)).toBeUndefined();

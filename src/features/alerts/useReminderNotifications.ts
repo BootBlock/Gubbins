@@ -74,7 +74,7 @@ export function useReminderFiring(api: ReminderApi): void {
  *
  * The outcome is recorded in {@link useReminderWakeStore} so Settings can say that a wanted
  * background wake was refused, rather than showing an unqualified "on" over reminders that only
- * arrive while Gubbins is open.
+ * arrive while itemGubbins is open.
  */
 export function useReminderPeriodicSync(api: ReminderApi, enabled: boolean): void {
   useEffect(() => {

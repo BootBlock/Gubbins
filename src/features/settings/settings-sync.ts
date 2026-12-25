@@ -43,7 +43,7 @@ import { isPlainObject } from '@/lib/persisted-state';
 /**
  * Separator between a row id's store key and field name.
  *
- * `#` cannot appear in a `gubbins:`-namespaced store key, so `<store key>#<field>` is unambiguous
+ * `#` cannot appear in an `itemgubbins:`-namespaced store key, so `<store key>#<field>` is unambiguous
  * as an *identity*. It is not reliably reversible — nothing stops a future field name containing a
  * `#` — which is why the row carries `store_key` and `field` as their own columns rather than
  * re-splitting the id on every read.

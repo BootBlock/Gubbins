@@ -141,7 +141,7 @@ export interface LocationReadOptions {
  *    size — pays nothing for a feature it is not using.
  *
  * Attempts to make the aggregate itself proportional to the measured locations were measured and
- * rejected: restricting it to them leaves the planner (which has no statistics — Gubbins runs
+ * rejected: restricting it to them leaves the planner (which has no statistics — itemGubbins runs
  * `ANALYZE` only on Compact database) still driving from `items`, and forcing the other join
  * order with `CROSS JOIN` wins hugely when few locations are measured but costs ~1.8× when they
  * all are. Skipping the read outright has no such trade-off. Making the totals a

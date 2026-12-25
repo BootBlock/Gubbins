@@ -252,7 +252,7 @@ describe('built-in roles', () => {
     const JOB_ROLES = ['Auditor', 'Purchaser', 'Technician', 'Loans desk'] as const;
 
     it('never reach the permissions that administer the device', () => {
-      // Doing work in Gubbins and administering it are separate jobs. `modules` matters most:
+      // Doing work in itemGubbins and administering it are separate jobs. `modules` matters most:
       // a role that could write it could switch the sign-in gate off and escape the rest.
       const administrative = [
         'users:read',

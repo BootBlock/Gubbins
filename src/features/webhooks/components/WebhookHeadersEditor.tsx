@@ -2,7 +2,7 @@
  * Extra static request headers for a subscription (webhooks plan §4.1, §6.4).
  *
  * The interesting part is the validation, and *where* it happens. The bridge already refuses to
- * send a header a subscription may not set — `authorization`, `cookie`, the `x-gubbins-*` family
+ * send a header a subscription may not set — `authorization`, `cookie`, the `x-itemgubbins-*` family
  * the deliverer computes — but it refuses at **send** time, which the user experiences as their
  * header simply not arriving at the receiver.
  *

@@ -9,7 +9,7 @@ currently out.
 
 ## Checking out
 
-**Check out** an item to a contact and Gubbins records who has it and, optionally, when it's due
+**Check out** an item to a contact and itemGubbins records who has it and, optionally, when it's due
 back. The stock leaves your available count while it's out, so your numbers stay truthful.
 
 If the contact doesn't exist yet, you can create them right from the checkout — no need to set up
@@ -38,7 +38,7 @@ you can see the gap, but it can't be selected.
 
 ## Checking in
 
-When the item comes back, **check it in**. Gubbins returns the stock to its **original location
+When the item comes back, **check it in**. itemGubbins returns the stock to its **original location
 and lot**, so a returned item lands exactly where it belongs rather than in a limbo pile.
 
 You can also record the item's **condition on return** and a short **return note** — both optional,
@@ -50,7 +50,7 @@ Kit lent to a job rarely all comes back in one go. If you lent more than one of 
 return asks **how many are coming back**, and it starts at everything still out — so returning the
 lot is still a single tap.
 
-Lower that number and Gubbins puts just those units back on the shelf and **leaves the loan open**
+Lower that number and itemGubbins puts just those units back on the shelf and **leaves the loan open**
 with the rest still out. The loan keeps its identity: the same due date, the same original checkout
 date, and one continuous history rather than a new loan each time something trickles back. Lend six
 drill bits, get two back today and four next week, and your on-hand count is right on both days.
@@ -84,7 +84,7 @@ item's on-loan badge all show it, because part of it genuinely is still out.
 ## Lending from outside the app
 
 If you run the [[bridge|Bridge-Overview]] and switch its **write-back** on, loans can also be
-opened and closed from outside Gubbins — from
+opened and closed from outside itemGubbins — from
 [[Home Assistant|Home-Assistant-Integration]], a script, or an
 [[AI assistant|AI-Assistant-Query-MCP]]. It behaves exactly as it does in the app: stock leaves
 your available count while the item is out, and a return puts it back in its original location and

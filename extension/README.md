@@ -1,6 +1,6 @@
-# Gubbins Supplier Scraper — companion extension
+# itemGubbins Supplier Scraper — companion extension
 
-The optional companion browser extension for **Gubbins** (spec §9, Phase 8). It scrapes
+The optional companion browser extension for **itemGubbins** (spec §9, Phase 8). It scrapes
 supplier part data (MPN, manufacturer, description, price), looks up retail barcodes, and adds
 items from the user's live Amazon tab, bridging all three to the PWA over the secure §9
 Content-Script protocol. The PWA **feature-detects** the extension and degrades gracefully to
@@ -10,10 +10,10 @@ manual entry when it is absent — the extension is never required.
 
 | File | Role |
 | --- | --- |
-| `src/content-script.ts` | Page-side bridge on the Gubbins origins: broadcasts `EXTENSION_READY` (with the wire generation it speaks), validates inbound messages with the shared `parseExtensionMessage` (origin + signature + Zod), parses fetched HTML with the shared Strategy parsers, posts `SCRAPE_RESULT`/`SCRAPE_ERROR`. Also receives active-tab scrapes routed from the background worker and posts them into the page as `ACTIVE_TAB_RESULT`/`ACTIVE_TAB_ERROR`. |
-| `src/background.ts` | CORS-bypassing fetcher (MV3 service worker — no DOM, so parsing lives in a content script). Maps transport failures to the §9.4.2 error taxonomy. Also hosts the **active-tab** trigger (toolbar click / "Add to Gubbins" context menu): injects `active-tab-scrape.js` into the Amazon tab and routes the result to an open PWA tab (or queues it). |
+| `src/content-script.ts` | Page-side bridge on the itemGubbins origins: broadcasts `EXTENSION_READY` (with the wire generation it speaks), validates inbound messages with the shared `parseExtensionMessage` (origin + signature + Zod), parses fetched HTML with the shared Strategy parsers, posts `SCRAPE_RESULT`/`SCRAPE_ERROR`. Also receives active-tab scrapes routed from the background worker and posts them into the page as `ACTIVE_TAB_RESULT`/`ACTIVE_TAB_ERROR`. |
+| `src/background.ts` | CORS-bypassing fetcher (MV3 service worker — no DOM, so parsing lives in a content script). Maps transport failures to the §9.4.2 error taxonomy. Also hosts the **active-tab** trigger (toolbar click / "Add to itemGubbins" context menu): injects `active-tab-scrape.js` into the Amazon tab and routes the result to an open PWA tab (or queues it). |
 | `src/active-tab-scrape.ts` | Injected into the user's **live Amazon tab** (Path A2) via `chrome.scripting.executeScript` under the `activeTab` permission; runs the shared `runParser` against the rendered DOM and messages the outcome back to the background worker. |
-| `manifest.json` | MV3 manifest. Content script injects on the Gubbins app pages only (see below); `host_permissions` allow **fetching** supplier pages; the `activeTab`/`scripting`/`contextMenus` permissions drive the Amazon active-tab flow **without** a broad host grant. |
+| `manifest.json` | MV3 manifest. Content script injects on the itemGubbins app pages only (see below); `host_permissions` allow **fetching** supplier pages; the `activeTab`/`scripting`/`contextMenus` permissions drive the Amazon active-tab flow **without** a broad host grant. |
 
 The protocol schema (`src/features/scraping/protocol.ts`) and the Strategy parsers
 (`src/features/scraping/parsers/`) are **shared with the PWA** and unit-tested there, so the
@@ -44,14 +44,14 @@ reads it from the manifest, so there is only the one number to change).
 
 ### Where the content script runs (issue #493)
 
-Injection is pinned to the Gubbins app itself, path and all — the single source of truth is
-`GUBBINS_APP_URL_PATTERNS` in `src/features/scraping/app-origins.ts`, which
+Injection is pinned to the itemGubbins app itself, path and all — the single source of truth is
+`ITEMGUBBINS_APP_URL_PATTERNS` in `src/features/scraping/app-origins.ts`, which
 `app-origins.test.ts` pins the manifest to:
 
 ```
-https://bootblock.github.io/Gubbins/*
-http://localhost/Gubbins/*
-http://127.0.0.1/Gubbins/*
+https://bootblock.github.io/itemGubbins/*
+http://localhost/itemGubbins/*
+http://127.0.0.1/itemGubbins/*
 ```
 
 The earlier `https://*.github.io/*` + `http://localhost/*` patterns were far wider than they
@@ -63,31 +63,31 @@ the patterns are the fix; the page path is what narrows `localhost`, where a por
 expressed.
 
 Two checks back that up in code, so it never rests on the manifest alone: the content script
-re-checks its own page with `isGubbinsAppUrl` before installing a single listener, and the
+re-checks its own page with `isItemGubbinsAppUrl` before installing a single listener, and the
 background worker checks the *sender* of every message the browser attributes — only an app page
 may drive a fetch or claim a queued active-tab payload, and only a genuine Amazon tab may report
 one.
 
 **Self-hosting?** A deployment on your own address (see the repository `Dockerfile`) is
 deliberately not covered by a wildcard — one that admitted your origin would admit every
-unrelated site on it too. Adding it takes a **rebuild**, not a manifest edit: `isGubbinsAppUrl`
+unrelated site on it too. Adding it takes a **rebuild**, not a manifest edit: `isItemGubbinsAppUrl`
 is compiled into `content-script.js`, so a widened `matches` in the built manifest only injects a
 script that then refuses to install itself (and the worker would refuse its requests). Add your
-deployment to `GUBBINS_APP_ORIGINS` in `src/features/scraping/app-origins.ts`, giving the base
-path you built with — `/` for the `Dockerfile`'s default, `/gubbins/` for
-`--build-arg GUBBINS_BASE_PATH=/gubbins/`:
+deployment to `ITEMGUBBINS_APP_ORIGINS` in `src/features/scraping/app-origins.ts`, giving the base
+path you built with — `/` for the `Dockerfile`'s default, `/itemgubbins/` for
+`--build-arg ITEMGUBBINS_BASE_PATH=/itemgubbins/`:
 
 ```ts
-{ scheme: 'https', host: 'gubbins.example.com', path: '/' },
+{ scheme: 'https', host: 'itemgubbins.example.com', path: '/' },
 ```
 
-Mirror the entry's pattern (`https://gubbins.example.com/*`) into `content_scripts[0].matches` in
+Mirror the entry's pattern (`https://itemgubbins.example.com/*`) into `content_scripts[0].matches` in
 `extension/manifest.json`, and add the same entry to the shipped-origins expectation in
 `src/features/scraping/app-origins.test.ts` — that pin is what stops the list widening by
 accident, so your own deployment has to be added to it deliberately. Then
 `npm run build:extension` and reload the unpacked extension. Keep the entry as narrow as your
 deployment allows: a `path` of `/` admits every page on that host, which is the right trade only
-when the host serves nothing but Gubbins.
+when the host serves nothing but itemGubbins.
 
 ### Amazon: active-tab only (Path A2), never background-fetched
 
@@ -111,9 +111,9 @@ entry points import the app's real `src/features/scraping/**` modules, so an app
 break this extension without an extension file being touched.
 
 Then in Chrome/Edge: `chrome://extensions` → enable *Developer mode* → *Load unpacked* →
-select `extension/dist`. Open the Gubbins PWA; the "Scrape Supplier" control appears once
+select `extension/dist`. Open the itemGubbins PWA; the "Scrape Supplier" control appears once
 the content script announces itself. To add an Amazon item, open a product page and click the
-Gubbins toolbar button (or the "Add to Gubbins" context-menu item), then confirm the pre-filled
+itemGubbins toolbar button (or the "Add to itemGubbins" context-menu item), then confirm the pre-filled
 add-item dialog back in the PWA.
 
 > `host_permissions` is narrowed to exactly the supplier domains with a parser (pinned to the

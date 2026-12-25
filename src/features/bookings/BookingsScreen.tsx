@@ -74,7 +74,7 @@ function describeBookingsLoadError(error: unknown): { reason: string; guidance: 
   const lower = reason.toLowerCase();
   let guidance =
     'This usually means the local database could not be opened. Try again — if it keeps ' +
-    'failing, close any other tabs running Gubbins (only one can hold the database at a time), ' +
+    'failing, close any other tabs running itemGubbins (only one can hold the database at a time), ' +
     'then reload. As a last resort, restart your browser.';
 
   if (lower.includes('quota') || lower.includes('storage') || lower.includes('space')) {
@@ -84,11 +84,11 @@ function describeBookingsLoadError(error: unknown): { reason: string; guidance: 
   } else if (lower.includes('private') || lower.includes('security') || lower.includes('denied')) {
     guidance =
       'Your browser is blocking local storage — this often happens in private/incognito windows. ' +
-      'Open Gubbins in a normal window and allow site data for this app, then try again.';
+      'Open itemGubbins in a normal window and allow site data for this app, then try again.';
   } else if (lower.includes('migrat') || lower.includes('schema') || lower.includes('version')) {
     guidance =
       'The database is mid-upgrade or its schema doesn’t match this version of the app. Make sure ' +
-      'every Gubbins tab is on the same version, close the others, then reload to finish the upgrade.';
+      'every itemGubbins tab is on the same version, close the others, then reload to finish the upgrade.';
   }
 
   return { reason, guidance };

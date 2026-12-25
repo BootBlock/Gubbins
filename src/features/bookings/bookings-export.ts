@@ -55,7 +55,7 @@ export function buildBookingsExport(
   });
 }
 
-/** Download file name for the bookings list, e.g. `gubbins-bookings-2026-07-25.csv`. */
+/** Download file name for the bookings list, e.g. `itemgubbins-bookings-2026-07-25.csv`. */
 export function bookingsExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('bookings', extension, date);
 }

@@ -12,7 +12,7 @@
  *     future change to that default reaches everyone who never overrode it. Shrinking a box
  *     back to its default size *removes* the entry rather than pinning today's default.
  *  2. **One key holds every box.** Heights are device-local UI trivia, so they share a
- *     single registered `gubbins:` key (see `lib/storage-keys.ts`) rather than one key per
+ *     single registered `itemgubbins:` key (see `lib/storage-keys.ts`) rather than one key per
  *     control — which would leave the registry unable to name them and the Danger Zone
  *     unable to clear them.
  *

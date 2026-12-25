@@ -1,7 +1,7 @@
 /**
  * Shared item-detail loader: an {@link Item} plus its relations, projected into the public
  * {@link ItemDetailDto}. Single-sourced so both the versioned HTTP API (`api/v1.ts`
- * `GET /api/v1/items/{id}`) and the MCP `gubbins_get_item` tool return the *same* shape from
+ * `GET /api/v1/items/{id}`) and the MCP `itemgubbins_get_item` tool return the *same* shape from
  * the *same* read path — never a fork. Strictly read-only: it only ever reads through the
  * app's repositories.
  */

@@ -1,7 +1,7 @@
 /**
  * Who is calling, and what may they do (issue #79, plan §1.3).
  *
- * The bridge used to authenticate with a single shared `GUBBINS_BRIDGE_TOKEN`: anyone holding
+ * The bridge used to authenticate with a single shared `ITEMGUBBINS_BRIDGE_TOKEN`: anyone holding
  * it got everything the env flags allowed, and every write was attributed to the System user
  * because there was nobody else it *could* be attributed to. That is replaced here. A token is
  * now minted per user in the app; this module resolves a presented one to the user who owns
@@ -19,7 +19,7 @@
  *
  * - **The env capability flags stay an outer bound.** {@link requiredPermissions} answers what a
  *   caller must hold; it never answers whether a route exists. A route disabled by
- *   `GUBBINS_BRIDGE_ALLOW_WRITES` (or push, events, HA…) is still a `404` for everyone, however
+ *   `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` (or push, events, HA…) is still a `404` for everyone, however
  *   permissive their role. Permissions can only ever narrow what the operator already enabled.
  *
  * - **A request is identified once, when it arrives.** That is the right granularity for every

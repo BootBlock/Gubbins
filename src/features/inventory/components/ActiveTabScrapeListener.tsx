@@ -5,7 +5,7 @@
  * pushes the result across the origin-verified §9 bridge, where it lands in
  * {@link useScrapeBridge}'s `incoming` map (unsolicited — the PWA never requested it). This
  * globally-mounted listener watches that map and, for each arriving scrape, opens the
- * **reviewable add-item dialog pre-filled** from the payload — Gubbins never auto-commits, so
+ * **reviewable add-item dialog pre-filled** from the payload — itemGubbins never auto-commits, so
  * the user always confirms. A failed scrape surfaces as an actionable toast instead.
  *
  * It deliberately **reuses the canonical add-item flow** ({@link CreateItemDialog}) rather than

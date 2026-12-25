@@ -8,7 +8,7 @@
  * Two kinds of group exist, because the settings surface itself has two shapes:
  *
  *  - a group that owns whole `localStorage` **keys** (the dashboard layout, saved searches), and
- *  - a group that owns named **fields inside** the `gubbins:preferences` blob (theme, units, …).
+ *  - a group that owns named **fields inside** the `itemgubbins:preferences` blob (theme, units, …).
  *
  * Every persisted preference field belongs to exactly one group, or is listed in
  * {@link NON_PORTABLE_PREF_FIELDS} as deliberately unexportable. A drift test pins that, so a
@@ -35,7 +35,7 @@ export type SettingsGroupId =
   | 'device';
 
 /** The `localStorage` key holding the main preferences blob (the field-owning groups' source). */
-export const PREFERENCES_KEY = 'gubbins:preferences';
+export const PREFERENCES_KEY = 'itemgubbins:preferences';
 
 export interface SettingsGroup {
   readonly id: SettingsGroupId;
@@ -141,7 +141,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     hintKey: 'backup.settingsGroup.dashboard.hint',
     defaultOn: true,
     liveSyncable: true,
-    storageKeys: ['gubbins:layout'],
+    storageKeys: ['itemgubbins:layout'],
     prefFields: [
       'navCountMetrics',
       'dashboardCommandPalette',
@@ -232,7 +232,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     hintKey: 'backup.settingsGroup.savedSearches.hint',
     defaultOn: true,
     liveSyncable: true,
-    storageKeys: ['gubbins:saved-searches'],
+    storageKeys: ['itemgubbins:saved-searches'],
   },
   {
     id: 'device',

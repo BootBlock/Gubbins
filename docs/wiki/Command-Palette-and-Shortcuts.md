@@ -1,6 +1,6 @@
 # Command palette & shortcuts
 
-Gubbins has a **command palette** for jumping anywhere and finding anything without hunting through
+itemGubbins has a **command palette** for jumping anywhere and finding anything without hunting through
 menus — the fast, keyboard-first way to drive the app.
 
 **Where to find it:** the quick-search / command palette, available from anywhere in the app.
@@ -17,7 +17,7 @@ Open the palette and start typing to:
   from wherever you are.
 - **Run common actions** quickly.
 
-It's the quickest route around Gubbins once you know your way — no reaching for the menu.
+It's the quickest route around itemGubbins once you know your way — no reaching for the menu.
 
 ### How item results are chosen
 
@@ -44,7 +44,7 @@ menu — so you pick the shortcut up naturally on your way to clicking the thing
 
 ## Keyboard shortcuts
 
-A single key press can take you straight to a screen or start a job. Gubbins ships with a small set
+A single key press can take you straight to a screen or start a job. itemGubbins ships with a small set
 of shortcuts and lets you change every one of them.
 
 ### The cheat sheet
@@ -116,7 +116,7 @@ Turning the **Keyboard shortcuts** switch off hands every key back to your brows
 
 Rather than rebinding a dozen rows by hand, pick a **shortcut scheme** and apply it:
 
-- **Gubbins default** — the set described above.
+- **itemGubbins default** — the set described above.
 - **Vim-flavoured** — `g`-prefixed sequences for every screen, `/` to search, and `i` / `o` for
   creating things.
 
@@ -133,16 +133,16 @@ Your shortcuts are saved on **this device**, and they're included in a
 
 > **⚠️ Heads-up**
 > A few keys belong to your browser and can't be reassigned: `F5` (reload), `F11` (fullscreen),
-> `F12` (developer tools), and chords like `Ctrl` + `W`. Gubbins will tell you if you try one.
+> `F12` (developer tools), and chords like `Ctrl` + `W`. itemGubbins will tell you if you try one.
 
 ## Keyboard & accessibility
 
-Gubbins is built to be driven by keyboard and assistive technology throughout:
+itemGubbins is built to be driven by keyboard and assistive technology throughout:
 
 - **Skip-to-content** link to bypass navigation.
 - **Focus trapping** in dialogs, with focus restored on close.
 - **Back closes a dialog** rather than the screen behind it — the device Back button or edge
-  swipe does what `Escape` does. See [[Installing Gubbins|Installing-Gubbins]].
+  swipe does what `Escape` does. See [[Installing itemGubbins|Installing-itemGubbins]].
 - **Arrow-key navigation** in the [[location tree|Locations-and-Stock]] and menus.
 - **Type-to-filter** in long dropdowns — [[choosing a location|Locations-and-Stock]], a category or
   a project is a few keystrokes rather than a long scroll.

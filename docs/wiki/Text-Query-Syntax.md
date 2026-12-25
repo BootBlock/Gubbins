@@ -99,7 +99,7 @@ deadstock:always
 ```
 
 > **💡 Tip**
-> Get one wrong and Gubbins lists the values it will accept, so you never have to guess.
+> Get one wrong and itemGubbins lists the values it will accept, so you never have to guess.
 
 The yes/no flags:
 
@@ -206,7 +206,7 @@ resistor -mfr:acme        resistors, but not the ones made by Acme
 > filters.
 
 > **ℹ️ Note**
-> If a term can't be understood, Gubbins tells you why rather than silently ignoring it — so a
+> If a term can't be understood, itemGubbins tells you why rather than silently ignoring it — so a
 > typo'd field name is easy to spot and fix.
 
 ## Related pages

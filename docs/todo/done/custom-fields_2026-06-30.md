@@ -82,7 +82,7 @@ per phase (§8.1), and **NEVER COMMIT SECRETS** (public repo). On top of that, t
   **before any work**, MUST: (1) verify its worktree base is current `main` and `git rebase main`
   if not (the harness may branch from an old commit); (2) if `node_modules` is absent, junction it
   from the main checkout via PowerShell `New-Item -ItemType Junction -Path node_modules -Target
-  P:\Source\TypeScript\Gubbins\node_modules` (Git Bash `mklink /J` mangles the flag); (3) confirm
+  P:\Source\TypeScript\itemGubbins\node_modules` (Git Bash `mklink /J` mangles the flag); (3) confirm
   the toolchain with `npx tsc -p tsconfig.app.json --noEmit` (build-mode `tsc -b` cannot write
   `.tsbuildinfo` through a junction). Strict file isolation: each agent touches **only** its
   surface files + their tests, and runs its own browser smoke step.
@@ -403,7 +403,7 @@ relevant) and report the result plainly.
 ```text
 Plan complete — no continuation.
 
-The Gubbins custom-field-templates plan (docs/todo/done/custom-fields_2026-06-30.md) is FINISHED. All
+The itemGubbins custom-field-templates plan (docs/todo/done/custom-fields_2026-06-30.md) is FINISHED. All
 four phases are implemented, reviewed and merged to main:
 
 - Phase 69 — migration squash → single v1-initial baseline (merged 6275c36)

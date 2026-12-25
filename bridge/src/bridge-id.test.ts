@@ -59,7 +59,7 @@ describe('deriveBridgeId', () => {
   });
 
   it('falls back to a fixed label when the hostname yields nothing usable', () => {
-    expect(deriveBridgeId('...', 9000)).toBe('gubbins-bridge-9000');
+    expect(deriveBridgeId('...', 9000)).toBe('itemgubbins-bridge-9000');
   });
 
   it('distinguishes two bridges on the same machine by port', () => {
@@ -103,6 +103,6 @@ describe('resolveBridgeId', () => {
     });
     expect(io.written).toEqual([]);
     expect(io.warnings).toHaveLength(1);
-    expect(io.warnings[0]).toContain('GUBBINS_BRIDGE_ID');
+    expect(io.warnings[0]).toContain('ITEMGUBBINS_BRIDGE_ID');
   });
 });

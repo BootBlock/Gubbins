@@ -4,7 +4,7 @@
  *
  * `records.ts` builds the announcement that lets Home Assistant find *the bridge*; this module
  * reads the announcements Home Assistant itself makes, so the operator does not have to type
- * `GUBBINS_BRIDGE_HA_URL` by hand and find out it was wrong at startup.
+ * `ITEMGUBBINS_BRIDGE_HA_URL` by hand and find out it was wrong at startup.
  *
  * It is **pure and dependency-free**: it encodes one query buffer, decodes response buffers, and
  * folds them into an immutable {@link DiscoveryState}. No sockets and no I/O — those live in
@@ -12,7 +12,7 @@
  * across several datagrams, the URL preference order) is trivially unit-testable.
  *
  * **A discovered address is a suggestion, not a trust decision.** It only ever supplies a
- * *default* for a URL the operator left unset; an explicit `GUBBINS_BRIDGE_HA_URL` always wins,
+ * *default* for a URL the operator left unset; an explicit `ITEMGUBBINS_BRIDGE_HA_URL` always wins,
  * the operator's own access token is still required, and the bridge's Home Assistant access stays
  * read-only regardless of how the address was found.
  */
@@ -207,7 +207,7 @@ export interface HaDiscoveryPlan {
  * Decide whether to look for Home Assistant. Three gates: the Home Assistant read path must be on
  * at all, discovery must be **opted into** (consistent with every other network-touching feature —
  * nothing listens or probes the LAN unless the operator said so), and the URL must actually be
- * unset — an explicit `GUBBINS_BRIDGE_HA_URL` always wins, so discovery is pure convenience.
+ * unset — an explicit `ITEMGUBBINS_BRIDGE_HA_URL` always wins, so discovery is pure convenience.
  */
 export function resolveHaDiscoveryPlan({
   homeAssistant,

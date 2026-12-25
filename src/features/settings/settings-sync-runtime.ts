@@ -23,6 +23,7 @@ import { usePreferencesStore } from '@/state/stores/usePreferencesStore';
 import { useLayoutStore } from '@/state/stores/useLayoutStore';
 import { useSavedSearchesStore } from '@/features/search/useSavedSearchesStore';
 import { PREFERENCES_KEY } from '@/features/backup/settings-groups';
+import { areStoredSettingsHeld } from '@/lib/persist';
 import { parsePersistedBlob, serialisePersistedBlob } from '@/lib/persisted-state';
 import {
   isSharedSettingField,
@@ -82,8 +83,8 @@ function adaptStore<T extends object>(store: PersistedZustandStore<T>): SharedSe
  */
 export const SHARED_SETTINGS_STORES: Readonly<Record<string, SharedSettingsStore>> = {
   [PREFERENCES_KEY]: adaptStore(usePreferencesStore),
-  'gubbins:layout': adaptStore(useLayoutStore),
-  'gubbins:saved-searches': adaptStore(useSavedSearchesStore),
+  'itemgubbins:layout': adaptStore(useLayoutStore),
+  'itemgubbins:saved-searches': adaptStore(useSavedSearchesStore),
 };
 
 /** The database operations this module needs, so tests can drive it without a driver. */
@@ -136,6 +137,8 @@ function readStoredBlob(storageKey: string): string | null {
 }
 
 function writeStoredBlob(storageKey: string, value: string): boolean {
+  // The restored settings wait there for the reload, and this patch belongs to the database before them.
+  if (areStoredSettingsHeld()) return false;
   try {
     localStorage.setItem(storageKey, value);
     return true;
@@ -226,7 +229,7 @@ export function applySharedSettings(): Promise<number> {
       // Names only, never values: this goes to the console, and a preference's value can be the
       // user's own letterhead text. A dropped row costs that one preference and nothing else.
       console.warn(
-        `[gubbins] ignored ${plan.rejected.length} shared setting(s) that did not match this build's shape:`,
+        `[itemgubbins] ignored ${plan.rejected.length} shared setting(s) that did not match this build's shape:`,
         plan.rejected.join(', '),
       );
     }
@@ -252,7 +255,7 @@ export function flushSettingsSync(): Promise<void> {
 function reportPublishFailure(error: unknown): void {
   // A failed publish is not worth interrupting the user for: the preference is already saved
   // locally, and the next change (or the next time sharing is switched on) republishes it.
-  console.error('[gubbins] could not publish a shared setting', error);
+  console.error('[itemgubbins] could not publish a shared setting', error);
 }
 
 /** The device-local preferences that decide *what* is shared rather than being shared themselves. */

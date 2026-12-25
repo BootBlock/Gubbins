@@ -1,7 +1,7 @@
 /**
  * skew — the pure arithmetic behind the device-clock correction (issue #326).
  *
- * Every "is this expired / overdue / due / idle" judgement in Gubbins resolves to
+ * Every "is this expired / overdue / due / idle" judgement in itemGubbins resolves to
  * {@link import('@/lib/clock').nowMs}, which used to be the raw system clock. A device whose
  * clock is a week fast therefore marked unexpired stock expired, fired maintenance early and
  * showed loans overdue — silently, because nothing measured the error. This module turns a raw

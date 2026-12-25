@@ -7,7 +7,7 @@
  * the same reshaping problem, so it rides the same seam. A migration mapper is a pure
  * **field-mapping** that sits in *front* of the existing generalised-import pipeline:
  * given the already parsed header + data-row matrix (from {@link extractImport} in
- * `text-import.ts`), it rewrites the columns into the canonical Gubbins fields the shared
+ * `text-import.ts`), it rewrites the columns into the canonical itemGubbins fields the shared
  * {@link buildImportPlanFromRows} already understands, and folds every column it does
  * *not* recognise into a single `notes` column with a clear provenance line — so nothing
  * is silently mis-mapped and no source data is lost.
@@ -17,7 +17,7 @@
  * `buildImportPlanFromRows` → `applyCatalogImportPlan` pipeline, so there is no second
  * import path, no new SQL, and every existing guard still applies.
  *
- * Category assignment is intentionally *not* mapped: Gubbins categories are referenced by
+ * Category assignment is intentionally *not* mapped: itemGubbins categories are referenced by
  * id (with per-category custom fields), and the source tools export a category *name*
  * with no stable id. Rather than fabricate a dangling category reference, a source's
  * category/group column is folded into the provenance notes so the information survives
@@ -34,7 +34,7 @@ import { CATALOG_FIELD_LABELS, type CatalogField, type ColumnMapping } from '../
 /** The migration sources understood by the importer. */
 export type MigrationSourceId = 'homebox' | 'grocy' | 'sortly' | 'snipeit' | 'inventree' | 'lcsc';
 
-/** One field-mapping rule: any of `keys` (normalised) maps to the Gubbins `target`. */
+/** One field-mapping rule: any of `keys` (normalised) maps to the itemGubbins `target`. */
 interface FieldRule {
   readonly keys: readonly string[];
   readonly target: CatalogField;
@@ -270,7 +270,7 @@ function composeNotes(
 }
 
 /**
- * Reshape a parsed export from `sourceId` into the canonical Gubbins field matrix.
+ * Reshape a parsed export from `sourceId` into the canonical itemGubbins field matrix.
  *
  * Recognised columns become canonical fields (each target claimed once, first column
  * wins); asset-oriented sources with no quantity column gain a synthetic quantity of 1;

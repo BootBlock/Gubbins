@@ -34,21 +34,23 @@ import {
   RestorePointError,
   RestorePointNotSavedError,
   captureRestorePoint,
+  UnrepairedRestorePointError,
+  clearLocalAppState,
   downloadJsonDump,
   downloadRawSqlite,
   hardResetLocalData,
   isSqliteFile,
   overwriteDatabaseFile,
   restoreRawSqlite,
-  StaleJournalError,
 } from './safe-mode-actions';
 import { setStorageOutcomeObserver } from '@/features/storage/exhaustion';
 import { SAHPOOL_DIRECTORY } from '@/db/db-storage';
+import { SimulatedOpfs } from '@/test/simulated-opfs';
 import { readDbPresence, writeDbPresence } from '@/db/db-presence';
 import { SQLITE_MAGIC } from '@/db/sqlite-header';
 import type { SafeSave } from '@/lib/save-file';
 
-const RESTORE_POINT_NAME = 'gubbins-restore-point-20260719-120000.sqlite';
+const RESTORE_POINT_NAME = 'itemgubbins-restore-point-20260719-120000.sqlite';
 
 /**
  * The restore point's destination (issue #502). Defaults to the browsers that *cannot* report a
@@ -114,20 +116,25 @@ type OpfsFailure = 'write' | 'close' | 'remove';
  */
 function mockOpfs(
   size: number | 'absent' | 'unreadable',
-  options: { failAt?: OpfsFailure; sahPool?: boolean } = {},
+  options: { failAt?: OpfsFailure; sahPool?: boolean; journal?: boolean } = {},
 ): string[] {
   const events: string[] = [];
   const failWith = (message: string, name: string) => {
     throw new DOMException(message, name);
   };
-  const getFileHandle = vi.fn(async (_name: string, opts?: { create?: boolean }) => {
+  const getFileHandle = vi.fn(async (name: string, opts?: { create?: boolean }) => {
     // Only the read path can be missing/unreadable; the overwrite always opens with `create`.
     if (!opts?.create) {
       if (size === 'absent') throw new DOMException('No such file.', 'NotFoundError');
       if (size === 'unreadable') throw new DOMException('Access denied.', 'NoModificationAllowedError');
+      if (name.endsWith('-journal') && !options.journal) failWith('No such file.', 'NotFoundError');
     }
     return {
-      getFile: async () => new File([new Uint8Array(typeof size === 'number' ? size : 0)], 'gubbins.sqlite3'),
+      getFile: async () =>
+        new File(
+          [typeof size === 'number' && size > 0 ? sqliteBytes(size).slice() : ''],
+          'itemgubbins.sqlite3',
+        ),
       createWritable: async () => ({
         write: vi.fn(async () => {
           if (options.failAt === 'write') failWith('Quota exceeded.', 'QuotaExceededError');
@@ -153,7 +160,8 @@ function mockOpfs(
     if (!options.sahPool || name !== SAHPOOL_DIRECTORY) {
       failWith('No such directory.', 'NotFoundError');
     }
-    return {};
+    // Its slots cannot be read while the worker has them open.
+    return { getDirectoryHandle: async () => failWith('In use.', 'NoModificationAllowedError') };
   });
   vi.stubGlobal('navigator', {
     storage: { getDirectory: async () => ({ getFileHandle, getDirectoryHandle, removeEntry }) },
@@ -186,22 +194,22 @@ beforeEach(() => {
 
 describe('captureRestorePoint (issue #198)', () => {
   it('saves the current database before it can be overwritten', async () => {
-    expect(await captureRestorePoint(anchorSave())).toBe(true);
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-restore-point-'),
+      expect.stringContaining('itemgubbins-restore-point-'),
       expect.any(Blob),
     );
   });
 
   it('reports nothing captured when there is no database yet — which is not a failure', async () => {
     mockOpfs('absent');
-    expect(await captureRestorePoint(anchorSave())).toBe(false);
+    expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
   it('reports nothing captured for an empty database file', async () => {
     mockOpfs(0);
-    expect(await captureRestorePoint(anchorSave())).toBe(false);
+    expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
@@ -210,6 +218,47 @@ describe('captureRestorePoint (issue #198)', () => {
     // would let the restore overwrite real data with no copy behind it.
     mockOpfs('unreadable');
     await expect(captureRestorePoint(anchorSave())).rejects.toThrow(/access denied/i);
+  });
+});
+
+describe('a database whose last change was interrupted', () => {
+  it('has the change rolled back by the worker, because the file alone may be torn', async () => {
+    mockOpfs(4096, { journal: true });
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(8192), repaired: true });
+
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
+    expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(8192);
+  });
+
+  it.each([
+    ['the worker fails', () => readDatabaseFile.mockRejectedValue(new Error('worker is gone'))],
+    [
+      'the journal cannot be applied',
+      () => readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(4096), repaired: false }),
+    ],
+  ])(
+    'is still saved when %s, and nothing is overwritten until the user accepts that copy',
+    async (_, fail) => {
+      const events = mockOpfs(4096, { journal: true });
+      fail();
+
+      await expect(
+        restoreRawSqlite(sqliteFile(), { force: true, save: anchorSave() }),
+      ).rejects.toBeInstanceOf(UnrepairedRestorePointError);
+      expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
+      expect(events).toEqual([]);
+
+      await restoreRawSqlite(sqliteFile(), { acceptUnrepairedCopy: true, save: anchorSave() });
+      expect(events).toContain('close');
+    },
+  );
+
+  it('is downloaded with word of whether it could be repaired', async () => {
+    expect(await downloadRawSqlite()).toEqual({ repaired: true });
+
+    exportBinary.mockRejectedValueOnce(new Error('disk I/O error'));
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(), repaired: false });
+    expect(await downloadRawSqlite()).toEqual({ repaired: false });
   });
 });
 
@@ -226,7 +275,7 @@ describe('captureRestorePoint — the copy has to prove it landed (issue #502)',
     // `verifiedSave` throws if its acknowledgement is reached — a File System Access write that
     // closed cleanly is the answer, and asking again would be noise on every desktop restore.
     const written: Blob[] = [];
-    expect(await captureRestorePoint(verifiedSave((blob) => written.push(blob)))).toBe(true);
+    expect(await captureRestorePoint(verifiedSave((blob) => written.push(blob)))).toEqual({ repaired: true });
     expect(written).toHaveLength(1);
     expect(downloadBlob).not.toHaveBeenCalled();
   });
@@ -314,6 +363,27 @@ describe('restoreRawSqlite (issue #198)', () => {
   });
 });
 
+describe('restoreRawSqlite — the reload', () => {
+  const reload = vi.fn();
+  beforeEach(() => {
+    reload.mockClear();
+    vi.stubGlobal('location', { reload });
+  });
+
+  it('reloads by itself after a clean restore', async () => {
+    mockOpfs(4096);
+    expect(await restoreRawSqlite(sqliteFile(), { save: anchorSave() })).toMatchObject({ unfinished: false });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the reload to the user when the last step did not finish', async () => {
+    // The user must close the other tabs first, because one of them can have the old file open.
+    mockOpfs(4096, { failAt: 'remove' });
+    expect(await restoreRawSqlite(sqliteFile(), { save: anchorSave() })).toMatchObject({ unfinished: true });
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
 describe('restoreRawSqlite — schema baseline (issue #501)', () => {
   it('refuses an intact database built by another version and touches nothing', async () => {
     // The bug this closes: the file passes every structural check, so the old code overwrote a
@@ -345,15 +415,18 @@ describe('overwriteDatabaseFile (issue #203)', () => {
     // A hot rollback journal is the only thing that can repair the current database, so it
     // must outlive every step that could still fail. The `-shm` removal is absent here, which
     // is the ordinary case after a clean shutdown rather than a failure.
-    const events = mockOpfs(4096);
+    const opfs = new SimulatedOpfs();
+    opfs.write('itemgubbins.sqlite3', 'previous');
+    opfs.write('itemgubbins.sqlite3-journal', 'log');
+    opfs.install();
 
     await overwriteDatabaseFile(sqliteBytes());
 
-    expect(events).toEqual([
-      'write',
-      'close',
-      'remove:gubbins.sqlite3-journal',
-      'remove:gubbins.sqlite3-wal',
+    expect(opfs.log).toEqual([
+      'write itemgubbins.sqlite3.restored',
+      'remove itemgubbins.sqlite3-journal',
+      'remove itemgubbins.sqlite3',
+      'move itemgubbins.sqlite3.restored -> itemgubbins.sqlite3',
     ]);
   });
 
@@ -386,21 +459,23 @@ describe('overwriteDatabaseFile (issue #203)', () => {
     }
   });
 
-  it('raises a sidecar removal that fails for a reason other than absence', async () => {
+  it('reports a sidecar removal that fails for a reason other than absence', async () => {
     // The new database is on disk but an old journal survives beside it — replaying that over
     // the fresh file is exactly the corruption the caller must not reload into.
     mockOpfs(4096, { failAt: 'remove' });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: true });
+    // The user reads only what to do, so the log is where the file and the cause are.
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('itemgubbins.sqlite3-journal'),
+      expect.objectContaining({ name: 'NoModificationAllowedError' }),
+    );
   });
 
-  it('names the sidecar it could not remove, and keeps the cause', async () => {
-    mockOpfs(4096, { failAt: 'remove' });
-
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toMatchObject({
-      sidecar: 'gubbins.sqlite3-journal',
-      cause: expect.objectContaining({ name: 'NoModificationAllowedError' }),
-    });
+  it('says that nothing is left to do after a clean write', async () => {
+    mockOpfs(4096);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: false });
   });
 
   /**
@@ -431,7 +506,7 @@ describe('overwriteDatabaseFile (issue #203)', () => {
       unacknowledgedLoss: { detectedAt: 2, lastSeenAt: 1, lastKnownItems: 42 },
     });
 
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: true });
 
     expect(readDbPresence()?.unacknowledgedLoss).toBeNull();
   });
@@ -450,20 +525,33 @@ describe('overwriteDatabaseFile (issue #203)', () => {
 describe('the opfs-sahpool fallback VFS (issue #255)', () => {
   it('captures the restore point through the worker, since no directory handle can reach it', async () => {
     mockOpfs('absent', { sahPool: true });
-    readDatabaseFile.mockResolvedValue(sqliteBytes());
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(), repaired: true });
 
-    expect(await captureRestorePoint(anchorSave())).toBe(true);
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-restore-point-'),
+      expect.stringContaining('itemgubbins-restore-point-'),
       expect.any(Blob),
     );
   });
 
-  it('reports nothing captured when the pool holds no database', async () => {
-    mockOpfs('absent', { sahPool: true });
-    readDatabaseFile.mockResolvedValue(null);
+  it('captures the pool, not the new database an old copy of the app made beside it', async () => {
+    // Keep in the pool a slot that nothing can read, as it is while the worker has it open.
+    const opfs = new SimulatedOpfs();
+    opfs.write('gubbins.sqlite3', 'typed in the old app');
+    opfs.write(`${SAHPOOL_DIRECTORY}/.opaque`, 'unreadable');
+    opfs.install();
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(4096), repaired: true });
 
-    expect(await captureRestorePoint(anchorSave())).toBe(false);
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired: true });
+    expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
+  });
+
+  it('reports nothing captured when the pool holds no database', async () => {
+    const opfs = new SimulatedOpfs();
+    opfs.write(`${SAHPOOL_DIRECTORY}/.opaque/slot`, new Uint8Array(4096));
+    opfs.install();
+
+    expect(await captureRestorePoint(anchorSave())).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
@@ -483,11 +571,42 @@ describe('the opfs-sahpool fallback VFS (issue #255)', () => {
     expect(order).toEqual(['write', 'dispose']);
   });
 
-  it('still raises a sidecar the worker could not clear', async () => {
+  it('still reports a sidecar the worker could not clear', async () => {
     mockOpfs('absent', { sahPool: true });
-    writeDatabaseFile.mockResolvedValue({ staleSidecar: 'gubbins.sqlite3-journal' });
+    writeDatabaseFile.mockResolvedValue({ staleSidecar: 'itemgubbins.sqlite3-journal' });
 
-    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toBeInstanceOf(StaleJournalError);
+    expect(await overwriteDatabaseFile(sqliteBytes())).toEqual({ unfinished: true });
+  });
+
+  it.each([
+    ['is stored all the same', true],
+    ['is not stored', false],
+  ])('says the truth when the worker fails and the new database %s', async (_, isStored) => {
+    // An answer that never came must not cost the photos and the settings that belong to this database.
+    mockOpfs('absent', { sahPool: true });
+    const opfs = new SimulatedOpfs();
+    opfs.write('itemgubbins.sqlite3', sqliteBytes(isStored ? 8192 : 4096));
+    writeDatabaseFile.mockImplementation(async () => {
+      opfs.install();
+      throw new Error('The database worker did not answer.');
+    });
+    const restored = overwriteDatabaseFile(sqliteBytes());
+    if (isStored) expect(await restored).toEqual({ unfinished: true });
+    else await expect(restored).rejects.toThrow('did not answer');
+  });
+
+  it('does not call a database restored when a journal beside it cannot be applied', async () => {
+    mockOpfs('absent', { sahPool: true });
+    const opfs = new SimulatedOpfs();
+    opfs.write('itemgubbins.sqlite3', sqliteBytes());
+    opfs.write('itemgubbins.sqlite3-journal', 'left behind');
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(), repaired: false });
+    writeDatabaseFile.mockImplementation(async () => {
+      opfs.install();
+      throw new Error('The database worker did not answer.');
+    });
+    await expect(overwriteDatabaseFile(sqliteBytes())).rejects.toThrow('did not answer');
+    expect(readDatabaseFile).toHaveBeenCalled();
   });
 
   it('writes through the worker on a fresh install too — only it knows which VFS will boot', async () => {
@@ -533,12 +652,43 @@ describe('the extraction rescues after a worker crash (issue #503)', () => {
     expect(downloadBlob).toHaveBeenCalledWith(expect.stringContaining('.sqlite'), expect.any(Blob));
   });
 
+  it('downloads the file as it is stored when the database does not open', async () => {
+    exportBinary.mockRejectedValueOnce(new Error('could not be repaired'));
+    readDatabaseFile.mockResolvedValue({ bytes: sqliteBytes(4096), repaired: true });
+
+    await downloadRawSqlite();
+    expect((downloadBlob.mock.calls[0][1] as Blob).size).toBe(4096);
+
+    // With nothing stored, the reason that it did not open is what the user needs to see.
+    exportBinary.mockRejectedValueOnce(new Error('could not be repaired'));
+    mockOpfs('absent');
+    await expect(downloadRawSqlite()).rejects.toThrow('could not be repaired');
+  });
+
+  it.each([
+    ['whole', {}, true],
+    ['perhaps torn', { 'itemgubbins.sqlite3-journal': 'log' }, false],
+  ])('copies the file from here when no worker can start (it is %s)', async (_, journal, repaired) => {
+    const opfs = new SimulatedOpfs();
+    for (const [name, text] of Object.entries({ 'itemgubbins.sqlite3': 'data', ...journal })) {
+      opfs.write(name, text);
+    }
+    opfs.install();
+    const dead = new Error('The database worker did not load.');
+    exportBinary.mockRejectedValueOnce(dead);
+    readDatabaseFile.mockRejectedValue(dead);
+
+    expect(await downloadRawSqlite()).toEqual({ repaired });
+    expect(await (downloadBlob.mock.calls[0][1] as Blob).text()).toBe('data');
+    expect(await captureRestorePoint(anchorSave())).toEqual({ repaired });
+  });
+
   it('exports the JSON dump through a driver whose dead worker has been replaced', async () => {
     await downloadJsonDump();
 
     expect(getRescueDatabaseDriver).toHaveBeenCalled();
     expect(downloadBlob).toHaveBeenCalledWith(
-      expect.stringContaining('gubbins-safe-export-'),
+      expect.stringContaining('itemgubbins-safe-export-'),
       expect.any(Blob),
     );
   });
@@ -555,5 +705,16 @@ describe('isSqliteFile (§3 raw restore guard)', () => {
 
   it('rejects a truncated file shorter than the header', () => {
     expect(isSqliteFile(new Uint8Array([0x53, 0x51, 0x4c]))).toBe(false);
+  });
+});
+
+describe('clearLocalAppState', () => {
+  it('deletes the sync folder store, under the current name and the former one', async () => {
+    const deleteDatabase = vi.fn();
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+
+    await clearLocalAppState();
+
+    expect(deleteDatabase.mock.calls).toEqual([['itemgubbins-fs'], ['gubbins-fs']]);
   });
 });

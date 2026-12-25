@@ -283,13 +283,13 @@ describe('items export — the chosen file format reaches the download', () => {
 
   it('defaults to CSV when no file format is chosen, as it always did', async () => {
     const { name, blob } = await exportItems(undefined);
-    expect(name).toMatch(/^gubbins-items-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(name).toMatch(/^itemgubbins-items-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(blob.type).toContain('text/csv');
   });
 
   it('names the file for the chosen format rather than always .csv', async () => {
     const { name } = await exportItems('markdown');
-    expect(name).toMatch(/^gubbins-items-\d{4}-\d{2}-\d{2}\.md$/);
+    expect(name).toMatch(/^itemgubbins-items-\d{4}-\d{2}-\d{2}\.md$/);
   });
 
   it('types the Blob for the chosen format rather than always text/csv', async () => {
@@ -462,7 +462,7 @@ describe('runExport is inside the permission boundary (issue #429)', () => {
       .setResolved({ mode: 'granted', grants: new Set(['reports:read', 'export:run']) }, 'user-1');
 
     await expect(runExport('REPORTS', { includeInactive: false, reportKind: 'SPEND' })).resolves.toContain(
-      'gubbins-report-',
+      'itemgubbins-report-',
     );
   });
 });

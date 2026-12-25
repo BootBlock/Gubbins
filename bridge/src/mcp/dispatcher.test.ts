@@ -64,7 +64,7 @@ describe('initialize', () => {
     };
     expect(result.protocolVersion).toBe('2025-06-18');
     expect(result.capabilities.tools).toBeDefined();
-    expect(result.serverInfo.name).toBe('gubbins-bridge-mcp');
+    expect(result.serverInfo.name).toBe('itemgubbins-bridge-mcp');
   });
 
   it('agrees to every revision it claims to support', async () => {
@@ -106,12 +106,12 @@ describe('tools/list', () => {
     const res = await call({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const { tools } = res.result as { tools: { name: string; inputSchema: unknown }[] };
     expect(tools.map((t) => t.name)).toEqual([
-      'gubbins_search',
-      'gubbins_where_is',
-      'gubbins_get_item',
-      'gubbins_list_locations',
-      'gubbins_list_categories',
-      'gubbins_list_capabilities',
+      'itemgubbins_search',
+      'itemgubbins_where_is',
+      'itemgubbins_get_item',
+      'itemgubbins_list_locations',
+      'itemgubbins_list_categories',
+      'itemgubbins_list_capabilities',
     ]);
     expect(tools[0]!.inputSchema).toBeDefined();
   });
@@ -123,7 +123,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 3,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: { q: 'ESP32 Dev Board' } },
+      params: { name: 'itemgubbins_search', arguments: { q: 'ESP32 Dev Board' } },
     });
     const result = res.result as {
       content: { type: string; text: string }[];
@@ -146,7 +146,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 3,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: { q: 'ESP32 Dev Board' } },
+      params: { name: 'itemgubbins_search', arguments: { q: 'ESP32 Dev Board' } },
     });
     const result = (res as JsonRpcResponse).result as { content: { text: string }[] };
     // A healthy call keeps its single data block — the very first block is the JSON payload.
@@ -158,7 +158,7 @@ describe('tools/call', () => {
     const staleReport = summarizeSnapshotHealth({
       ...HEALTHY_RELOAD,
       consecutiveFailures: 5,
-      lastError: "ENOENT: no such file or directory, open '/srv/gubbins-sync.json'",
+      lastError: "ENOENT: no such file or directory, open '/srv/itemgubbins-sync.json'",
       lastErrorAt: '2026-06-29T00:05:00.000Z',
       lastSuccessAt: '2026-06-29T00:00:00.000Z',
     });
@@ -167,7 +167,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 3,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: { q: 'ESP32 Dev Board' } },
+      params: { name: 'itemgubbins_search', arguments: { q: 'ESP32 Dev Board' } },
     });
     const result = (res as JsonRpcResponse).result as {
       content: { type: string; text: string }[];
@@ -177,7 +177,7 @@ describe('tools/call', () => {
     // Caveat first (so the model reads it before the data), then the untouched data block.
     expect(result.content).toHaveLength(2);
     expect(result.content[0]!.text).toContain('out of date');
-    expect(result.content[0]!.text).not.toContain('/srv/gubbins-sync.json'); // redacted
+    expect(result.content[0]!.text).not.toContain('/srv/itemgubbins-sync.json'); // redacted
     expect(JSON.parse(result.content[1]!.text).matches[0].id).toBe('item-esp32');
     // The structured payload stays clean — staleness is metadata about the answer, not part of it.
     expect(result.structuredContent).not.toHaveProperty('stale');
@@ -189,7 +189,7 @@ describe('tools/call', () => {
     // A write executes against a freshly-read snapshot, not the watcher's stale read driver, so its
     // confirmation must not carry the read-staleness caveat.
     const writeTool: McpTool = {
-      name: 'gubbins_pretend_write',
+      name: 'itemgubbins_pretend_write',
       mutates: true,
       description: 'A stand-in mutating tool.',
       inputSchema: { type: 'object', additionalProperties: false },
@@ -218,7 +218,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 4,
       method: 'tools/call',
-      params: { name: 'gubbins_get_item', arguments: { id: 'nope' } },
+      params: { name: 'itemgubbins_get_item', arguments: { id: 'nope' } },
     });
     const result = res.result as { isError: boolean; structuredContent: { found: boolean } };
     expect(result.isError).toBe(false);
@@ -227,7 +227,7 @@ describe('tools/call', () => {
 
   it('logs the real reason for an unexpected tool failure without leaking it (issue #568)', async () => {
     const broken: McpTool = {
-      name: 'gubbins_pretend_broken',
+      name: 'itemgubbins_pretend_broken',
       description: 'A stand-in tool that throws.',
       inputSchema: { type: 'object', additionalProperties: false },
       run: async () => {
@@ -251,7 +251,7 @@ describe('tools/call', () => {
     expect(result.isError).toBe(true);
     expect(result.content[0]!.text).toBe('The tool failed to run.');
     expect(logged).toHaveLength(1);
-    expect(logged[0]).toContain('gubbins_pretend_broken');
+    expect(logged[0]).toContain('itemgubbins_pretend_broken');
     expect(logged[0]).toContain('no such column: widget_id');
   });
 
@@ -265,7 +265,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 7,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: {} },
+      params: { name: 'itemgubbins_search', arguments: {} },
     });
     expect(logged).toEqual([]);
   });
@@ -275,7 +275,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 5,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: {} },
+      params: { name: 'itemgubbins_search', arguments: {} },
     });
     const result = res.result as { isError: boolean; content: { text: string }[] };
     expect(result.isError).toBe(true);
@@ -287,7 +287,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 6,
       method: 'tools/call',
-      params: { name: 'gubbins_delete_everything', arguments: {} },
+      params: { name: 'itemgubbins_delete_everything', arguments: {} },
     });
     expect(res.error?.code).toBe(-32602);
   });
@@ -303,7 +303,7 @@ describe('tools/call', () => {
       jsonrpc: '2.0',
       id: 8,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: { q: 'M3' } },
+      params: { name: 'itemgubbins_search', arguments: { q: 'M3' } },
     });
     expect((res!.result as { isError: boolean }).isError).toBe(true);
   });
@@ -342,7 +342,7 @@ describe('protocol guards', () => {
 describe('the tool list is the only gate', () => {
   /** A stand-in for an opt-in tool that was NOT built (e.g. writes disabled). */
   const absentTool: McpTool = {
-    name: 'gubbins_absent',
+    name: 'itemgubbins_absent',
     description: 'Never included in the dispatcher’s tool list.',
     inputSchema: { type: 'object', additionalProperties: false },
     run: async () => ({ ran: true }),
@@ -384,7 +384,7 @@ describe('the tool list is the only gate', () => {
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name: 'gubbins_search', arguments: { q: 'bolt' } },
+      params: { name: 'itemgubbins_search', arguments: { q: 'bolt' } },
     });
     expect(response!.error?.message).toMatch(/Unknown tool/);
   });

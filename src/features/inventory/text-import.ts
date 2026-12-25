@@ -607,7 +607,7 @@ export function extractImport(text: string, options: ExtractImportOptions = {}):
 
 /**
  * Reshape a tabular {@link ImportExtraction} through a named migration mapper (Homebox,
- * Grocy, …) so another tool's export columns become the canonical Gubbins fields the
+ * Grocy, …) so another tool's export columns become the canonical itemGubbins fields the
  * shared plan builder understands. A no-op for a free-form line list or an empty
  * extraction (neither has source columns to remap). The returned extraction carries an
  * *explicit* mapping (`isTabular: true`), so the pipeline maps by it directly rather than

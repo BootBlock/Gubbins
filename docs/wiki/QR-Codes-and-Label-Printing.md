@@ -8,7 +8,7 @@ Inventory tools, once the **Label printing** capability is enabled ([[Modular UI
 
 ## Per-item QR codes
 
-Every item can produce a **deep-link QR code** — scanning it opens that exact item in Gubbins.
+Every item can produce a **deep-link QR code** — scanning it opens that exact item in itemGubbins.
 Stick one on the thing itself (or its box) and you've got an instant link between the physical
 object and its record.
 
@@ -17,12 +17,12 @@ object and its record.
 On a supported phone you can also write an item's link to a **blank NFC tag** — a cheap sticker
 you can hide inside a bin's lid or under a shelf. Open an item's **Print label** dialog and tap
 **Write to tag**, then hold a blank tag flat against the back of your phone until it saves. From
-then on, a tap of that tag opens the item in Gubbins, exactly like scanning its QR code — no
+then on, a tap of that tag opens the item in itemGubbins, exactly like scanning its QR code — no
 line-of-sight, no camera, no need to find the printed label.
 
 > **💡 Tip**
 > NFC shines where a camera struggles: a closed component bin, a densely-packed drawer, or dim
-> light. Tap the outside of the bin and Gubbins opens the item inside.
+> light. Tap the outside of the bin and itemGubbins opens the item inside.
 
 > **ℹ️ Note**
 > Writing tags needs a device with **Web NFC** — currently Android phones using a Chromium-based
@@ -33,7 +33,7 @@ line-of-sight, no camera, no need to find the printed label.
 
 ## Batch label sheets
 
-Need lots of labels at once? Gubbins lays out a **printable A4 sheet** of QR labels you can run
+Need lots of labels at once? itemGubbins lays out a **printable A4 sheet** of QR labels you can run
 off in one go — perfect for labelling a new storage system or a batch of assets.
 
 > **💡 Tip**
@@ -52,7 +52,7 @@ or *Plain paper* for the first entry.
 
 - **Plain paper** — the default. Labels are laid out generously across a blank sheet with a faint
   outline round each one to cut along.
-- **A named sticker sheet** — pick the one that matches the packet in your printer. Gubbins then
+- **A named sticker sheet** — pick the one that matches the packet in your printer. itemGubbins then
   uses that sheet's own columns, rows, margins and gutters, so every label lands squarely on a
   sticker rather than across the gap between two.
 - **Custom…** — enter the columns, rows, page margins and gutters yourself, for stock that isn't
@@ -78,7 +78,7 @@ dialog. Two of its settings undo the layout:
   the option that does not override the page). *Minimum* or *None* moves the grid on the page.
 
 The same goes for a **Custom…** grid: stock the list does not carry needs the settings to be right
-just as much, with no preset to fall back on. Gubbins cannot see or set either one — the browser
+just as much, with no preset to fall back on. itemGubbins cannot see or set either one — the browser
 applies them to the finished page — so it says so in the print dialog whenever you choose anything
 other than plain paper.
 
@@ -109,7 +109,7 @@ other than plain paper.
   exact physical size**, for a thermal or die-cut label printer of the kind that feeds pre-cut
   labels off a roll.
 
-Gubbins keeps a small **safe margin** clear at every edge of a die-cut label, and nothing is
+itemGubbins keeps a small **safe margin** clear at every edge of a die-cut label, and nothing is
 printed into it. Labels drift a fraction of a millimetre as the roll feeds, and the die itself is
 cut to a tolerance, so a design laid out right to the edge loses whatever the drift happens to be —
 a clipped corner off the QR code, or the last letter of a name. The margin absorbs that; the label
@@ -118,7 +118,7 @@ is still printed at the full size you chose.
 > **⚠️ Heads-up**
 > A die-cut size only comes out right on a printer loaded with **that** label. Choose one and the
 > print dialog reminds you of the exact size to set as the printer's paper size. Send the same job
-> to an ordinary A4 printer and there is nothing Gubbins can do about it: the browser either blows
+> to an ordinary A4 printer and there is nothing itemGubbins can do about it: the browser either blows
 > the tiny page up to fill the sheet or crops it against the printer's own unprintable border, with
 > no warning of its own. Print on ordinary paper with **A4 sheet (grid)** instead.
 
@@ -135,7 +135,7 @@ no two records you are likely to hold share one.
 It is there for the day the code stops working. A QR gets scuffed against a toolbox, a barcode
 smudges, a corner tears off in a damp shed — and a label carrying only a name identifies nothing in
 particular, especially if two bins hold the same part or the name has been edited since. Type the
-short code into the box at the bottom of the [[scanner|Camera-Scanning]] instead and Gubbins opens
+short code into the box at the bottom of the [[scanner|Camera-Scanning]] instead and itemGubbins opens
 the item, or jumps to the location, exactly as scanning would have.
 
 Turn it off with the **Short code** tick under **Show on label** if you need the room for something
@@ -152,7 +152,7 @@ else.
 
 ## What a location label prints
 
-A **location** label carries a QR code of the shelf or bin itself, so scanning it opens Gubbins at
+A **location** label carries a QR code of the shelf or bin itself, so scanning it opens itemGubbins at
 that location. Three ticks in the **Print location label** dialog decide what is printed around it:
 
 - **Show location** — the location's own name, such as *Storage Box 4*, under the code. On by
@@ -170,12 +170,12 @@ under the bars, so that one is never wordless.
 
 > **⚠️ Heads-up**
 > Each line you turn on takes height from the QR code. Turning them all on for a small die-cut
-> label can leave the code too small for a phone camera — Gubbins says so in the dialog when it
+> label can leave the code too small for a phone camera — itemGubbins says so in the dialog when it
 > does. The preview is the label, so check it before you print a sheet.
 
 ## Long names on a small label
 
-A name only has so much room. Where one is too long for the label, Gubbins keeps it to **two
+A name only has so much room. Where one is too long for the label, itemGubbins keeps it to **two
 lines** and finishes it with an ellipsis (…) rather than letting it run on. On a die-cut label the
 QR code gives up a little height to make room, so the name and the code both stay whole.
 
@@ -192,7 +192,7 @@ Each label can carry a **QR code**, a **Code 128 barcode**, **both**, or **no co
 under **Code** in the print dialog.
 
 - **QR** holds a full link, so scanning one with any phone camera opens that exact item or
-  location in Gubbins. It packs that link into a square instead of a row of bars, so it stays
+  location in itemGubbins. It packs that link into a square instead of a row of bars, so it stays
   readable on far smaller labels than a barcode does — which makes it the right choice for most
   labels.
 - **Code 128** is the familiar striped barcode, for a handheld laser scanner of the kind used in
@@ -214,7 +214,7 @@ under **Code** in the print dialog.
 
 > **⚠️ Heads-up**
 > A Code 128 barcode is *wide*: every character adds another group of bars, so a long value on a
-> small label collapses into a grey smear no scanner can read. Gubbins won't print one. If the
+> small label collapses into a grey smear no scanner can read. itemGubbins won't print one. If the
 > value is too long for the label, the barcode carries the item's or location's **short code**
 > instead, and the print dialog says so above the preview. That short code needs a label **a little
 > over 32 mm wide**, so on the smallest sizes — the 30 × 15 mm labels, say — only a genuinely short
@@ -225,7 +225,7 @@ under **Code** in the print dialog.
 > matching field under **Show on label**.
 
 > **ℹ️ Note**
-> A Code 128 barcode can only carry plain unaccented characters, so Gubbins writes accented
+> A Code 128 barcode can only carry plain unaccented characters, so itemGubbins writes accented
 > letters in their nearest plain form: a location called **Café Störage** prints a barcode reading
 > `Cafe Storage`, and **Größe** becomes `Grosse`. Curly quotes, dashes and the like are squared off
 > the same way. Where there is no plain equivalent at all — a name in Japanese, Greek or Cyrillic,
@@ -236,40 +236,40 @@ under **Code** in the print dialog.
 ## Choosing the address labels point to
 
 A printed code carries a full web address, so a label is only useful if the device scanning it can
-reach that address. By default Gubbins uses whatever address you opened the app from — which is
+reach that address. By default itemGubbins uses whatever address you opened the app from — which is
 fine day to day, but a label printed from `localhost`, or from one machine's own network address,
 won't open on a phone.
 
 **Settings → Labels & QR codes → Link host** sets the address printed codes point to instead. Leave
 it blank to use the current address, or enter a stable name every device can reach — for example
-`https://gubbins.local`. The preview underneath shows the exact link a code will carry, so you can
+`https://itemgubbins.local`. The preview underneath shows the exact link a code will carry, so you can
 check it before printing anything.
 
 The address has to be an `https://` one — or `localhost` while you are testing on the same machine.
-Browsers only grant Gubbins the storage it needs on a secure address, so the app cannot open from a
+Browsers only grant itemGubbins the storage it needs on a secure address, so the app cannot open from a
 plain `http://` one at all, and a code pointing there would scan to an error rather than to the
-item. If you leave the `https://` off, Gubbins fills it in for you — except for `localhost`,
+item. If you leave the `https://` off, itemGubbins fills it in for you — except for `localhost`,
 where it fills in `http://`, because that is the one address a browser trusts without it.
 
-Enter the **whole** address, including any folder the app is served from — `https://example.com/Gubbins/`,
+Enter the **whole** address, including any folder the app is served from — `https://example.com/itemGubbins/`,
 not just `example.com`. The Link host replaces the address entirely, so a missing folder is dropped
 from every printed link. The preview shows what you will actually get.
 
 > **⚠️ Heads-up**
-> Gubbins warns you under the field in two cases: the address is a plain `http://` one the app can
+> itemGubbins warns you under the field in two cases: the address is a plain `http://` one the app can
 > never open, or it is long enough to push the link past what a QR code can hold. Labels printed
 > while a warning shows are wasted — a dead link in the first case, no QR code at all in the second.
 > Fix the host and the warning clears.
 
 ## If nothing happens when you press Print
 
-Gubbins builds the label sheet inside the page itself and hands it straight to your browser's own
+itemGubbins builds the label sheet inside the page itself and hands it straight to your browser's own
 print dialog, so no extra window has to open. Where a browser refuses even that, the label dialog
 says so in a notice rather than leaving you pressing a button that appears to do nothing.
 
 > **⚠️ Heads-up**
 > A pop-up blocker, a content blocker or a workplace browser policy is the usual cause. Allow
-> pop-ups for the address Gubbins is served from, then press **Print** again.
+> pop-ups for the address itemGubbins is served from, then press **Print** again.
 
 ## Related pages
 

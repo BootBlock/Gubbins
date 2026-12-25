@@ -54,7 +54,7 @@ export function WindowToggle({
       {indicator.geometry ? (
         <span
           aria-hidden="true"
-          className={`gubbins-sliding-indicator absolute inset-y-0.5 left-0 rounded-md bg-primary ${
+          className={`itemgubbins-sliding-indicator absolute inset-y-0.5 left-0 rounded-md bg-primary ${
             indicator.settled ? 'is-settled' : ''
           }`}
           style={{
@@ -75,7 +75,7 @@ export function WindowToggle({
             aria-pressed={active}
             className={`relative rounded-md px-2.5 py-1 text-xs font-medium tabular-nums ${
               indicator.geometry && (active || days === leaving)
-                ? 'gubbins-sliding-indicator-label'
+                ? 'itemgubbins-sliding-indicator-label'
                 : 'transition-colors'
             } ${active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'} ${
               active && !indicator.geometry ? 'bg-primary' : ''

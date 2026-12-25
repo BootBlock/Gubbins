@@ -7,7 +7,7 @@ describe('clearedByLabel (issue #620)', () => {
   });
 
   it('falls back to a short device marker when nobody is signed in', () => {
-    // Gubbins' default has no accounts and no server, so there is no user and no client IP to
+    // itemGubbins' default has no accounts and no server, so there is no user and no client IP to
     // record — the device is the only honest answer to "who did this?".
     expect(clearedByLabel(null, 'e4f1c2a0-0000-4000-8000-000000000000')).toBe('device e4f1c2a0');
   });

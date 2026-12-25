@@ -9,6 +9,7 @@
  * must be called from a click handler.
  */
 import { hasFileSystemAccess } from '@/lib/env/feature-detection';
+import { isNotFound } from '@/lib/opfs-move';
 import type { CloudProvider } from '../provider';
 import { parseBackupJson, snapshotToBackupJson } from '../backup';
 import { REMOTE_CORRUPT_MESSAGE, REMOTE_UNREADABLE_MESSAGE, SyncRemoteUnreadableError } from '../sync-errors';
@@ -22,7 +23,7 @@ import {
   type PersistableDirectoryHandle,
 } from './fs-handle-store';
 
-const DEFAULT_FILE_NAME = 'gubbins-sync.json';
+const DEFAULT_FILE_NAME = 'itemgubbins-sync.json';
 
 // Minimal typings — the File System Access API is not fully in lib.dom.
 interface FsWritable {
@@ -37,15 +38,6 @@ interface FsFileHandle {
 interface FsDirectoryHandle extends PersistableDirectoryHandle {
   name: string;
   getFileHandle(name: string, options?: { create?: boolean }): Promise<FsFileHandle>;
-}
-
-/**
- * True when `err` is the File System Access API's "this entry does not exist" — the one
- * failure that really does mean an empty remote. Matched on `name` rather than `instanceof
- * DOMException` because the same shape is thrown by test doubles and by non-DOM hosts.
- */
-function isNotFound(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'NotFoundError';
 }
 
 export class FileSystemCloudProvider implements CloudProvider {
@@ -83,6 +75,7 @@ export class FileSystemCloudProvider implements CloudProvider {
       const handle = await this.dir.getFileHandle(this.fileName);
       text = await (await handle.getFile()).text();
     } catch (err) {
+      // The one failure that really does mean an empty remote.
       if (isNotFound(err)) return null;
       throw new SyncRemoteUnreadableError(REMOTE_UNREADABLE_MESSAGE, { cause: err });
     }
@@ -100,7 +93,7 @@ export class FileSystemCloudProvider implements CloudProvider {
    * Replace the shared snapshot file with `snapshot`.
    *
    * Issue #650: a write that fails must release the stream rather than drop it. `createWritable`
-   * stages into a swap file beside the target (Chromium: `gubbins-sync.json.crswap`) which only
+   * stages into a swap file beside the target (Chromium: `itemgubbins-sync.json.crswap`) which only
    * `close()` commits and only `abort()` discards, so a rejected `write()` that does neither
    * strands that file in the folder the user nominated for syncing — where their cloud client then
    * replicates it to every other device — and leaves the stream open for the rest of the session.

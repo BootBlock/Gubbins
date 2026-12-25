@@ -47,16 +47,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // `gubbins-cta-sheen`: a specular highlight glides across the solid CTAs on hover
+        // `itemgubbins-cta-sheen`: a specular highlight glides across the solid CTAs on hover
         // (glassmorphism, spec §1.1) — decorative only, and the reduced-motion catch-all
         // freezes it. Applied to the two solid, filled variants where it reads.
         primary:
-          'gubbins-cta-sheen bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 hover:shadow-primary/30',
+          'itemgubbins-cta-sheen bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 hover:shadow-primary/30',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         outline: 'border border-border bg-transparent hover:bg-secondary/60',
         ghost: 'hover:bg-secondary/60',
         destructive:
-          'gubbins-cta-sheen bg-destructive text-destructive-foreground shadow-lg shadow-destructive/20 hover:bg-destructive/90',
+          'itemgubbins-cta-sheen bg-destructive text-destructive-foreground shadow-lg shadow-destructive/20 hover:bg-destructive/90',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

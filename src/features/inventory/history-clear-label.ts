@@ -4,7 +4,7 @@
  *
  * A cleared log keeps one entry saying it was cleared, and that entry has to say *by whom* or
  * it records only that evidence went missing. With the users module on, that is the signed-in
- * person. With it off — Gubbins' default, where there is no account to name — the honest answer
+ * person. With it off — itemGubbins' default, where there is no account to name — the honest answer
  * is the **device**: this is a local-first app with no server in the path, so there is no client
  * IP to record, and a device id is the only stable marker of "which of my machines did this".
  *

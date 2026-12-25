@@ -69,7 +69,7 @@ export interface JsonExportPayload {
 const JSON_EXPORT_NOTE =
   'A read-only extract of items, locations, contacts and loans for use in other tools. ' +
   "Each item's locationId refers to an entry in the locations array. " +
-  'Gubbins cannot import this file back — use Backup & restore for a restorable backup.';
+  'itemGubbins cannot import this file back — use Backup & restore for a restorable backup.';
 
 /** Build the portable, versioned JSON data extract (§3). */
 export function buildJsonExport(
@@ -809,7 +809,7 @@ function renderItemMarkdown(entry: VaultItem, imageNames: readonly string[]): st
     // table beneath it however the cap is chosen (issue #610).
     if (entry.historyTruncated) {
       lines.push(
-        `> Showing the most recent ${entry.history.length} entries. Older activity exists in Gubbins but is not included in this export.`,
+        `> Showing the most recent ${entry.history.length} entries. Older activity exists in itemGubbins but is not included in this export.`,
         '',
       );
     }

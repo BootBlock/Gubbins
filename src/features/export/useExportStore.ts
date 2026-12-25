@@ -6,7 +6,7 @@
  * localStorage and pre-select on the next open.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned, normaliseBoolean, normaliseOneOf } from '@/lib/persisted-state';
 import type { TabularExportFormat } from './tabular-export';
 
@@ -122,7 +122,7 @@ export const useExportStore = create<ExportStore>()(
       setItemFileFormat: (itemFileFormat) => set({ itemFileFormat: normaliseItemFileFormat(itemFileFormat) }),
     }),
     {
-      name: 'gubbins:export',
+      name: 'itemgubbins:export',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

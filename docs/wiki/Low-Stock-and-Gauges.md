@@ -1,6 +1,6 @@
 # Low stock & gauges
 
-Gubbins can tell you, at a glance, when something is running low — with a coloured status on
+itemGubbins can tell you, at a glance, when something is running low — with a coloured status on
 every item card and thresholds you control. This is the foundation of the
 [[Alerts|Alerts]] and [[reorder|Reorder-and-Shopping-List]] features.
 
@@ -23,7 +23,7 @@ You keep that gauge up to date however suits the moment — record usage, weigh 
 top it up, or (when there's no scale to hand) just **Estimate** the level from *Full* to *Empty*.
 The gauge threshold below then flags it as low the same way, whichever method you used.
 
-Weighing one in needs Gubbins to know the **tare** — what the empty spool or bottle itself weighs
+Weighing one in needs itemGubbins to know the **tare** — what the empty spool or bottle itself weighs
 — so it can tell the container apart from what's in it. You can pick that from the
 [[container weights|Container-Weights]] library instead of typing it each time.
 
@@ -36,7 +36,7 @@ wizard — and give the file a **Unit of measure** and a **Gross capacity** colu
 
 A gauge holds a measure, not a count, so there's no quantity for a **unit cost** to multiply. Give
 it a **cost per unit of measure** instead — the field sits beside *Unit cost* on the item and is
-labelled with the gauge's own unit (*Cost per g*, *Cost per ml*). Gubbins then values the item at
+labelled with the gauge's own unit (*Cost per g*, *Cost per ml*). itemGubbins then values the item at
 **what's in it × that cost**, so a spool with 400 g left at `0.025` per gram is worth `£10.00`.
 
 That figure feeds the [[valuation reports|Valuation-and-Spend]], the
@@ -46,7 +46,7 @@ falls as you use the material up.
 > **⚠️ Heads-up**
 > Leave the cost blank and the gauge's contents are **reported as unpriced** rather than counted as
 > worth nothing — a notice on the Reports screen and the insurance schedule says how many gauges
-> that applies to. Unit cost won't stand in for it: Gubbins won't read the price of a whole spool as
+> that applies to. Unit cost won't stand in for it: itemGubbins won't read the price of a whole spool as
 > the price of a gram.
 
 ## Attrition — when using some costs more than you use

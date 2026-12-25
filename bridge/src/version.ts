@@ -6,7 +6,7 @@
  * The bridge has **no build step and no published artefact** (by design: Node strips the
  * types and runs the TypeScript directly). It ships as source *inside this repository*, so
  * "which bridge am I running?" only ever has one truthful answer: **whichever commit of
- * Gubbins the checkout is on**. A second, independently hand-edited number in
+ * itemGubbins the checkout is on**. A second, independently hand-edited number in
  * `bridge/package.json` could only ever agree with that by accident — and it didn't: it sat
  * at `0.0.1` while the app moved on, so the version the bridge advertised over mDNS was a
  * constant that never changed.
@@ -25,7 +25,7 @@
 import rootPackageJson from '../../package.json' with { type: 'json' };
 
 /**
- * The Gubbins version this bridge is part of, e.g. `0.3.0`. Compare it against the PWA's
+ * The itemGubbins version this bridge is part of, e.g. `0.3.0`. Compare it against the PWA's
  * `APP_VERSION` to see whether a checkout has fallen behind the app it is serving.
  */
 export const BRIDGE_VERSION: string = rootPackageJson.version;

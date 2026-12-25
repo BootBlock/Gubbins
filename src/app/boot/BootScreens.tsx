@@ -1,9 +1,17 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Surface, Button, Spinner } from '@/components/foundry';
-import { BlockedIcon, CriticalIcon, DuplicateTabIcon, StorageIcon, WarningIcon } from '@/components/icons';
+import { Banner, Surface, Button, Spinner } from '@/components/foundry';
+import {
+  BlockedIcon,
+  CriticalIcon,
+  DuplicateTabIcon,
+  RefreshIcon,
+  StorageIcon,
+  WarningIcon,
+} from '@/components/icons';
 import { BrandMark } from '@/components/BrandMark';
 import { RescueActions } from '@/app/error/RescueActions';
+import { describeMissedParts, type RestoreShortfall } from '@/app/error/restore-shortfall';
 import { labFlag } from '@/state/stores/useLabStore';
 import { useT, type MessageKey } from '@/features/i18n';
 import { useFormatters } from '@/lib/useFormatters';
@@ -14,7 +22,7 @@ import type { DbError, DbErrorCode } from '@/db/errors';
 import type { DbLossRecord } from '@/db/db-presence';
 
 /** The public project home, linked from the boot-screen footer. */
-const REPO_URL = 'https://github.com/BootBlock/Gubbins';
+const REPO_URL = 'https://github.com/BootBlock/itemGubbins';
 
 type Accent = 'brand' | 'warning' | 'danger';
 
@@ -71,7 +79,7 @@ function BootShell({
         rel="noreferrer"
         className="relative rounded-sm text-xs text-muted-foreground/60 underline-offset-4 outline-none transition-colors hover:text-muted-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        Gubbins · local-first inventory
+        itemGubbins · local-first inventory
       </a>
     </div>
   );
@@ -82,7 +90,7 @@ export function StartingScreen() {
     <BootShell
       accent="brand"
       icon={<BrandMark className="size-9" />}
-      title="Gubbins"
+      title="itemGubbins"
       subtitle="Local-first inventory tracking"
     >
       <div className="flex items-center justify-center gap-3 text-sm text-muted-foreground">
@@ -189,7 +197,7 @@ function technicalReport(diagnosis: SupportDiagnosis): string {
 }
 
 /**
- * Shown when Gubbins cannot claim the storage it needs (§2.2.6, §3).
+ * Shown when itemGubbins cannot claim the storage it needs (§2.2.6, §3).
  *
  * The name is historical: this is *not* automatically a "browser not supported" screen. A capable,
  * up-to-date browser lands here whenever something in the environment withholds those capabilities —
@@ -337,9 +345,9 @@ export function MultiTabScreen({
  * Shown when this boot had to *create* the database on a device that already had one (issue #505).
  *
  * The app underneath is perfectly usable — that is exactly the problem this screen exists for. A
- * browser storage wipe leaves the settings behind, so Gubbins comes back past the first-run
+ * browser storage wipe leaves the settings behind, so itemGubbins comes back past the first-run
  * wizard, in the user's own theme, with an empty inventory and no explanation; the natural
- * reading is that Gubbins lost the data, and the natural response is to start re-entering it,
+ * reading is that itemGubbins lost the data, and the natural response is to start re-entering it,
  * which turns a clean restore into a merge. So the notice blocks the way in *once*, says what
  * happened, and puts a restore one click away — then lets the user carry on. The choice is
  * recorded (see `db-presence.ts`), so closing the tab on it does not quietly bury the news.
@@ -397,6 +405,47 @@ export function DataLossScreen({ loss, onContinue }: { loss: DbLossRecord; onCon
   );
 }
 
+/**
+ * The only thing to show after a restore that this page cannot use yet: what is missing, and the reload.
+ * `RestoredGate` puts it in place of the whole app.
+ */
+export function RestoredScreen({ shortfall }: { shortfall: RestoreShortfall }) {
+  const t = useT();
+  const reloadRef = useRef<HTMLButtonElement>(null);
+  // The button that was pressed is gone, and the focus went with it.
+  useEffect(() => reloadRef.current?.focus(), []);
+
+  return (
+    <BootShell
+      accent="warning"
+      icon={<StorageIcon />}
+      title={t('restore.result.heading')}
+      testId="boot-data-restored"
+    >
+      <main id="main-content" className="flex flex-col gap-3">
+        <Banner tone="warning" role="alert">
+          <div className="space-y-2">
+            {describeMissedParts(t, shortfall).map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
+            <p className="text-foreground">
+              {t(shortfall.unfinished ? 'restore.result.finish' : 'restore.result.reload')}
+            </p>
+          </div>
+        </Banner>
+        <Button
+          ref={reloadRef}
+          variant="primary"
+          onClick={() => location.reload()}
+          data-testid="reload-after-partial-restore"
+        >
+          <RefreshIcon /> {t('restore.result.reloadAction')}
+        </Button>
+      </main>
+    </BootShell>
+  );
+}
+
 const ERROR_HINTS: Partial<Record<DbErrorCode, string>> = {
   FTS5_UNAVAILABLE: "This browser's SQLite build is missing full-text search (FTS5).",
   OPFS_UNAVAILABLE: 'Secure on-device storage (OPFS) is unavailable here.',
@@ -408,7 +457,15 @@ const ERROR_HINTS: Partial<Record<DbErrorCode, string>> = {
   WORKER_TIMEOUT: 'The database took too long to start. Reload the page to try again.',
 };
 
+/** The hints that are in the catalogue. The reset button is on this screen too, so none may say that no data is there. */
+const ERROR_HINT_KEYS: Partial<Record<DbErrorCode, MessageKey>> = {
+  DATABASE_UNREACHABLE: 'boot.error.databaseUnreachable',
+  MULTI_TAB_LOCKED: 'boot.error.multiTab',
+};
+
 export function BootErrorScreen({ error }: { error: DbError }) {
+  const t = useT();
+  const hintKey = ERROR_HINT_KEYS[error.code];
   // Both schema mismatches — data ahead of this build, or behind it — get the same
   // pre-1.0 explanation and the same backup-then-reset rescue.
   const isSchemaMismatch = error.code === 'SCHEMA_TOO_NEW' || error.code === 'SCHEMA_STALE';
@@ -422,7 +479,11 @@ export function BootErrorScreen({ error }: { error: DbError }) {
       accent="danger"
       icon={<CriticalIcon />}
       title="Couldn't start the database"
-      subtitle={ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting Gubbins.'}
+      subtitle={
+        hintKey
+          ? t(hintKey)
+          : (ERROR_HINTS[error.code] ?? 'An unexpected error occurred while starting itemGubbins.')
+      }
     >
       {simulated ? (
         <div
@@ -434,27 +495,27 @@ export function BootErrorScreen({ error }: { error: DbError }) {
           <p className="mt-2 text-muted-foreground">
             The “pretend the local database is from a newer version” switch on the hidden lab screen is on.
             Your database was never opened and is completely unaffected. Turn the switch off — or clear this
-            browser’s storage for Gubbins — and the app starts normally again. The purge action is hidden here
-            for that reason.
+            browser’s storage for itemGubbins — and the app starts normally again. The purge action is hidden
+            here for that reason.
           </p>
         </div>
       ) : null}
       {isSchemaMismatch && !simulated ? (
         <div className="mb-4 rounded-xl border border-border bg-secondary/40 p-4 text-left text-sm text-muted-foreground">
-          <p className="font-medium text-foreground">Why is Gubbins asking to reset your data?</p>
+          <p className="font-medium text-foreground">Why is itemGubbins asking to reset your data?</p>
           <p className="mt-2">
-            Gubbins is still in early, rapid development (before version 1.0). As new features land, the shape
-            of the local database changes — and while it's this young, those changes aren't migrated
-            automatically. When one arrives, existing data can't be carried forward, so Gubbins has to start
-            fresh.
+            itemGubbins is still in early, rapid development (before version 1.0). As new features land, the
+            shape of the local database changes — and while it's this young, those changes aren't migrated
+            automatically. When one arrives, existing data can't be carried forward, so itemGubbins has to
+            start fresh.
           </p>
           <p className="mt-2">
             This is <span className="font-medium text-foreground">expected</span> before 1.0. To keep your
             data, take the <span className="font-medium text-foreground">Back up everything (.zip)</span> copy
             below <span className="font-medium text-foreground">before</span> resetting — that is the one you
             can restore afterwards, from Sync → Backup &amp; restore using{' '}
-            <span className="font-medium text-foreground">Merge</span>. Then reset to continue. Once Gubbins
-            reaches 1.0, updates will preserve your data.
+            <span className="font-medium text-foreground">Merge</span>. Then reset to continue. Once
+            itemGubbins reaches 1.0, updates will preserve your data.
           </p>
         </div>
       ) : null}

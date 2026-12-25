@@ -2,14 +2,14 @@
  * MQTT topic + payload construction (EI-5) — **pure**, so every topic string and JSON body
  * unit-tests without a broker or a database.
  *
- * Topic layout under the configurable base prefix (default `gubbins`):
+ * Topic layout under the configurable base prefix (default `itemgubbins`):
  *
- *   gubbins/status                 → "online" / "offline"  (retained; also the LWT topic)
- *   gubbins/summary/state          → { itemsTotal, lowStockItems, … }  (retained JSON)
- *   gubbins/snapshot/state         → { stale, reloadFailures, … }      (retained JSON)
- *   gubbins/location/<id>/state    → { id, name, itemCount, attributes }(retained JSON, one per location)
- *   gubbins/event/<type>           → the EI-1 BridgeEvent JSON          (not retained — transient)
- *   gubbins/locate                 → the resolved "where is X?" answer  (not retained — transient)
+ *   itemgubbins/status                 → "online" / "offline"  (retained; also the LWT topic)
+ *   itemgubbins/summary/state          → { itemsTotal, lowStockItems, … }  (retained JSON)
+ *   itemgubbins/snapshot/state         → { stale, reloadFailures, … }      (retained JSON)
+ *   itemgubbins/location/<id>/state    → { id, name, itemCount, attributes }(retained JSON, one per location)
+ *   itemgubbins/event/<type>           → the EI-1 BridgeEvent JSON          (not retained — transient)
+ *   itemgubbins/locate                 → the resolved "where is X?" answer  (not retained — transient)
  *
  * State is **retained** so a subscriber (or Home Assistant) that connects after the bridge sees the
  * last-known value immediately; events are transient (a late subscriber shouldn't replay history).
@@ -29,7 +29,7 @@ import type { SnapshotHealthReport } from '../snapshot-health.ts';
 import type { InventoryState, LocationState } from './state.ts';
 
 /** The default topic prefix; every bridge topic hangs under it. */
-export const DEFAULT_TOPIC_PREFIX = 'gubbins';
+export const DEFAULT_TOPIC_PREFIX = 'itemgubbins';
 
 /** The two availability payloads (also used as the LWT message). */
 export const AVAILABILITY_ONLINE = 'online';
@@ -93,7 +93,7 @@ export function snapshotHealthPayload(report: SnapshotHealthReport): string {
 /**
  * Turn a custom field's dictionary name into an attribute key that reads naturally in a Home
  * Assistant template: lower-cased, non-alphanumerics collapsed to a single `_`, ends trimmed. So
- * `HA Entity` → `ha_entity`, readable as `state_attr('sensor.gubbins_location_bin_42', 'ha_entity')`.
+ * `HA Entity` → `ha_entity`, readable as `state_attr('sensor.itemgubbins_location_bin_42', 'ha_entity')`.
  *
  * A name that normalises to nothing (punctuation only) or that starts with a digit would make an
  * awkward template key, so it is prefixed to stay a usable identifier.

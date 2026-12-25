@@ -1,7 +1,7 @@
 /**
  * Migration-mapper tests (Phase EI-3). Each fixture is a *synthetic* export from the
  * named tool — made-up parts, `example.com`, no real or personal data — asserting that
- * the mapper reshapes the columns into the canonical Gubbins fields, folds unrecognised
+ * the mapper reshapes the columns into the canonical itemGubbins fields, folds unrecognised
  * columns into provenance notes, and flows cleanly through the *unchanged*
  * `buildImportPlanFromRows` pipeline.
  */

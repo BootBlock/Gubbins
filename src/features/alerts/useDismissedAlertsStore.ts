@@ -15,7 +15,7 @@
  * in time. The rules are pure and live in `alerts.ts`; this store is just the storage.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { isPlainObject, normaliseArray } from '@/lib/persisted-state';
 import { nowMs } from '@/lib/clock';
 import type { AlertDismissal, AlertDismissals } from './alerts';
@@ -102,7 +102,7 @@ export const useDismissedAlertsStore = create<DismissedAlertsStore>()(
       replace: (dismissals) => set({ dismissals: new Map(dismissals) }),
     }),
     {
-      name: 'gubbins:dismissed-alerts',
+      name: 'itemgubbins:dismissed-alerts',
       // v2 = each id carries a dismissal record (issue #134); v0/v1 stored a bare array of ids.
       version: 2,
       /**

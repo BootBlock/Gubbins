@@ -50,18 +50,18 @@ describe('precacheCacheName', () => {
 
   it('recognises the retired constant name as one of its own precaches', () => {
     // The build shipping this fix must still sweep the cache every previous build wrote to.
-    expect(isPrecacheName('gubbins-precache-v1')).toBe(true);
-    expect(isPrecacheName('gubbins-ocr-assets-7.0.0')).toBe(false);
-    expect(isPrecacheName('gubbins-bridge-origin-v1')).toBe(false);
+    expect(isPrecacheName('itemgubbins-precache-v1')).toBe(true);
+    expect(isPrecacheName('itemgubbins-ocr-assets-7.0.0')).toBe(false);
+    expect(isPrecacheName('itemgubbins-bridge-origin-v1')).toBe(false);
   });
 });
 
 describe('precacheRequestSpec', () => {
-  const SCOPE = 'https://app.example.test/Gubbins/sw.js';
+  const SCOPE = 'https://app.example.test/itemGubbins/sw.js';
 
   it('resolves a manifest URL against the worker scope, so cache keys are absolute', () => {
     expect(precacheRequestSpec(MANIFEST[1]!, SCOPE).url).toBe(
-      'https://app.example.test/Gubbins/assets/index-9f8e7d6c.js',
+      'https://app.example.test/itemGubbins/assets/index-9f8e7d6c.js',
     );
   });
 

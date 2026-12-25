@@ -5,10 +5,16 @@
  * is the worst possible outcome: it reads as "the gentle option was tried and did not help",
  * which is exactly the belief that pushes someone on to the irreversible hard reset.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RescueActions } from './RescueActions';
+import { RestoredGate } from './RestoredGate';
+import { SafeMode } from './SafeMode';
+import { useRestoredStore } from './useRestoredStore';
+import { BootErrorScreen, DataLossScreen } from '@/app/boot/BootScreens';
+import { DbError } from '@/db/errors';
+import { NOTHING_MISSED } from './restore-shortfall';
 
 vi.mock('./safe-mode-actions', () => ({
   downloadRawSqlite: vi.fn(),
@@ -28,7 +34,7 @@ vi.mock('./safe-mode-actions', () => ({
   },
   IncompatibleDatabaseError: class IncompatibleDatabaseError extends Error {
     constructor() {
-      super('That database was made by a different version of Gubbins.');
+      super('That database was made by a different version of itemGubbins.');
       this.name = 'IncompatibleDatabaseError';
     }
   },
@@ -38,8 +44,14 @@ vi.mock('./safe-mode-actions', () => ({
       this.name = 'RestorePointNotSavedError';
     }
   },
+  UnrepairedRestorePointError: class UnrepairedRestorePointError extends Error {
+    constructor() {
+      super('The copy of your current database may be damaged.');
+      this.name = 'UnrepairedRestorePointError';
+    }
+  },
   // Where the restore point goes (issue #502) — pure naming, so the mock keeps it faithful.
-  restorePointFilename: () => 'gubbins-restore-point-20260101-000000.sqlite',
+  restorePointFilename: () => 'itemgubbins-restore-point-20260101-000000.sqlite',
   SQLITE_FILE_KIND: {
     description: 'SQLite database',
     mimeType: 'application/x-sqlite3',
@@ -68,7 +80,7 @@ const { restoreArchive } = await import('@/features/archive/restore-archive');
  */
 const RESTORE_POINT_SAVE = {
   saver: {
-    filename: 'gubbins-restore-point-20260101-000000.sqlite',
+    filename: 'itemgubbins-restore-point-20260101-000000.sqlite',
     save: expect.any(Function),
   },
   confirmUnverified: expect.any(Function),
@@ -77,7 +89,7 @@ const RESTORE_POINT_SAVE = {
 /** A successful rescue backup, with whatever counts / omissions a test needs. */
 function backupResult(overrides: { items?: number; images?: number; skipped?: readonly string[] } = {}) {
   return {
-    filename: 'gubbins-rescue-backup-20260101-000000.zip',
+    filename: 'itemgubbins-rescue-backup-20260101-000000.zip',
     size: 1024,
     skipped: overrides.skipped ?? [],
     manifest: { counts: { items: overrides.items ?? 3, images: overrides.images ?? 0 } },
@@ -86,6 +98,8 @@ function backupResult(overrides: { items?: number; images?: number; skipped?: re
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(actions.restoreRawSqlite).mockResolvedValue(NOTHING_MISSED);
+  vi.mocked(restoreArchive).mockResolvedValue(NOTHING_MISSED);
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -240,11 +254,13 @@ describe('RescueActions', () => {
       // The same button, now re-labelled — and only this second press forces the restore.
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: false,
+        acceptUnrepairedCopy: false,
         save: RESTORE_POINT_SAVE,
       });
       await user.click(screen.getByRole('button', { name: /restore anyway/i }));
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: true,
+        acceptUnrepairedCopy: false,
         save: RESTORE_POINT_SAVE,
       });
     });
@@ -263,6 +279,41 @@ describe('RescueActions', () => {
 
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
       expect(screen.getByRole('button', { name: /confirm — restore/i })).toBeInTheDocument();
+    });
+  });
+
+  describe('a current database that could not be repaired', () => {
+    it('asks again before the restore, and keeps the earlier answer about the chosen file', async () => {
+      vi.mocked(actions.restoreRawSqlite)
+        .mockRejectedValueOnce(new actions.DamagedDatabaseError(['The file looks truncated.']))
+        .mockRejectedValueOnce(new actions.UnrepairedRestorePointError());
+      const user = userEvent.setup();
+      render(<RescueActions />);
+      const file = new File(['irrelevant'], 'rescue.sqlite', { type: 'application/x-sqlite3' });
+      await user.upload(screen.getByTestId('restore-sqlite-input'), file);
+      await user.click(screen.getByTestId('confirm-archive-restore'));
+      await user.click(await screen.findByRole('button', { name: /may lose records/i }));
+
+      const confirm = await screen.findByRole('button', { name: /keep the damaged copy/i });
+      expect(screen.getByRole('alert')).toHaveTextContent(/copy of your current database may be damaged/i);
+      await user.click(confirm);
+      expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
+        force: true,
+        acceptUnrepairedCopy: true,
+        save: RESTORE_POINT_SAVE,
+      });
+    });
+
+    it('says so when the downloaded copy may be damaged, and only then', async () => {
+      vi.mocked(actions.downloadRawSqlite).mockResolvedValue({ repaired: false });
+      const user = userEvent.setup();
+      render(<RescueActions />);
+      await user.click(screen.getByRole('button', { name: /download raw .sqlite/i }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('This copy may be damaged.');
+
+      vi.mocked(actions.downloadRawSqlite).mockResolvedValue({ repaired: true });
+      await user.click(screen.getByRole('button', { name: /download raw .sqlite/i }));
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
 
@@ -285,7 +336,7 @@ describe('RescueActions', () => {
       await user.click(screen.getByTestId('confirm-archive-restore'));
 
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(/made by a different version of Gubbins/i);
+      expect(alert).toHaveTextContent(/made by a different version of itemGubbins/i);
       expect(alert).toHaveTextContent(/nothing has been changed/i);
       // Saying only "no" on a crash screen is what sends a user to the purge; the way across is
       // the `.zip` restored with Merge.
@@ -303,7 +354,7 @@ describe('RescueActions', () => {
       expect(alert).not.toHaveTextContent(/damaged/i);
     });
 
-    it('warns that the override risks a Gubbins that will not start, then forces it', async () => {
+    it('warns that the override risks an itemGubbins that will not start, then forces it', async () => {
       const user = userEvent.setup();
       render(<RescueActions />);
       await chooseSqliteFile(user);
@@ -312,10 +363,11 @@ describe('RescueActions', () => {
       await screen.findByRole('alert');
 
       // The button has to name *this* risk, not the damage report's "may lose records".
-      const override = screen.getByRole('button', { name: /restore anyway — Gubbins may not start/i });
+      const override = screen.getByRole('button', { name: /restore anyway — itemGubbins may not start/i });
       await user.click(override);
       expect(actions.restoreRawSqlite).toHaveBeenLastCalledWith(expect.any(File), {
         force: true,
+        acceptUnrepairedCopy: false,
         save: RESTORE_POINT_SAVE,
       });
     });
@@ -380,7 +432,7 @@ describe('RescueActions', () => {
    */
   describe('an archive restore that could not save every image (issue #639)', () => {
     async function restoreArchiveFile(user: ReturnType<typeof userEvent.setup>) {
-      const file = new File(['irrelevant'], 'gubbins-archive.zip', { type: 'application/zip' });
+      const file = new File(['irrelevant'], 'itemgubbins-archive.zip', { type: 'application/zip' });
       await user.upload(screen.getByTestId('restore-archive-input'), file);
       await user.click(screen.getByTestId('confirm-archive-restore'));
     }
@@ -391,18 +443,25 @@ describe('RescueActions', () => {
 
     afterEach(() => {
       vi.unstubAllGlobals();
+      act(() => useRestoredStore.setState({ restored: null }));
     });
 
     it('calls it a partial success, and offers the reload the restore now depends on', async () => {
-      vi.mocked(restoreArchive).mockResolvedValue({ images: 12, imagesMissed: 3 });
+      vi.mocked(restoreArchive).mockResolvedValue({ ...NOTHING_MISSED, images: 12, imagesMissed: 3 });
       const user = userEvent.setup();
-      render(<RescueActions />);
+      render(
+        <RestoredGate>
+          <RescueActions />
+        </RestoredGate>,
+      );
 
       await restoreArchiveFile(user);
 
       const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(/your data was restored/i);
+      expect(screen.getByRole('heading', { name: 'Your data was restored' })).toBeInTheDocument();
       expect(alert).toHaveTextContent('3 of 12');
+      expect(alert).toHaveTextContent('Reload this page to use the restored data.');
+      expect(alert).not.toHaveTextContent(/settings|other itemGubbins tabs/i);
       // The exact misreport this fixes: the data landed, so nothing here may say otherwise.
       expect(alert).not.toHaveTextContent(/failed/i);
 
@@ -411,15 +470,47 @@ describe('RescueActions', () => {
     });
 
     it('says nothing when every image lands — that restore reloads on its own', async () => {
-      vi.mocked(restoreArchive).mockResolvedValue({ images: 12, imagesMissed: 0 });
+      vi.mocked(restoreArchive).mockResolvedValue({ ...NOTHING_MISSED, images: 12 });
       const user = userEvent.setup();
-      render(<RescueActions />);
+      render(
+        <RestoredGate>
+          <RescueActions />
+        </RestoredGate>,
+      );
 
       await restoreArchiveFile(user);
 
       await waitFor(() => expect(restoreArchive).toHaveBeenCalledOnce());
       expect(screen.queryByTestId('reload-after-partial-restore')).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['Safe Mode', <SafeMode error={new Error('The crash.')} resetErrorBoundary={() => {}} />],
+      ['the boot-error screen', <BootErrorScreen error={new DbError('INIT_FAILED', 'The fault.')} />],
+      [
+        'the data-loss screen',
+        <DataLossScreen
+          loss={{ detectedAt: 1_760_000_000_000, lastSeenAt: null, lastKnownItems: null }}
+          onContinue={() => {}}
+        />,
+      ],
+    ])('leaves only the reload of %s after a restore that is unfinished', async (_name, screenBefore) => {
+      vi.mocked(actions.restoreRawSqlite).mockResolvedValue({ ...NOTHING_MISSED, unfinished: true });
+      const user = userEvent.setup();
+      render(<RestoredGate>{screenBefore}</RestoredGate>);
+
+      await user.upload(screen.getByTestId('restore-sqlite-input'), new File(['x'], 'copy.sqlite'));
+      await user.click(screen.getByTestId('confirm-archive-restore'));
+
+      const alert = await screen.findByRole('alert');
+      expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+        'Your data was restored',
+      ]);
+      expect(alert).toHaveTextContent('Then reload this page to finish the restore.');
+      expect(alert).not.toHaveTextContent(/could not|backup file/i);
+      expect(screen.getAllByRole('button')).toEqual([screen.getByTestId('reload-after-partial-restore')]);
+      expect(screen.queryByText(/The crash|The fault|is gone/)).not.toBeInTheDocument();
     });
   });
 

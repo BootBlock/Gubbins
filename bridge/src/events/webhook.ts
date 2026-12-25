@@ -1,5 +1,5 @@
 /**
- * Outbound webhook delivery — opt-in (`GUBBINS_BRIDGE_WEBHOOKS=on`), off by default.
+ * Outbound webhook delivery — opt-in (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`), off by default.
  *
  * Originally EI-1 (one operator-configured target, always a signed `POST` of the event envelope).
  * The webhooks plan `W5` extends it into the delivery half of issue #87: the *app* configures
@@ -55,7 +55,7 @@ import type { WebhookDeliveryLog, WebhookDeliveryOutcome } from './webhook-log.t
 
 /**
  * One **operator-configured** webhook destination, from the git-ignored `webhooks.json` /
- * `GUBBINS_BRIDGE_WEBHOOKS_TARGETS`.
+ * `ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS`.
  *
  * Deliberately unchanged from EI-1 — this is a committed config contract, and an operator's
  * existing file must keep working. The richer per-subscription model is
@@ -73,10 +73,10 @@ export interface WebhookTarget {
   readonly events?: readonly string[];
 }
 
-/** Header names (the `X-Gubbins-*` family), exported so a consumer/test verifies against them. */
-export const SIGNATURE_HEADER = 'X-Gubbins-Signature';
-export const DELIVERY_HEADER = 'X-Gubbins-Delivery';
-export const EVENT_TYPE_HEADER = 'X-Gubbins-Event';
+/** Header names (the `X-ItemGubbins-*` family), exported so a consumer/test verifies against them. */
+export const SIGNATURE_HEADER = 'X-ItemGubbins-Signature';
+export const DELIVERY_HEADER = 'X-ItemGubbins-Delivery';
+export const EVENT_TYPE_HEADER = 'X-ItemGubbins-Event';
 
 /** Default max delivery attempts (1 initial + retries) before a target's circuit counts a failure. */
 export const DEFAULT_MAX_ATTEMPTS = 5;
@@ -237,7 +237,7 @@ export interface WebhookRequestPlan {
  * Build the request for one (target × event).
  *
  * Header precedence is deliberate and one-directional: the subscription's static headers go on
- * **first**, then the deliverer's own (`content-type`, the `X-Gubbins-*` family) overwrite them.
+ * **first**, then the deliverer's own (`content-type`, the `X-ItemGubbins-*` family) overwrite them.
  * A subscription therefore cannot forge its own signature or delivery id even if the header
  * sanitiser in `webhook-targets.ts` were bypassed — two independent guards on the same property,
  * because it is the one that matters.
@@ -377,7 +377,7 @@ export function createWebhookDeliverer(options: WebhookDelivererOptions): Webhoo
       if (!verdict.allowed) {
         log(
           `Webhook delivery refused for ${redactUrl(job.target.url)}: ${verdict.reason}. ` +
-            'Set GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on to allow private/loopback destinations.',
+            'Set ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on to allow private/loopback destinations.',
         );
         recordOutcome(job, 'blocked', 0, null, `Refused: ${verdict.reason}.`);
         return 'blocked';

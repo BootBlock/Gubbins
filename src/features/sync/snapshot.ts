@@ -515,7 +515,7 @@ async function readGaugeHistory(driver: IDatabaseDriver): Promise<GaugeHistoryDe
  *
  * Deliberately fails the whole batch rather than skipping the offending tombstone: a snapshot
  * carrying a name that is not a real table is not a snapshot with one bad row in it, it is a
- * snapshot that did not come from Gubbins. Silently dropping the row would apply the *rest* of
+ * snapshot that did not come from itemGubbins. Silently dropping the row would apply the *rest* of
  * a hostile payload and report success.
  */
 function assertTombstoneTable(tableName: string): void {

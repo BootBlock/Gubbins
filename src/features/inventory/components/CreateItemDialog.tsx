@@ -402,7 +402,7 @@ export function CreateItemDialog({
   locations: readonly LocationWithCount[];
   defaultLocationId?: string;
   initialValues?: CreateItemInitialValues;
-  /** An image shared into Gubbins (plan EI-4), attached to the item once the user confirms. */
+  /** An image shared into itemGubbins (plan EI-4), attached to the item once the user confirms. */
   initialImage?: Blob;
   /**
    * An active-tab scrape (Path A2) whose per-supplier pricing is persisted as an **Amazon
@@ -1511,7 +1511,7 @@ export function CreateItemDialog({
             available (unlike the extension-gated scrape panel above). It records the supplier
             part *only* — it can't read the listing (a web app is blocked from fetching Amazon by
             the browser's cross-origin rules), so the item's own name/brand/price aren't filled;
-            the hint steers the user to Share-to-Gubbins or the extension for that. */}
+            the hint steers the user to Share-to-itemGubbins or the extension for that. */}
       <div className="space-y-field-gap-compact rounded-xl border border-border bg-secondary/20 p-3">
         <FormField
           label="Record as an Amazon supplier part (optional)"
@@ -1524,8 +1524,8 @@ export function CreateItemDialog({
             '**This does not read the listing**, so the item’s name, brand and price aren’t ' +
             'filled in — a web app is blocked from fetching Amazon’s pages directly. To pull ' +
             'those in from the listing:\n\n' +
-            '- **Share it to Gubbins** — open the listing in your browser and choose *Share → ' +
-            'Gubbins*. The name comes across, no extension needed.\n' +
+            '- **Share it to itemGubbins** — open the listing in your browser and choose *Share → ' +
+            'itemGubbins*. The name comes across, no extension needed.\n' +
             '- Install the **companion browser extension** to auto-fill the name, brand and ' +
             'price from the Amazon tab you have open.\n\n' +
             '> Either way nothing you’ve typed is overwritten.'
@@ -1555,7 +1555,7 @@ export function CreateItemDialog({
           {asinPart ? (
             <span role="status" className="text-xs text-muted-foreground" data-testid="item-asin-applied">
               Supplier part ready — order code {asinPart.mpn}. The name and price are still yours to fill (or
-              share the listing to Gubbins to auto-fill the name).
+              share the listing to itemGubbins to auto-fill the name).
             </span>
           ) : null}
         </div>

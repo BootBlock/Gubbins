@@ -56,7 +56,7 @@ function fakeStorage(initial: Record<string, string> = {}): Storage {
 }
 
 /** Ports whose every side effect is a spy, so "nothing happened" is assertable. */
-function spyPorts(authority: Authority, local = fakeStorage({ 'gubbins:layout': '{}' })) {
+function spyPorts(authority: Authority, local = fakeStorage({ 'itemgubbins:layout': '{}' })) {
   const transaction = vi.fn(async () => undefined);
   const query = vi.fn(async () => []);
   const deleteImageFiles = vi.fn(async () => undefined);
@@ -162,14 +162,14 @@ describe('eraseTargets refuses what the repositories refuse', () => {
     ).rejects.toMatchObject({ code: 'PERMISSION_DENIED' });
 
     expect(transaction).not.toHaveBeenCalled();
-    expect(local.getItem('gubbins:layout')).toBe('{}');
+    expect(local.getItem('itemgubbins:layout')).toBe('{}');
   });
 
   it('erases a local target the role does hold the key for', async () => {
     const authority: Authority = { mode: 'granted', grants: new Set(['settings:write']) };
     const { ports, local } = spyPorts(authority);
     await eraseTargets(['dashboard-layout'], { tombstone: false }, ports);
-    expect(local.getItem('gubbins:layout')).toBeNull();
+    expect(local.getItem('itemgubbins:layout')).toBeNull();
   });
 
   it('ignores an id it has never heard of rather than refusing the ids beside it', () => {

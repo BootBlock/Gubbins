@@ -2,7 +2,7 @@
  * The app-wide convention for `<input type="date">` values.
  *
  * A date input speaks calendar days (`yyyy-MM-dd`) while the database stores UNIX-ms instants,
- * so every date field needs a rule for *which* instant a bare calendar day means. Gubbins picks
+ * so every date field needs a rule for *which* instant a bare calendar day means. itemGubbins picks
  * **midnight UTC**, and this module is the single place that rule lives:
  *
  * - It round-trips exactly — {@link toDateInputValue} is the inverse of {@link fromDateInputValue},

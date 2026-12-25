@@ -10,7 +10,7 @@ import { buildShareDraft } from './share-draft';
 import { parseDeepLink } from './deep-link';
 
 /**
- * `web+gubbins:` protocol-handler landing screen (plan EI-4). The OS routes a `web+gubbins://…`
+ * `web+itemgubbins:` protocol-handler landing screen (plan EI-4). The OS routes a `web+itemgubbins://…`
  * deep link to the installed PWA with the raw link in `?target=`; this screen parses it with the
  * pure {@link ./deep-link} seam and opens the matching **read/draft** surface — an item's detail
  * dialog for `item/<id>`, or a pre-filled add-item draft for `add?…`. An unrecognised or
@@ -38,7 +38,7 @@ export function DeepLinkScreen({ target }: { target?: string }) {
   const addSeed = intent.kind === 'add' ? buildShareDraft(intent.payload) : null;
 
   return (
-    <LandingScaffold icon={<LinkIcon />} title="Open in Gubbins" message="Following your link…">
+    <LandingScaffold icon={<LinkIcon />} title="Open in itemGubbins" message="Following your link…">
       {intent.kind === 'item' && itemQuery.data ? (
         <ItemDetailDialog item={itemQuery.data} open onClose={toInventory} />
       ) : null}

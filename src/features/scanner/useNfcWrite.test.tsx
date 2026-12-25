@@ -46,13 +46,13 @@ describe('useNfcWrite', () => {
     const { result } = renderHook(() => useNfcWrite());
     expect(result.current.supported).toBe(true);
 
-    act(() => result.current.write('https://example.test/Gubbins/#/inventory?item=abc'));
+    act(() => result.current.write('https://example.test/itemGubbins/#/inventory?item=abc'));
     expect(result.current.status).toBe('writing');
     // The deep-link is written as a single overwrite `url` record.
     expect(write).toHaveBeenCalledTimes(1);
     const [message, options] = write.mock.calls[0]!;
     expect(message).toEqual({
-      records: [{ recordType: 'url', data: 'https://example.test/Gubbins/#/inventory?item=abc' }],
+      records: [{ recordType: 'url', data: 'https://example.test/itemGubbins/#/inventory?item=abc' }],
     });
     expect(options?.overwrite).toBe(true);
 

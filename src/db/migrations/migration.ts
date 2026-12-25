@@ -28,7 +28,7 @@ export const MISSING_SCHEMA_MARKERS: readonly string[] = ['no such table', 'no s
 /**
  * Fingerprint of the squashed `v1-initial` baseline's SQL (spec §2.3).
  *
- * Gubbins is pre-release and **does not maintain backwards compatibility**: schema changes are
+ * itemGubbins is pre-release and **does not maintain backwards compatibility**: schema changes are
  * folded *into* the v1 baseline rather than appended as forward migrations, and an existing
  * database is discarded rather than migrated. That keeps one authoritative schema, but
  * `PRAGMA user_version` alone cannot then tell a database built from today's baseline from one

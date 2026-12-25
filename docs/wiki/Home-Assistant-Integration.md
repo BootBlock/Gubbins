@@ -1,6 +1,6 @@
 # Home Assistant integration
 
-Connect Gubbins to **Home Assistant** and your inventory becomes part of your smart home — ask a
+Connect itemGubbins to **Home Assistant** and your inventory becomes part of your smart home — ask a
 voice assistant *"where are my allen keys?"*, or surface stock levels as entities for automations
 and dashboards. This runs through the [[bridge|Bridge-Overview]].
 
@@ -19,12 +19,12 @@ which includes a built-in, step-by-step setup guide.
 > This is an enthusiast feature that assumes you already run Home Assistant and the
 > [[bridge|Running-the-Bridge]]. The in-app guide walks you through everything; the authoritative
 > reference lives in the bridge `README` in the
-> [Gubbins repository](https://github.com/BootBlock/Gubbins).
+> [itemGubbins repository](https://github.com/BootBlock/itemGubbins).
 
 ## What you can do
 
 - **Ask where things are.** A custom integration answers spoken *"where is / where are my…"*
-  questions, speaking the location back — Gubbins does the lookup and Home Assistant relays it.
+  questions, speaking the location back — itemGubbins does the lookup and Home Assistant relays it.
 - **Light up where it is.** Each spoken lookup also raises an event in Home Assistant naming the
   item and the location it's in, so an automation can react — the classic example being to flash
   the light above the right bin while it reads the answer back. The same details come back from the
@@ -32,7 +32,7 @@ which includes a built-in, step-by-step setup guide.
   the custom integration at all, the bridge can publish the same answer to an MQTT topic instead,
   which Home Assistant or Node-RED can trigger on. It's sent live and never replayed, so a lookup
   can't light a bin hours after the fact.
-- **See stock as entities.** Via **MQTT discovery**, Gubbins can publish summary figures (like
+- **See stock as entities.** Via **MQTT discovery**, itemGubbins can publish summary figures (like
   low/out-of-stock counts) that appear automatically as Home Assistant entities — ready for
   dashboards and automations.
 - **See what needs attention.** The custom integration adds an entity for each of the inventory
@@ -41,7 +41,7 @@ which includes a built-in, step-by-step setup guide.
   whenever something matches, and carries the exact number alongside it, so an automation can
   react to "anything overdue" or to "more than five things are low" without any templating.
   They're the same counts the app's own filters show.
-- **Keep the light mapping in Gubbins.** Each location entity also carries that location's own
+- **Keep the light mapping in itemGubbins.** Each location entity also carries that location's own
   [[custom fields|Custom-Fields-and-Capabilities]] as attributes. So you can record which light
   sits above a shelf on the shelf itself, and have an automation read it from there — instead of
   keeping a separate list of locations and lights in your Home Assistant configuration. A
@@ -119,7 +119,7 @@ The custom integration stores the bridge's address and its [[API token|Bridge-AP
 its own entry in Home Assistant, and neither is set in stone.
 
 - **If you rotate or revoke the token**, Home Assistant notices that the bridge has started
-  refusing it and raises a **reconnect** prompt against the Gubbins entry. Mint a new token in the
+  refusing it and raises a **reconnect** prompt against the itemGubbins entry. Mint a new token in the
   app and paste it in — your entities, their history and any automations pointing at them carry on
   unchanged.
 - **If the bridge's address changes** — the usual cause being your router handing its machine a
@@ -128,7 +128,7 @@ its own entry in Home Assistant, and neither is set in stone.
   own rather than by where it answers, so the entry you already have is simply pointed at the new
   address. Nothing is duplicated, and nothing needs setting up again.
 - **If the bridge moves to a different machine or port** — or it isn't advertising itself — use
-  **Reconfigure** on the entry (*Settings → Devices & services → Gubbins Inventory → ⋮*) to point it
+  **Reconfigure** on the entry (*Settings → Devices & services → itemGubbins Inventory → ⋮*) to point it
   at the new one. The details are checked against the bridge before they're saved. Adding it again
   from **Add integration** works just as well: Home Assistant spots that it's the bridge you already
   have and corrects that entry instead of creating a second one.
@@ -154,7 +154,7 @@ You can set up **two or more bridges** — a household vault and a workshop one,
 separate entry with its own device and its own sensors, and the two inventories stay entirely
 apart.
 
-Every Gubbins action takes an optional **Bridge** field naming which one the call is for. With a
+Every itemGubbins action takes an optional **Bridge** field naming which one the call is for. With a
 single bridge you can leave it empty, and anything you built before this existed carries on
 working unchanged. With two or more, name the bridge you mean: an action that names none is
 refused, listing your bridges by name, rather than going to whichever one happened to start first.
@@ -177,7 +177,7 @@ from too, so an automation that lights up a bin knows whose bin it is.
 ## Optional write-back
 
 If you choose to enable it, Home Assistant can also *change* things through the bridge — a peer
-device that writes back through Gubbins' safe [[merge|Cloud-Sync]] so it can't cause drift.
+device that writes back through itemGubbins' safe [[merge|Cloud-Sync]] so it can't cause drift.
 Write-back is **off by default**.
 
 Both ways of tracking stock are covered, so it doesn't matter which kind of item you're
@@ -189,7 +189,7 @@ automating:
   [[gauge-tracked consumable|Low-Stock-and-Gauges]], in its own unit (grams, millilitres), fractions
   included. This is the natural partner to [[counting by weight|Counting-by-Weight]] above: if a
   consumable lives on a smart scale, Home Assistant can read the weight and send the difference
-  straight back. Gubbins keeps the result between empty and full, and a request aimed at a
+  straight back. itemGubbins keeps the result between empty and full, and a request aimed at a
   counted item is refused rather than quietly doing something else.
 
 There's also a **move**, for things you count: shift some of an item from one
@@ -220,7 +220,7 @@ now the same automation can also chase it and mark it returned. A few things wor
   20th has ended where you are.
 
 > **💡 Tip**
-> To chase an overdue loan, trigger on the **overdue** sensor above rather than on Gubbins'
+> To chase an overdue loan, trigger on the **overdue** sensor above rather than on itemGubbins'
 > [[calendar feed|Webhooks-MQTT-and-iCal]]. Both know something is late, but the sensor is the one
 > Home Assistant can act on directly — and returning an item needs only the item, which an
 > automation that lent it out already knows.

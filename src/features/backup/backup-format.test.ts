@@ -95,20 +95,20 @@ describe('filterSnapshot — shared settings rows (issue #382)', () => {
         ...makeSnapshot().tables,
         settings: [
           {
-            id: 'gubbins:preferences#mode',
-            store_key: 'gubbins:preferences',
+            id: 'itemgubbins:preferences#mode',
+            store_key: 'itemgubbins:preferences',
             field: 'mode',
             value: '"dark"',
           } as unknown as SqlRow,
           {
-            id: 'gubbins:preferences#catalogueOrgName',
-            store_key: 'gubbins:preferences',
+            id: 'itemgubbins:preferences#catalogueOrgName',
+            store_key: 'itemgubbins:preferences',
             field: 'catalogueOrgName',
             value: '"Example Ltd"',
           } as unknown as SqlRow,
           {
-            id: 'gubbins:preferences#somethingNewer',
-            store_key: 'gubbins:preferences',
+            id: 'itemgubbins:preferences#somethingNewer',
+            store_key: 'itemgubbins:preferences',
             field: 'somethingNewer',
             value: '1',
           } as unknown as SqlRow,
@@ -300,7 +300,7 @@ describe('buildManifest', () => {
       hasSqlite: true,
       hasSettings: false,
     });
-    expect(manifest.kind).toBe('gubbins-backup');
+    expect(manifest.kind).toBe('itemgubbins-backup');
     expect(manifest.appVersion).toBe('9.9.9');
     expect(manifest.createdAt).toBe(42);
     expect(manifest.contents).toMatchObject({
@@ -337,7 +337,7 @@ describe('assembleBackup', () => {
       snapshot: makeSnapshot(),
       sqlite: fakeSqlite(),
       images: [{ name: 'a.webp', bytes: new Uint8Array([1]) }],
-      settings: { 'gubbins:layout': '{}' },
+      settings: { 'itemgubbins:layout': '{}' },
       appVersion: '1.0.0',
       createdAt: 10,
     });
@@ -374,16 +374,43 @@ describe('parseBackupEntries', () => {
       snapshot: makeSnapshot(),
       sqlite: fakeSqlite(),
       images: [{ name: 'a.webp', bytes: new Uint8Array([9]) }],
-      settings: { 'gubbins:layout': '{"state":{}}' },
+      settings: { 'itemgubbins:layout': '{"state":{}}' },
       appVersion: '1.0.0',
       createdAt: 10,
     });
     const parsed = parseBackupEntries(toEntries(built.files, built.assets));
-    expect(parsed.manifest?.kind).toBe('gubbins-backup');
+    expect(parsed.manifest?.kind).toBe('itemgubbins-backup');
     expect(parsed.snapshot.tables.items).toHaveLength(5);
     expect(parsed.sqlite).not.toBeNull();
     expect(parsed.images).toEqual([{ name: 'a.webp', bytes: new Uint8Array([9]) }]);
-    expect(parsed.settings).toEqual({ 'gubbins:layout': '{"state":{}}' });
+    expect(parsed.settings).toEqual({ 'itemgubbins:layout': '{"state":{}}' });
+  });
+
+  it('reads a backup made before the app was renamed', () => {
+    const built = assembleBackup({
+      snapshot: makeSnapshot(),
+      sqlite: fakeSqlite(),
+      images: [],
+      settings: { 'itemgubbins:layout': '{"state":{}}' },
+      appVersion: '0.33.0',
+      createdAt: 10,
+    });
+    // Every name the old build wrote differently, with the checksums recorded against them.
+    const old = (text: string) => text.replaceAll('itemgubbins', 'gubbins');
+    const settings = strToU8(old(built.files[SETTINGS_ENTRY]));
+    const manifest = JSON.parse(old(built.files[MANIFEST_ENTRY]));
+    manifest.checksums.entries[SETTINGS_ENTRY] = checksumBytes(settings);
+
+    const parsed = parseBackupEntries({
+      [SNAPSHOT_ENTRY]: strToU8(built.files[SNAPSHOT_ENTRY]),
+      [SETTINGS_ENTRY]: settings,
+      [MANIFEST_ENTRY]: strToU8(JSON.stringify(manifest)),
+      'database/gubbins.sqlite3': built.assets[DATABASE_ENTRY],
+    });
+
+    expect(parsed.manifest?.contents.rawSqlite).toBe(true);
+    expect(parsed.sqlite).toEqual(fakeSqlite());
+    expect(parsed.settings).toEqual({ 'itemgubbins:layout': '{"state":{}}' });
   });
 
   it('throws when the snapshot file is missing', () => {
@@ -414,9 +441,11 @@ describe('parseBackupEntries', () => {
       createdAt: 10,
     });
     const entries = toEntries(built.files, built.assets);
-    entries[SETTINGS_ENTRY] = strToU8(JSON.stringify({ 'gubbins:auth': 'sneaky', 'gubbins:layout': '{}' }));
+    entries[SETTINGS_ENTRY] = strToU8(
+      JSON.stringify({ 'itemgubbins:auth': 'sneaky', 'itemgubbins:layout': '{}' }),
+    );
     const parsed = parseBackupEntries(entries);
-    expect(parsed.settings).toEqual({ 'gubbins:layout': '{}' }); // auth stripped
+    expect(parsed.settings).toEqual({ 'itemgubbins:layout': '{}' }); // auth stripped
   });
 });
 
@@ -427,7 +456,7 @@ describe('manifest cross-check (issue #201)', () => {
       snapshot: makeSnapshot(),
       sqlite: fakeSqlite(),
       images: [{ name: 'a.webp', bytes: new Uint8Array([9, 8, 7]) }],
-      settings: { 'gubbins:layout': '{}' },
+      settings: { 'itemgubbins:layout': '{}' },
       appVersion: '1.0.0',
       createdAt: 10,
       ...overrides,
@@ -527,9 +556,9 @@ describe('manifest cross-check (issue #201)', () => {
     // A hand-edited or partly-overwritten manifest must not surface as a raw
     // "Cannot read properties of undefined" from inside the integrity check.
     for (const shape of [
-      { kind: 'gubbins-backup' }, // no contents/counts at all
-      { kind: 'gubbins-backup', contents: {}, counts: { items: 'five', images: 0 } },
-      { kind: 'gubbins-backup', contents: [], counts: { items: 5, images: 1 } },
+      { kind: 'itemgubbins-backup' }, // no contents/counts at all
+      { kind: 'itemgubbins-backup', contents: {}, counts: { items: 'five', images: 0 } },
+      { kind: 'itemgubbins-backup', contents: [], counts: { items: 5, images: 1 } },
     ]) {
       const entries = { ...builtEntries(), [MANIFEST_ENTRY]: strToU8(JSON.stringify(shape)) };
       const parsed = parseBackupEntries(entries);

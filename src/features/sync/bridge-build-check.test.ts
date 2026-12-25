@@ -6,7 +6,7 @@ function respondWith(status: number, body: unknown) {
   return vi.fn(async () => ({ status, json: async () => body }));
 }
 
-const INDEX = { name: 'Gubbins Bridge API', bridge: { version: '1.0.0', schemaVersion: 2 } };
+const INDEX = { name: 'itemGubbins Bridge API', bridge: { version: '1.0.0', schemaVersion: 2 } };
 
 describe('readBridgeBuild', () => {
   it('reads a well-formed bridge block', () => {
@@ -14,7 +14,7 @@ describe('readBridgeBuild', () => {
   });
 
   it('returns null for a bridge old enough to have no block at all', () => {
-    expect(readBridgeBuild({ name: 'Gubbins Bridge API', version: '1.0.0' })).toBeNull();
+    expect(readBridgeBuild({ name: 'itemGubbins Bridge API', version: '1.0.0' })).toBeNull();
   });
 
   it.each([
@@ -64,7 +64,7 @@ describe('checkBridgeBuild', () => {
   it('reports `unknown` when a reachable bridge answers without a build block', async () => {
     // It answered fine — it is just old enough to predate reporting its version, which is
     // itself the thing worth telling the user, so this is a verdict rather than a failure.
-    const old = { name: 'Gubbins Bridge API', version: '1.0.0', endpoints: [] };
+    const old = { name: 'itemGubbins Bridge API', version: '1.0.0', endpoints: [] };
     const result = await checkBridgeBuild('http://bridge.test', 'tok', respondWith(200, old));
 
     expect(result).toMatchObject({ ok: true, status: 'unknown', bridge: null });

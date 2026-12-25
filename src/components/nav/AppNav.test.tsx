@@ -77,7 +77,7 @@ describe('AppNav — global navigation menu (spec §2.4.2)', () => {
     render(<AppNav />);
     openNav();
     const wiki = screen.getByTestId('app-nav-wiki');
-    expect(wiki.getAttribute('href')).toBe('https://github.com/BootBlock/Gubbins/wiki');
+    expect(wiki.getAttribute('href')).toBe('https://github.com/BootBlock/itemGubbins/wiki');
     expect(wiki.getAttribute('target')).toBe('_blank');
     expect(wiki.getAttribute('rel')).toContain('noreferrer');
   });

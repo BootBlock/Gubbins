@@ -27,7 +27,7 @@ export const EXTENSION_SOURCE = 'HARDWARE_TRACKER_EXT' as const;
  *
  * The `ACTIVE_TAB_*` pair is the **Amazon active-tab enrichment** (Path A2): unlike a
  * scrape, it is *not* requested by the PWA — the user triggers it from the browser chrome
- * (toolbar button / "Add to Gubbins" context menu) while on their live Amazon tab, so it
+ * (toolbar button / "Add to itemGubbins" context menu) while on their live Amazon tab, so it
  * arrives at the PWA **unsolicited**. It carries the same strict {@link scrapeResultPayloadSchema}
  * a scrape does (the §9 parser is reused verbatim), with an *extension-generated* `requestId`
  * so the PWA can dedupe re-delivery. There is no `ACTIVE_TAB_REQUEST`: the request originates

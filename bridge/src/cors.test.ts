@@ -33,7 +33,7 @@ describe('parseAllowedOrigins', () => {
   });
 
   it('throws on a malformed or non-http(s) origin so a typo fails loudly', () => {
-    expect(() => parseAllowedOrigins('not-a-url')).toThrow(/GUBBINS_BRIDGE_ALLOWED_ORIGINS/);
+    expect(() => parseAllowedOrigins('not-a-url')).toThrow(/ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS/);
     expect(() => parseAllowedOrigins('ftp://app.example.com')).toThrow(/invalid origin/);
     expect(() => parseAllowedOrigins(',')).toThrow(/at least one origin/);
   });

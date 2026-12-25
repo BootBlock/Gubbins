@@ -8,17 +8,17 @@
  * id in the query string. The route reads the stash back, opens a pre-filled add-item draft, and
  * clears the entry — so a shared image blob survives the worker→page boundary without a server.
  *
- * Keys are anchored at the **origin root** (`/gubbins-share/<id>/…`), independent of the app's
+ * Keys are anchored at the **origin root** (`/itemgubbins-share/<id>/…`), independent of the app's
  * base path: they are Cache Storage keys only (never fetched over the network), and the worker and
  * page must derive an identical key without sharing the `import.meta.env.BASE_URL` build constant.
  */
 import type { SharePayload } from './share-draft';
 
 /** Dedicated cache the share inbox owns; the service worker's `activate` prune leaves it alone. */
-export const SHARE_INBOX_CACHE = 'gubbins-share-inbox';
+export const SHARE_INBOX_CACHE = 'itemgubbins-share-inbox';
 
 /** Response header stamped on each stashed entry, so a stale (never-consumed) share can be swept. */
-const STASHED_AT_HEADER = 'x-gubbins-stashed-at';
+const STASHED_AT_HEADER = 'x-itemgubbins-stashed-at';
 
 /** How long an unconsumed share may linger before {@link pruneStaleShares} reclaims it (1 hour). */
 const SHARE_MAX_AGE_MS = 60 * 60 * 1000;
@@ -52,7 +52,7 @@ export function parseShareForm(form: FormData): StashedShare {
 
 /** The origin-anchored synthetic base key for one stashed share. */
 function stashBase(id: string): string {
-  return new URL(`gubbins-share/${encodeURIComponent(id)}`, self.location.origin).href;
+  return new URL(`itemgubbins-share/${encodeURIComponent(id)}`, self.location.origin).href;
 }
 
 /**

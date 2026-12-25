@@ -110,7 +110,7 @@ export function FoundHereField({ count }: { count: LocationCycleCount }) {
 
 /** Rich-Markdown help for the found-here picker (rendered by the field's info badge). */
 const FOUND_HINT = [
-  'Add an item you have **physically found here** that Gubbins does not record in this location.',
+  'Add an item you have **physically found here** that itemGubbins does not record in this location.',
   'A bulk item joins the sheet with an expected quantity of **0**, so whatever you count against it is recorded as a surplus here. A serialised unit is **moved** here when you authorise.',
   'Count the location it was recorded in as well, so the units leave there too.',
 ].join('\n\n');

@@ -181,7 +181,7 @@ export function TypedFieldControl({
           // The same allowance as a URL, not the one-line default: this holds a link, and
           // `validateFieldValue` judges it as one. See {@link TEXT_LIMITS}.
           maxLength={TEXT_LIMITS.url}
-          // Gubbins stores the link, not the file — a path, UNC share, or file:// URI.
+          // itemGubbins stores the link, not the file — a path, UNC share, or file:// URI.
           placeholder={String.raw`\\server\share\movie.mkv  ·  file://…`}
           value={value}
           onChange={(e) => onChange(e.target.value)}

@@ -137,7 +137,7 @@ export const LAB_FLAGS: readonly LabFlagDef[] = [
     descriptionKey: 'lab.flag.schema-too-new.description',
     label: 'Pretend the local database is from a newer version',
     description:
-      'Triggers the “this database was written by a newer Gubbins” screen, which normally only appears after opening an older build against a migrated database. Nothing on disk is actually changed.',
+      'Triggers the “this database was written by a newer itemGubbins” screen, which normally only appears after opening an older build against a migrated database. Nothing on disk is actually changed.',
   },
   {
     id: 'sync-lww-tie',

@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { SkipLink } from '@/components/foundry';
 import { BackgroundEffects } from '@/components/background/BackgroundEffects';
+import { UnmovedPhotosBanner } from '@/features/legacy-data/UnmovedPhotosBanner';
 import { StorageBanners } from '@/features/storage/StorageBanners';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { CommandPalette } from '@/features/command-palette/CommandPalette';
@@ -63,6 +64,7 @@ function RootLayout() {
           fullWidth ? 'max-w-none' : 'max-w-6xl',
         )}
       >
+        <UnmovedPhotosBanner />
         <StorageBanners />
       </div>
       {/* One mount point gates every route whose nav-registry row names a read permission

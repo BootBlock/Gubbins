@@ -60,13 +60,13 @@ export function SentencesStep() {
           <StepCard title="Copy the sentences file">
             <p className="text-sm text-muted-foreground">
               The <span className="text-foreground">custom integration</span> already knows how to answer (its
-              <code className="ml-1 rounded bg-secondary/60 px-1">GubbinsWhereIs</code> intent). You just
+              <code className="ml-1 rounded bg-secondary/60 px-1">ItemGubbinsWhereIs</code> intent). You just
               teach Assist the phrases by copying the bundled file into your config, keeping the same
               sub-path:
             </p>
             <CommandBlock
               label="sentences file destination"
-              code={`homeassistant/custom_sentences/en/gubbins.yaml\n        ↓ copy to\n<config>/custom_sentences/en/gubbins.yaml`}
+              code={`homeassistant/custom_sentences/en/itemgubbins.yaml\n        ↓ copy to\n<config>/custom_sentences/en/itemgubbins.yaml`}
             />
             <p className="text-sm text-muted-foreground">
               Then <span className="text-foreground">restart Home Assistant</span> so it loads the new
@@ -160,20 +160,20 @@ export function SentencesStep() {
           </li>
           <li className="text-foreground">
             "Where did I put the nails?"{' '}
-            <span className="text-muted-foreground">(Home Assistant answers from Gubbins)</span>
+            <span className="text-muted-foreground">(Home Assistant answers from itemGubbins)</span>
           </li>
         </ul>
         <Banner tone="info" icon={<InfoIcon />}>
           "Talk to Home Assistant" requires Home Assistant to be linked to Google Assistant (via Nabu Casa
-          Home Assistant Cloud, or the manual Google Assistant integration). The Gubbins phrases still come
-          from the wiring you chose above — the Routine only opens the door to Assist.
+          Home Assistant Cloud, or the manual Google Assistant integration). The itemGubbins phrases still
+          come from the wiring you chose above — the Routine only opens the door to Assist.
         </Banner>
       </StepCard>
 
       <StepCard title="More detail">
         <p className="text-sm text-muted-foreground">
           The exact sentences file, more phrasing examples, and the full YAML recipes are in the{' '}
-          <GuideLink href="https://github.com/BootBlock/Gubbins/blob/main/homeassistant/README.md">
+          <GuideLink href="https://github.com/BootBlock/itemGubbins/blob/main/homeassistant/README.md">
             Home Assistant README <ExternalLinkIcon />
           </GuideLink>
           .
@@ -187,7 +187,7 @@ export function SentencesStep() {
 function shellCommandSnippet(token: string): string {
   return [
     'shell_command:',
-    '  gubbins_where_is: >',
+    '  itemgubbins_where_is: >',
     `    curl -s -H "Authorization: Bearer ${token}"`,
     '    "http://127.0.0.1:8787/where?q={{ item | urlencode }}"',
   ].join('\n');
@@ -198,8 +198,8 @@ function shellCommandSnippet(token: string): string {
  * sentence. Uses the bridge's `spoken` field (no hand-rolled grammar), and safely defaults if the
  * bridge is unreachable.
  */
-const CONVERSATION_AUTOMATION = `- id: "gubbins_voice_inventory_search"
-  alias: "Gubbins Voice Inventory Search"
+const CONVERSATION_AUTOMATION = `- id: "itemgubbins_voice_inventory_search"
+  alias: "itemGubbins Voice Inventory Search"
   mode: single
   trigger:
     - platform: conversation
@@ -215,7 +215,7 @@ const CONVERSATION_AUTOMATION = `- id: "gubbins_voice_inventory_search"
         - "where did I leave [the] {item}"
         - "locate [the] {item}"
   action:
-    - service: shell_command.gubbins_where_is
+    - service: shell_command.itemgubbins_where_is
       data:
         item: "{{ trigger.slots.item | trim }}"
       response_variable: cmd
@@ -225,5 +225,5 @@ const CONVERSATION_AUTOMATION = `- id: "gubbins_voice_inventory_search"
         {% if data.spoken is defined %}
           {{ data.spoken }}
         {% else %}
-          Sorry, I couldn't reach the Gubbins inventory bridge just now.
+          Sorry, I couldn't reach the itemGubbins inventory bridge just now.
         {% endif %}`;

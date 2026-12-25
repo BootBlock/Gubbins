@@ -54,7 +54,7 @@ describe('ExportBomMenu', () => {
     const [blob, filename] = download.mock.calls[0]!;
     expect(blob).toBeInstanceOf(Blob);
     expect((blob as Blob).type).toContain('text/csv');
-    expect(filename).toMatch(/^gubbins-bom-Bench_PSU-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(filename).toMatch(/^itemgubbins-bom-Bench_PSU-\d{4}-\d{2}-\d{2}\.csv$/);
   });
 
   it('offers every format and downloads a Markdown file with the right extension', async () => {
@@ -78,7 +78,7 @@ describe('ExportBomMenu', () => {
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     const [blob, filename] = download.mock.calls[0]!;
     expect((blob as Blob).type).toContain('text/csv');
-    expect(filename).toMatch(/^gubbins-eda-bom-Bench_PSU-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(filename).toMatch(/^itemgubbins-eda-bom-Bench_PSU-\d{4}-\d{2}-\d{2}\.csv$/);
   });
 
   it('disables the trigger when the BOM is empty', () => {

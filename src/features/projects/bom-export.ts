@@ -97,9 +97,9 @@ function projectSlug(projectName: string): string {
   );
 }
 
-/** A file-safe download name for a project's BOM export, e.g. `gubbins-bom-Robot_Arm-2026-07-12.csv`. */
+/** A file-safe download name for a project's BOM export, e.g. `itemgubbins-bom-Robot_Arm-2026-07-12.csv`. */
 export function bomExportFilename(projectName: string, extension: string, date = new Date()): string {
-  return `gubbins-bom-${projectSlug(projectName)}-${date.toISOString().slice(0, 10)}.${extension}`;
+  return `itemgubbins-bom-${projectSlug(projectName)}-${date.toISOString().slice(0, 10)}.${extension}`;
 }
 
 /**
@@ -187,7 +187,7 @@ export function buildEdaBomExport(
   });
 }
 
-/** A file-safe download name for a project's EDA BOM, e.g. `gubbins-eda-bom-Robot_Arm-2026-07-12.csv`. */
+/** A file-safe download name for a project's EDA BOM, e.g. `itemgubbins-eda-bom-Robot_Arm-2026-07-12.csv`. */
 export function edaBomExportFilename(projectName: string, extension: string, date = new Date()): string {
-  return `gubbins-eda-bom-${projectSlug(projectName)}-${date.toISOString().slice(0, 10)}.${extension}`;
+  return `itemgubbins-eda-bom-${projectSlug(projectName)}-${date.toISOString().slice(0, 10)}.${extension}`;
 }

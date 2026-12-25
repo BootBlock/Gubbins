@@ -28,7 +28,7 @@ export const DEFAULT_TILT_CONFIG: TiltConfig = {
   parallaxPx: 10,
 };
 
-/** The CSS custom-property values a tilt resolves to — consumed by the `.gubbins-tilt` styles. */
+/** The CSS custom-property values a tilt resolves to — consumed by the `.itemgubbins-tilt` styles. */
 export interface TiltVars {
   /** `rotateX` in degrees (leans the card so the pointer's row tips toward the viewer). */
   readonly rx: number;

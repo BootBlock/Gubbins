@@ -4,7 +4,7 @@ Every box you type words into has a **maximum length**. The limits are generous 
 anything you would normally write — and they exist to catch a runaway entry, such as a whole
 document pasted into a name box or one bad cell in an imported spreadsheet.
 
-**Where to find it:** every text field in Gubbins — item names, descriptions, notes, tags,
+**Where to find it:** every text field in itemGubbins — item names, descriptions, notes, tags,
 location names, custom-field values, manufacturer and part numbers, serials, and the rest.
 
 ## The limits
@@ -26,7 +26,7 @@ A character means a character: an emoji or a Chinese character counts as one, no
   field is outlined as invalid. What you typed stays put, and it is not saved until it fits.
 
 > **ℹ️ Note**
-> **Nothing you type or paste is thrown away.** Gubbins does not cut a long paste down to the
+> **Nothing you type or paste is thrown away.** itemGubbins does not cut a long paste down to the
 > limit behind your back — it keeps every character and tells you it is too long, so you can
 > decide what to shorten. This is the same rule number fields follow: see
 > **[[Calculations in number fields|Calculations-in-Number-Fields]]**.

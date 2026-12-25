@@ -1,6 +1,6 @@
 /**
  * The MCP tool registry — the Model Context Protocol surface an LLM/agent (e.g. Claude) calls
- * to query, and optionally adjust, the Gubbins inventory.
+ * to query, and optionally adjust, the itemGubbins inventory.
  *
  * The **read** tools ({@link ALL_TOOLS}) are thin wrappers over the *same* read-only core the
  * HTTP API uses: the transport-agnostic query core ({@link searchItems}/{@link whereIs}), the
@@ -11,7 +11,7 @@
  *
  * The **write** tools ({@link createWriteTools}) are *not* part of {@link ALL_TOOLS} — they only
  * exist when the composition root builds them with a write executor, which it does solely under
- * the `GUBBINS_BRIDGE_ALLOW_WRITES` opt-in and a JSON snapshot source. With the flag off the
+ * the `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` opt-in and a JSON snapshot source. With the flag off the
  * tools are never constructed, so they are absent from `tools/list` *and* uncallable — the same
  * "invisible when disabled" posture the HTTP write endpoints take (they 404). Each one maps 1:1
  * to an HTTP write endpoint and round-trips through the identical §7.3 sync merge (see
@@ -66,7 +66,7 @@ export interface JsonSchema {
 
 /** One MCP tool: its advertised definition plus the read-only handler that runs it. */
 export interface McpTool {
-  /** Stable, agent-facing tool name (snake_case, `gubbins_`-prefixed to avoid collisions). */
+  /** Stable, agent-facing tool name (snake_case, `itemgubbins_`-prefixed to avoid collisions). */
   readonly name: string;
   /** One-line description shown to the calling model. */
   readonly description: string;
@@ -119,9 +119,9 @@ const LOCATION_INCLUDE_SCHEMA: JsonSchema = {
 // --- the tools --------------------------------------------------------------------
 
 const searchTool: McpTool = {
-  name: 'gubbins_search',
+  name: 'itemgubbins_search',
   description:
-    'Search the Gubbins inventory and return compact matches (id, name, total quantity, ' +
+    'Search the itemGubbins inventory and return compact matches (id, name, total quantity, ' +
     'primary location, MPN, manufacturer). Accepts a casual phrase ("M3 bolts") or the ' +
     'power-user grammar (field:value, cap:key>n, AND/OR, parentheses). Relevance-ranked, ' +
     `top-N (default ${DEFAULT_RESULT_LIMIT}, max ${MAX_RESULT_LIMIT}). Use "fields" to return ` +
@@ -158,7 +158,7 @@ const searchTool: McpTool = {
 };
 
 const whereIsTool: McpTool = {
-  name: 'gubbins_where_is',
+  name: 'itemgubbins_where_is',
   description:
     'Answer "where is X?": the top matches for a query, each with its per-location stock ' +
     'breakdown (e.g. "5 on Shelf 2, 2 in Bin 4"), plus one short spoken British-English ' +
@@ -184,7 +184,7 @@ const whereIsTool: McpTool = {
 };
 
 const getItemTool: McpTool = {
-  name: 'gubbins_get_item',
+  name: 'itemgubbins_get_item',
   description:
     'Fetch one inventory item by its stable id, with full detail: per-location placements, ' +
     "parametric capabilities, and the item's tags (an array of tag names — the answer to " +
@@ -194,7 +194,7 @@ const getItemTool: McpTool = {
   inputSchema: {
     type: 'object',
     properties: {
-      id: { type: 'string', description: 'The item id (as returned by gubbins_search).' },
+      id: { type: 'string', description: 'The item id (as returned by itemgubbins_search).' },
       fields: FIELDS_SCHEMA,
       include: INCLUDE_SCHEMA,
     },
@@ -216,7 +216,7 @@ const getItemTool: McpTool = {
 };
 
 const listLocationsTool: McpTool = {
-  name: 'gubbins_list_locations',
+  name: 'itemgubbins_list_locations',
   description:
     'List storage locations (paginated), each with its live item count. Use the ids/names ' +
     'here to interpret search results or to filter further. Pass include="fields" to also get ' +
@@ -242,7 +242,7 @@ const listLocationsTool: McpTool = {
 };
 
 const listCategoriesTool: McpTool = {
-  name: 'gubbins_list_categories',
+  name: 'itemgubbins_list_categories',
   description: 'List item categories (paginated), each with the number of custom fields it defines.',
   inputSchema: pageSchema('categories'),
   async run(driver, args) {
@@ -253,10 +253,10 @@ const listCategoriesTool: McpTool = {
 };
 
 const listCapabilitiesTool: McpTool = {
-  name: 'gubbins_list_capabilities',
+  name: 'itemgubbins_list_capabilities',
   description:
     'List the distinct, queryable capability vocabulary — the keys you can filter on with ' +
-    '`cap:<key>` in gubbins_search (e.g. cap:voltage>3). Each entry reports how many items ' +
+    '`cap:<key>` in itemgubbins_search (e.g. cap:voltage>3). Each entry reports how many items ' +
     'use the key and whether its values are numeric and/or textual.',
   inputSchema: pageSchema('capability keys'),
   async run(driver, args) {
@@ -317,17 +317,17 @@ const NOTE_SCHEMA: JsonSchema = {
  */
 export function createWriteTools(execute: WriteExecutor): readonly McpTool[] {
   const adjustQuantityTool: McpTool = {
-    name: 'gubbins_adjust_quantity',
+    name: 'itemgubbins_adjust_quantity',
     mutates: true,
     description:
       "Adjust a DISCRETE item's stock at its home location by a signed whole number — a positive " +
       'delta checks stock in, a negative delta checks it out (e.g. delta -2 to take two). Records ' +
-      "the change in the item's history and returns the updated item. Use gubbins_search first to " +
+      "the change in the item's history and returns the updated item. Use itemgubbins_search first to " +
       'get the item id, and confirm with the user before adjusting.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'The item id (as returned by gubbins_search).' },
+        id: { type: 'string', description: 'The item id (as returned by itemgubbins_search).' },
         delta: {
           type: 'integer',
           description: 'Signed whole number to add to the current quantity (negative to check out).',
@@ -348,17 +348,17 @@ export function createWriteTools(execute: WriteExecutor): readonly McpTool[] {
   };
 
   const adjustGaugeTool: McpTool = {
-    name: 'gubbins_adjust_gauge',
+    name: 'itemgubbins_adjust_gauge',
     mutates: true,
     description:
       "Adjust a CONSUMABLE_GAUGE item's net value by a signed amount (e.g. a part-used bottle or " +
       "reel). The result is clamped to the item's [0, capacity] range. Records the change in the " +
-      "item's history and returns the updated item. Use gubbins_search first to get the item id, " +
+      "item's history and returns the updated item. Use itemgubbins_search first to get the item id, " +
       'and confirm with the user before adjusting.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'The item id (as returned by gubbins_search).' },
+        id: { type: 'string', description: 'The item id (as returned by itemgubbins_search).' },
         delta: {
           type: 'number',
           description: 'Signed amount to add to the current net value (negative to consume).',
@@ -379,19 +379,19 @@ export function createWriteTools(execute: WriteExecutor): readonly McpTool[] {
   };
 
   const checkOutTool: McpTool = {
-    name: 'gubbins_check_out',
+    name: 'itemgubbins_check_out',
     mutates: true,
     description:
       'Lend an item out to a borrower — a person (contact), a project, or a location such as a ' +
       'van. Supply exactly one borrower: contactId, contactName (an unknown name creates the ' +
       'contact), projectId or locationId. Discrete stock is decremented while the loan is open; ' +
       'a serialised item goes out as a whole and cannot be lent twice. Returns the loan, whose ' +
-      'id checks it back in later. Use gubbins_search first to get the item id, and confirm with ' +
+      'id checks it back in later. Use itemgubbins_search first to get the item id, and confirm with ' +
       'the user before lending.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'The item id (as returned by gubbins_search).' },
+        id: { type: 'string', description: 'The item id (as returned by itemgubbins_search).' },
         contactId: { type: 'string', description: 'Lend to this existing contact.' },
         contactName: {
           type: 'string',
@@ -439,7 +439,7 @@ export function createWriteTools(execute: WriteExecutor): readonly McpTool[] {
   };
 
   const checkInTool: McpTool = {
-    name: 'gubbins_check_in',
+    name: 'itemgubbins_check_in',
     mutates: true,
     description:
       'Return a lent item, restoring its stock to wherever it was lent from. The loan closes once ' +
@@ -449,7 +449,7 @@ export function createWriteTools(execute: WriteExecutor): readonly McpTool[] {
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'The item id (as returned by gubbins_search).' },
+        id: { type: 'string', description: 'The item id (as returned by itemgubbins_search).' },
         checkoutId: {
           type: 'string',
           description: 'Which loan to close; only needed when the item has more than one open loan.',
@@ -483,17 +483,17 @@ export function createWriteTools(execute: WriteExecutor): readonly McpTool[] {
   };
 
   const transferStockTool: McpTool = {
-    name: 'gubbins_transfer_stock',
+    name: 'itemgubbins_transfer_stock',
     mutates: true,
     description:
       "Move units of a DISCRETE item from one location to another, leaving the item's total " +
       'unchanged. Use this rather than two quantity adjustments — those only ever touch the ' +
       "item's home location. The whole amount moves or none of it does. Use " +
-      'gubbins_list_locations to get the location ids, and confirm with the user before moving stock.',
+      'itemgubbins_list_locations to get the location ids, and confirm with the user before moving stock.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'The item id (as returned by gubbins_search).' },
+        id: { type: 'string', description: 'The item id (as returned by itemgubbins_search).' },
         fromLocationId: { type: 'string', description: 'The location the units are moving out of.' },
         toLocationId: { type: 'string', description: 'The location the units are moving into.' },
         quantity: { type: 'integer', description: 'How many units to move.', minimum: 1 },

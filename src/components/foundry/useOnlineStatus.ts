@@ -1,6 +1,6 @@
 /**
  * useOnlineStatus — track network connectivity live (spec §2 local-first /
- * offline-first PWA). Gubbins is fully functional offline, so this drives a
+ * offline-first PWA). itemGubbins is fully functional offline, so this drives a
  * *reassuring* indicator ("changes are saved locally") rather than gating any
  * feature; it also lets the sync UI reflect when a peer is actually reachable.
  *

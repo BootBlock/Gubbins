@@ -591,8 +591,8 @@ export const DEFAULT_CAPABILITY_WEIGHT = 1.0;
 // --- Borrowing, checkout & QR (spec §4 Borrowing & Checking Out, §5/§6, Phase 6) -
 
 /**
- * The query parameter a Gubbins item QR code deep-links with (spec §5 printable
- * QR, Phase 6). The encoded payload is the app URL `…/Gubbins/#/inventory?item=<uuid>`
+ * The query parameter an itemGubbins item QR code deep-links with (spec §5 printable
+ * QR, Phase 6). The encoded payload is the app URL `…/itemGubbins/#/inventory?item=<uuid>`
  * — openable by any phone camera, and parsed back to the item id by the in-app
  * scanner. The constant is shared by the QR generator and the scan-payload parser
  * so the contract has a single source of truth.
@@ -600,9 +600,9 @@ export const DEFAULT_CAPABILITY_WEIGHT = 1.0;
 export const ITEM_QR_PARAM = 'item';
 
 /**
- * The query parameter a Gubbins **location** label deep-links with (Phase 73 "Label
+ * The query parameter an itemGubbins **location** label deep-links with (Phase 73 "Label
  * customisation"). A printed location label encodes the app URL
- * `…/Gubbins/#/inventory?location=<uuid>` — a phone camera opens the app filtered to
+ * `…/itemGubbins/#/inventory?location=<uuid>` — a phone camera opens the app filtered to
  * that location, and the in-app scanner selects it. Shared by the label generator and
  * the scan-payload parser so the contract has a single source of truth, and kept
  * distinct from {@link ITEM_QR_PARAM} so the two code kinds are never confused.
@@ -640,7 +640,7 @@ export type BorrowerType = (typeof BORROWER_TYPES)[number];
  * - `system` — the actor the app itself writes as: maintenance, pruning, imports run by a
  *   schedule, and sync reconciliation repairing a dangling attribution. Never signs in.
  * - `admin` — full access to everything, always. This is the user single-user mode
- *   transparently acts as, so a Gubbins with the users module switched off attributes every
+ *   transparently acts as, so an itemGubbins with the users module switched off attributes every
  *   action to it.
  * - `normal` — an ordinary account whose permissions come from its {@link Role}.
  *
@@ -660,7 +660,7 @@ export type UserKind = (typeof USER_KINDS)[number];
  * phase surfaces rather than hides.
  *
  * Unlike the free-TEXT vocabularies above (`wishlist.priority`, `item_relations.kind`) this one
- * is a hard DB CHECK on `webhooks.method`: the set is fixed by HTTP, not by Gubbins, so there is
+ * is a hard DB CHECK on `webhooks.method`: the set is fixed by HTTP, not by itemGubbins, so there is
  * no forward-compatibility case for letting a newer peer mint a value the deliverer could not
  * issue anyway.
  */
@@ -724,6 +724,9 @@ export const SYSTEM_USER_DISPLAY_NAME = 'System';
  * in the UI so a fresh database and this constant can never drift; the display layer renders it
  * translated while it still equals this shipped value (see `builtin-user-labels.ts`), exactly as
  * a built-in role's description does.
+ *
+ * It uses the app's former name on purpose. It is part of what `BASELINE_REVISION` fingerprints,
+ * so a change to it would make every existing database look incompatible.
  */
 export const SYSTEM_USER_DESCRIPTION =
   'The automated actor Gubbins signs its own actions as — scheduled maintenance, imports and sync reconciliation. It never signs in and has no password.';

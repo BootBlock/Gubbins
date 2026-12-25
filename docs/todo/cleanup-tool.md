@@ -1,16 +1,16 @@
 # Disk cleanup tool — specification
 
-> **Status:** 🟢 ACTIVE — design notes for a **separate** application; nothing here ships as part of Gubbins.
+> **Status:** 🟢 ACTIVE — design notes for a **separate** application; nothing here ships as part of itemGubbins.
 
 A small Windows utility — **C# 14 / .NET 10 / WinUI 3** — that finds and reclaims wasted disk space
 on a developer workstation, with a safety model good enough to trust unattended.
 
-> **Scope note.** This is **not a Gubbins feature** and shares no code with it — different language,
+> **Scope note.** This is **not an itemGubbins feature** and shares no code with it — different language,
 > different runtime, different repository. The document lives here only because the findings below
 > were gathered while working in this repository, and would otherwise be lost.
 >
 > **It is staged to move.** When the tool gets its own repository this file moves there wholesale and
-> is deleted from `docs/todo/`. Nothing in Gubbins links to it, so the move strands nothing; note
+> is deleted from `docs/todo/`. Nothing in itemGubbins links to it, so the move strands nothing; note
 > only that `docs/todo/` carries a status-banner convention enforced by a unit test, which this
 > document satisfies while it is here and will not need once it leaves.
 

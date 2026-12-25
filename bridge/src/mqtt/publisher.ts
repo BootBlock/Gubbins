@@ -52,7 +52,7 @@ export interface MqttPublisherOptions {
   readonly clientId: string;
   readonly username?: string;
   readonly password?: string;
-  /** The topic prefix (default `gubbins`, via `topicsFor`). */
+  /** The topic prefix (default `itemgubbins`, via `topicsFor`). */
   readonly prefix: string;
   /** Emit HA MQTT-discovery configs so HA auto-creates entities (the discovery sub-flag). */
   readonly discovery: boolean;

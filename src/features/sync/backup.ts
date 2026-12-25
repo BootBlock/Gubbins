@@ -29,12 +29,12 @@ import { SYNC_FORMAT_VERSION } from './types';
  *
  * A tombstone's `tableName` is interpolated into `DELETE FROM <table>` downstream — SQLite
  * cannot parameterise an identifier — so an unchecked name from parsed JSON is arbitrary SQL
- * against the user's database. Every route a foreign snapshot can take into Gubbins funnels
+ * against the user's database. Every route a foreign snapshot can take into itemGubbins funnels
  * through {@link parseBackupJson}: an imported backup file, a peer's snapshot picked up from a
  * shared sync folder, and a bridge push. Checking here covers all three.
  *
  * A bad name rejects the **whole** snapshot rather than skipping the row. A snapshot naming a
- * table that does not exist did not come from Gubbins, and applying the remainder of it would
+ * table that does not exist did not come from itemGubbins, and applying the remainder of it would
  * carry out the rest of a hostile payload and then report a successful restore.
  */
 function validateTombstones(value: unknown): readonly Tombstone[] {
@@ -62,7 +62,7 @@ function validateTombstones(value: unknown): readonly Tombstone[] {
     // all, so a host that has taken one in can no longer build a snapshot: no sync, no backup.
     if (!isTombstoneTable(tableName) || typeof id !== 'string' || !isTimestamp(deletedAt)) {
       throw new Error(
-        'This backup file refers to data that is not part of Gubbins, so it has not been restored. ' +
+        'This backup file refers to data that is not part of itemGubbins, so it has not been restored. ' +
           'Only open backups from a source you trust.',
       );
     }
@@ -185,7 +185,7 @@ export function snapshotToBackupJson(snapshot: SyncSnapshot): string {
 /**
  * Parse & validate a backup/sync JSON document into a {@link SyncSnapshot}. Throws on
  * a malformed envelope, a future format version this build cannot read (§2 schema
- * mismatch guard), or a tombstone naming a table Gubbins does not have
+ * mismatch guard), or a tombstone naming a table itemGubbins does not have
  * (see {@link validateTombstones} — this is the trust boundary for foreign snapshots).
  *
  * **Every** section is checked, not just the envelope's version: the sections are otherwise
@@ -231,7 +231,7 @@ export function parseBackupJson(text: string): SyncSnapshot {
   }
   if (obj.formatVersion > SYNC_FORMAT_VERSION) {
     throw new Error(
-      `This backup was made by a newer version of Gubbins (format ${obj.formatVersion}). Update before importing.`,
+      `This backup was made by a newer version of itemGubbins (format ${obj.formatVersion}). Update before importing.`,
     );
   }
   return {

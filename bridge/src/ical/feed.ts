@@ -1,5 +1,5 @@
 /**
- * The calendar feed projection — EI-2. Turns Gubbins' time-bearing facts into iCalendar
+ * The calendar feed projection — EI-2. Turns itemGubbins' time-bearing facts into iCalendar
  * `VEVENT`s an app can subscribe to by URL.
  *
  * Four sources, each a **read-only projection through an existing repository** (no bespoke SQL
@@ -67,14 +67,14 @@ export function isCalendarSourceType(value: string): value is CalendarSourceType
 }
 
 /** The `PRODID` identifying this emitter (RFC 5545 §3.7.3). */
-export const CALENDAR_PRODID = '-//Gubbins//Bridge Calendar//EN';
+export const CALENDAR_PRODID = '-//itemGubbins//Bridge Calendar//EN';
 /** The `X-WR-CALNAME` display hint most calendar clients honour. */
-export const CALENDAR_NAME = 'Gubbins';
+export const CALENDAR_NAME = 'itemGubbins';
 /**
  * The domain suffix on every event `UID`. Uses the RFC 2606 reserved `.invalid` TLD so a UID
  * can never be mistaken for — or collide with — a real host, and no real domain is committed.
  */
-const UID_SUFFIX = '@gubbins.invalid';
+const UID_SUFFIX = '@itemgubbins.invalid';
 
 /**
  * How far ahead warranty expiries are surfaced. The repository read is window-based
@@ -186,7 +186,7 @@ function allDayEvent(fields: {
     ...(fields.description !== undefined && fields.description.length > 0
       ? { description: fields.description }
       : {}),
-    categories: ['Gubbins', fields.category],
+    categories: ['itemGubbins', fields.category],
   };
 }
 
@@ -239,7 +239,7 @@ function bookingEvent(booking: AssetBookingWithNames, dtstamp: ICalDate): VEvent
     end: addDays(icalDate(booking.endDate), 1),
     summary: `Booking: ${booking.itemName}`,
     ...(booking.note ? { description: `${who} ${booking.note}` } : { description: who }),
-    categories: ['Gubbins', 'Booking'],
+    categories: ['itemGubbins', 'Booking'],
   };
 }
 

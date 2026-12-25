@@ -1,7 +1,7 @@
 /**
  * Content script (spec §9.1–§9.4) — the page-side half of the secure bridge.
  *
- * Injected into the Gubbins PWA, it (1) broadcasts EXTENSION_READY so the PWA
+ * Injected into the itemGubbins PWA, it (1) broadcasts EXTENSION_READY so the PWA
  * unlocks the "Scrape Supplier" button (§9.3), and (2) services SCRAPE_REQUEST
  * messages: it asks the background worker to fetch the supplier HTML (bypassing
  * CORS), parses it here with the **shared, unit-tested Strategy parsers** (this
@@ -13,8 +13,8 @@
  *
  * Every inbound message is validated through the same {@link parseExtensionMessage}
  * the PWA uses — origin-verified, signature-checked, schema-valid. That origin check is
- * only worth anything because this script runs on the Gubbins app and nowhere else: the
- * manifest injects it on the `GUBBINS_APP_URL_PATTERNS` match patterns, and {@link isGubbinsAppUrl}
+ * only worth anything because this script runs on the itemGubbins app and nowhere else: the
+ * manifest injects it on the `ITEMGUBBINS_APP_URL_PATTERNS` match patterns, and {@link isItemGubbinsAppUrl}
  * re-checks the page here before a single listener is installed (issue #493). An unrelated
  * page is therefore never injected into, and cannot post a message this script would read. A
  * message from another *window* on the app's own origin is dropped too — the app talks to itself.
@@ -35,7 +35,7 @@ import {
 import { runParser } from '../../src/features/scraping/parsers/registry';
 import { detectChallengePage } from '../../src/features/scraping/scrape-errors';
 import { OPEN_FOOD_FACTS_HOST } from '../../src/features/scraping/product-lookup';
-import { isGubbinsAppUrl } from '../../src/features/scraping/app-origins';
+import { isItemGubbinsAppUrl } from '../../src/features/scraping/app-origins';
 import type { ScrapeErrorType } from '../../src/features/scraping/protocol';
 
 /**
@@ -228,7 +228,7 @@ async function handleDataFetch(msg: DataFetchRequestMessage): Promise<void> {
 }
 
 /**
- * Install the bridge — but only on a real Gubbins page (issue #493).
+ * Install the bridge — but only on a real itemGubbins page (issue #493).
  *
  * The manifest already restricts injection to the app's own pages, so this is
  * defence-in-depth: a widened pattern, or a manifest a self-hoster edited too generously,
@@ -271,7 +271,7 @@ function install(): void {
     const msg = message as { kind?: string; requestId?: string; outcome?: ActiveTabOutcome } | null;
     if (msg?.kind !== 'DELIVER_ACTIVE_TAB' || typeof msg.requestId !== 'string' || !msg.outcome) return;
     // An app too old to know `ACTIVE_TAB_RESULT` drops it in silence (§9.1) and the worker, seeing
-    // the send resolve, clears its queue — so the user's "Add to Gubbins" click is lost with no
+    // the send resolve, clears its queue — so the user's "Add to itemGubbins" click is lost with no
     // trace on either side. Reporting the refusal instead makes the worker re-queue it, and the
     // PWA updates itself, so the next open collects it (issue #664).
     if (!appSupports('activeTab')) {
@@ -293,13 +293,13 @@ function install(): void {
   setTimeout(announce, 500);
   setTimeout(announce, 1500);
 
-  // Tell the background worker this Gubbins tab is ready, so it can flush any active-tab
+  // Tell the background worker this itemGubbins tab is ready, so it can flush any active-tab
   // scrapes captured while no PWA tab was open (Path A2 "queue for the next open"). This
   // deliberately does not wait for the app's `APP_READY`: an app that never sends one would then
   // never collect its queue at all. The consequence is that a queued payload is flushed before
   // the app has stated its generation, so only a payload delivered later — the live "Add to
-  // Gubbins" gesture — can be held back.
+  // itemGubbins" gesture — can be held back.
   void chrome.runtime.sendMessage({ kind: 'PWA_READY' }).catch(() => undefined);
 }
 
-if (isGubbinsAppUrl(window.location.href)) install();
+if (isItemGubbinsAppUrl(window.location.href)) install();

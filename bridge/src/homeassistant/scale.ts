@@ -9,7 +9,7 @@
  *
  * **Unit reconciliation is the whole point of this module, and it fails closed.** A scale
  * entity reports whatever unit its integration chose — `g`, `kg`, `oz`, `lb`, `st`, `mg` — and
- * Gubbins stores mass canonically in grams. Guessing at an unrecognised unit would not produce
+ * itemGubbins stores mass canonically in grams. Guessing at an unrecognised unit would not produce
  * a slightly-wrong number: it would silently multiply the resulting *stock count* by a factor
  * of a thousand. So an entity whose unit we do not recognise is rejected outright rather than
  * assumed to be grams, and the caller surfaces that as a plain "this sensor's unit isn't

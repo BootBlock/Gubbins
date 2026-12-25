@@ -9,11 +9,9 @@
  *
  *  - {@link withViewTransition} wraps an imperative DOM update (the density toggle) — it is
  *    the general-purpose seam for any non-route swap.
- *  - {@link resolveRouteViewTransitionTypes} is the router's `defaultViewTransition.types`
- *    function, so *every* navigation (declarative `<Link>` and imperative `navigate`) is
- *    gated through the same predicate at the router level, with no per-screen wiring — on a
- *    browser that consults it at all. Where it would not be consulted, route transitions are
- *    configured off instead; see {@link viewTransitionTypesSupported}.
+ *  - {@link startRouteViewTransition} is how the router applies a navigation, so *every*
+ *    navigation (declarative `<Link>` and imperative `navigate`) goes through the same predicate
+ *    at the router level, with no per-screen wiring.
  *  - {@link useViewTransitionsEnabled} is the reactive read for render-time decisions (e.g.
  *    suppressing an entrance animation that would otherwise double up with the cross-fade).
  *
@@ -34,7 +32,7 @@ import { decorationMotionReduced, useDecorationMotionReduced } from './decoratio
  * root cross-fade (the CSS targets `root` directly), but naming the transition keeps it
  * self-documenting and leaves a hook for future route-specific choreography.
  */
-export const ROUTE_VIEW_TRANSITION_TYPE = 'gubbins-route';
+export const ROUTE_VIEW_TRANSITION_TYPE = 'itemgubbins-route';
 
 /**
  * `true` when this environment supports same-document view transitions. `lib.dom` types
@@ -49,14 +47,9 @@ export function viewTransitionsSupported(): boolean {
  * `true` when this environment can select on a view transition's *type*
  * (`:active-view-transition-type()`).
  *
- * This is not a nicety — it decides whether {@link resolveRouteViewTransitionTypes} is consulted
- * at all. TanStack Router only reads a `defaultViewTransition` **object** (the form that carries a
- * `types` resolver) where that selector is supported; everywhere else it falls through to a plain
- * `document.startViewTransition(update)`, cross-fading the whole document with no gate in front of
- * it. So on such a browser the object form does not mean "transition, gated" — it means
- * "transition, always", including for a same-path change that this app has decided should never
- * cross-fade. `src/app/router.tsx` therefore asks this before choosing which form to configure,
- * and turns route transitions off outright rather than let an ungated one through.
+ * Route transitions pass their types in the object form of `document.startViewTransition`. A browser
+ * that has the API but not the types throws on that form, so {@link startRouteViewTransition} runs
+ * the navigation directly there. Those browsers lose a decorative cross-fade and nothing else.
  */
 export function viewTransitionTypesSupported(): boolean {
   return (
@@ -99,6 +92,20 @@ export function useViewTransitionsEnabled(): boolean {
 }
 
 /**
+ * Handle every rejection of a transition's `ready` and `finished` promises.
+ *
+ * They reject when the browser skips the animation, which happens in normal use: the next transition
+ * started, the tab is hidden, the window was resized, or the update was slow. The update is still
+ * applied in each case, so there is nothing to report. They also reject when the update itself
+ * failed, but `updateCallbackDone` rejects with the same reason, and it is the one promise left for the
+ * caller to deal with, so that a failed update is reported once and not three times.
+ */
+export function ignoreSkippedAnimation(transition: Pick<ViewTransition, 'ready' | 'finished'>): void {
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {});
+}
+
+/**
  * Run `update` (a DOM mutation) inside a view transition when one is warranted, else run it
  * directly. The update is flushed synchronously (`flushSync`) so the transition captures the
  * *settled* new DOM rather than a mid-animation frame.
@@ -107,8 +114,9 @@ export function useViewTransitionsEnabled(): boolean {
  *  - If the gate says no (unsupported / reduced motion / effects off) the update runs
  *    directly and no cross-fade is attempted.
  *  - If `startViewTransition` throws synchronously, the update still runs.
- *  - The `ready` / `finished` promises are swallowed so a rejection can never surface as an
- *    unhandled rejection — the update has already happened inside the callback regardless.
+ *  - An animation the browser skips is not an error; see {@link ignoreSkippedAnimation}.
+ *  - An update that fails inside the transition is reported once, as an unhandled rejection of
+ *    `updateCallbackDone`, which is left alone here for that reason.
  */
 export function withViewTransition(update: () => void): void {
   if (!shouldViewTransition()) {
@@ -119,32 +127,55 @@ export function withViewTransition(update: () => void): void {
     const transition = document.startViewTransition(() => {
       flushSync(update);
     });
-    // Never let a rejected promise become unhandled; the update ran in the callback already.
-    void transition.ready?.catch(() => {});
-    void transition.finished?.catch(() => {});
+    ignoreSkippedAnimation(transition);
   } catch {
     // The API is present but refused to start — fall back so the update is never dropped.
     update();
   }
 }
 
-/** The location-change info the router hands the `types` resolver. */
+/** What {@link startRouteViewTransition} needs to know about a navigation. */
 interface RouteChangeInfo {
   readonly pathChanged: boolean;
 }
 
 /**
- * The router's `defaultViewTransition.types` resolver. Returning `false` makes TanStack
- * Router run the navigation's DOM update directly (no `startViewTransition`); returning a
- * types array runs the cross-fade. So this is the ON/OFF lever for route navigation, gated by
- * the same predicate as {@link withViewTransition} — wherever the router asks it. It is not
- * asked on a browser without `:active-view-transition-type()`, which is why route transitions
- * are configured off there rather than left ungated ({@link viewTransitionTypesSupported}).
+ * The ON/OFF lever for route navigation, gated by the same predicate as {@link withViewTransition}:
+ * the transition types to cross-fade with, or `false` to apply the navigation directly.
  *
  * Scoped to **pathname** changes — a screen-to-screen navigation — so an in-screen
  * search/hash-only param update (which keeps its own local swap animation) is not
  * cross-faded.
  */
 export function resolveRouteViewTransitionTypes({ pathChanged }: RouteChangeInfo): string[] | false {
-  return pathChanged && shouldViewTransition() ? [ROUTE_VIEW_TRANSITION_TYPE] : false;
+  return pathChanged && shouldViewTransition() && viewTransitionTypesSupported()
+    ? [ROUTE_VIEW_TRANSITION_TYPE]
+    : false;
+}
+
+/**
+ * Apply a route navigation's DOM update, inside a view transition when one is warranted.
+ *
+ * Resolves once the update has been applied, and rejects if the update fails, whether or not a
+ * transition ran — the router waits on it before it settles the navigation. A failure needs no report
+ * here, and must not be hidden here: the router's load rejects with it, and nothing handles that load
+ * for a navigation, so it already appears. It appears once for each navigation that waited for the
+ * update, because the load of a navigation that a newer one replaced settles as the newer one does.
+ * To resolve here after a report would stop the repeats, but a caller that waits for a load
+ * (`router.load()`, `router.invalidate()`) would then see a failed one succeed.
+ *
+ * A caller of `router.navigate()` never sees the failure. The router settles that promise only at the
+ * end of an update that completes, whatever this function returns. So after a failed update it stays
+ * pending until a later navigation completes, and then it resolves with that one.
+ * `src/app/router.test.ts` pins each of these counts, and what becomes of the promise.
+ */
+export function startRouteViewTransition(
+  update: () => Promise<void>,
+  change: RouteChangeInfo,
+): Promise<void> {
+  const types = resolveRouteViewTransitionTypes(change);
+  if (types === false) return update();
+  const transition = document.startViewTransition({ update, types });
+  ignoreSkippedAnimation(transition);
+  return transition.updateCallbackDone;
 }

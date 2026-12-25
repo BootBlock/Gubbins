@@ -22,8 +22,8 @@
  * Two kinds of name are refused. `authorization` / `cookie` / `proxy-authorization` are credentials:
  * a subscription that could set them would be a way to aim the *operator's* bridge at a third-party
  * host carrying a header the user chose, which is a request-forgery primitive dressed as
- * configuration. The rest (`host`, `content-length`, `content-type`, the `x-gubbins-*` family) are
- * ones the deliverer computes: letting a subscription overwrite `X-Gubbins-Signature` would let it
+ * configuration. The rest (`host`, `content-length`, `content-type`, the `x-itemgubbins-*` family) are
+ * ones the deliverer computes: letting a subscription overwrite `X-ItemGubbins-Signature` would let it
  * forge its own signature, and overriding `content-length` desynchronises the request.
  */
 export const WEBHOOK_FORBIDDEN_HEADERS: readonly string[] = [
@@ -39,13 +39,13 @@ export const WEBHOOK_FORBIDDEN_HEADERS: readonly string[] = [
 ];
 
 /** The reserved prefix the deliverer's own headers use; a subscription may not set any of them. */
-export const GUBBINS_HEADER_PREFIX = 'x-gubbins-';
+export const ITEMGUBBINS_HEADER_PREFIX = 'x-itemgubbins-';
 
 /** Is this a header name a subscription is allowed to set? */
 export function isAllowedWebhookHeader(name: string): boolean {
   const lower = name.trim().toLowerCase();
   if (lower.length === 0) return false;
-  if (lower.startsWith(GUBBINS_HEADER_PREFIX)) return false;
+  if (lower.startsWith(ITEMGUBBINS_HEADER_PREFIX)) return false;
   return !WEBHOOK_FORBIDDEN_HEADERS.includes(lower);
 }
 
@@ -81,7 +81,7 @@ export type WebhookHeaderIssue = 'empty' | 'reserved' | 'forbidden';
 export function webhookHeaderIssue(name: string): WebhookHeaderIssue | null {
   const lower = name.trim().toLowerCase();
   if (lower.length === 0) return 'empty';
-  if (lower.startsWith(GUBBINS_HEADER_PREFIX)) return 'reserved';
+  if (lower.startsWith(ITEMGUBBINS_HEADER_PREFIX)) return 'reserved';
   if (WEBHOOK_FORBIDDEN_HEADERS.includes(lower)) return 'forbidden';
   return null;
 }

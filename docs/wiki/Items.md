@@ -86,12 +86,12 @@ photo or a supplier's part number and come back to find everything still typed i
 
 > **ℹ️ Note**
 > If you close the dialog — with **Close**, the `Esc` key, or by clicking outside it — while a
-> section still has unsaved edits, Gubbins asks first and lets you go back to finish rather than
+> section still has unsaved edits, itemGubbins asks first and lets you go back to finish rather than
 > quietly throwing the work away.
 
 > **💡 Tip**
 > **Description** and **Notes** grow as you type, and you can drag the handle at a box's
-> bottom-right corner to make it taller still. Gubbins remembers the height you drag to and
+> bottom-right corner to make it taller still. itemGubbins remembers the height you drag to and
 > reopens that box at your size next time; shrink it right back down to return it to the
 > standard size.
 

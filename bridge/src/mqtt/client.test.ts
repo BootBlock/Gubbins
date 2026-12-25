@@ -65,7 +65,7 @@ function harness(overrides: Partial<Parameters<typeof createMqttClient>[0]> = {}
   const endpoint: MqttEndpoint = { host: 'broker.test', port: 1883, tls: false };
   const client = createMqttClient({
     endpoint,
-    clientId: 'gubbins-bridge',
+    clientId: 'itemgubbins-bridge',
     onConnect,
     socketFactory: () => {
       const s = new FakeSocket();
@@ -127,31 +127,31 @@ describe('connection lifecycle', () => {
   });
 
   it('carries the will topic in the CONNECT when configured', () => {
-    const h = harness({ will: { topic: 'gubbins/status', payload: 'offline', retain: true } });
+    const h = harness({ will: { topic: 'itemgubbins/status', payload: 'offline', retain: true } });
     h.client.start();
     h.last().ready();
-    expect(h.last().writes[0]!.toString('utf8')).toContain('gubbins/status');
+    expect(h.last().writes[0]!.toString('utf8')).toContain('itemgubbins/status');
   });
 
   it('publishes immediately when connected and buffers when offline', () => {
     const h = harness();
     h.client.start();
     // Offline: buffered, not written yet.
-    expect(h.client.publish('gubbins/summary/state', '{}', true)).toBe(false);
+    expect(h.client.publish('itemgubbins/summary/state', '{}', true)).toBe(false);
     h.last().ready();
     h.last().emit(CONNACK_OK);
     // The buffered publish flushed on connect (after the CONNECT packet at index 0).
     const publishes = h.last().writes.filter((w) => w[0]! >> 4 === PACKET_TYPE.PUBLISH);
     expect(publishes).toHaveLength(1);
     // A subsequent publish goes out immediately.
-    expect(h.client.publish('gubbins/event/x', '{}', false)).toBe(true);
+    expect(h.client.publish('itemgubbins/event/x', '{}', false)).toBe(true);
   });
 
   it('drops a non-retained publish while offline (no stale event replay on reconnect)', () => {
     const h = harness();
     h.client.start();
     // Offline transient event: dropped, not buffered.
-    expect(h.client.publish('gubbins/event/x', '{}', false)).toBe(false);
+    expect(h.client.publish('itemgubbins/event/x', '{}', false)).toBe(false);
     h.last().ready();
     h.last().emit(CONNACK_OK);
     // Nothing flushed on connect (only the CONNECT packet went out).

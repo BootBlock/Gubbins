@@ -1,6 +1,6 @@
 # Warranty & depreciation
 
-For tools, equipment and assets, Gubbins tracks the things that change over an item's life —
+For tools, equipment and assets, itemGubbins tracks the things that change over an item's life —
 its **warranty** and its **depreciating value**.
 
 **Where to find it:** the **Lifecycle** tab of an item's details, once the **Warranty &
@@ -8,7 +8,7 @@ depreciation** capability is enabled ([[Modular UI|Modular-UI]]).
 
 ## Warranty tracking
 
-Record an item's warranty and Gubbins derives its **status** — in warranty, expiring soon, or
+Record an item's warranty and itemGubbins derives its **status** — in warranty, expiring soon, or
 expired — from the dates, so you always know where you stand without doing the arithmetic.
 
 Warranty status feeds the [[Alerts|Alerts]] and [[Upcoming|Upcoming-Agenda]] feeds, so a warranty
@@ -21,7 +21,7 @@ about to lapse surfaces while you can still act on it (make that claim, plan a r
 
 ## Depreciation & replacement value
 
-From an item's **purchase price** and expected life, Gubbins estimates its **depreciated value**
+From an item's **purchase price** and expected life, itemGubbins estimates its **depreciated value**
 today using straight-line depreciation — a *book value* that only ever decreases, falling in equal
 steps from the purchase price to **zero** over the term. There is no salvage floor: once the term
 has run out, the book value is nothing.
@@ -53,7 +53,7 @@ its value stays flat.
 
 > **⚠️ Heads-up**
 > If what you type can't be read as a figure — a thousands separator, a comma decimal, a negative
-> amount, a term of `0` — Gubbins says so beneath the box and won't let you save until it's
+> amount, a term of `0` — itemGubbins says so beneath the box and won't let you save until it's
 > fixed. What was already stored stays put in the meantime, so a mistyped price never quietly
 > erases the one you had.
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DB_PRESENCE_KEY } from '@/lib/storage-keys';
 import {
   acknowledgeDbLoss,
+  dismissDbLoss,
   clearDbPresence,
   evaluateDbPresence,
   parseMarker,
@@ -24,6 +25,7 @@ const marker = (over: Partial<DbPresenceMarker> = {}): DbPresenceMarker => ({
   lastSeenAt: NOW - 86_400_000,
   lastKnownItems: 248,
   unacknowledgedLoss: null,
+  keepsPhotos: false,
   ...over,
 });
 
@@ -78,6 +80,7 @@ describe('evaluateDbPresence — the marker it writes back', () => {
       lastSeenAt: NOW,
       lastKnownItems: 248,
       unacknowledgedLoss: null,
+      keepsPhotos: false,
     });
   });
 
@@ -101,6 +104,7 @@ describe('evaluateDbPresence — the marker it writes back', () => {
       lastSeenAt: NOW,
       lastKnownItems: null,
       unacknowledgedLoss: null,
+      keepsPhotos: false,
     });
   });
 });
@@ -130,6 +134,7 @@ describe('readDbPresence', () => {
       lastSeenAt: null,
       lastKnownItems: null,
       unacknowledgedLoss: null,
+      keepsPhotos: false,
     });
     expect(evaluateDbPresence(readDbPresence(), true, NOW).verdict).toMatchObject({ kind: 'lost' });
   });
@@ -145,6 +150,7 @@ describe('readDbPresence', () => {
       lastSeenAt: null,
       lastKnownItems: null,
       unacknowledgedLoss: null,
+      keepsPhotos: false,
     });
   });
 
@@ -154,6 +160,7 @@ describe('readDbPresence', () => {
       lastSeenAt: 1,
       lastKnownItems: null,
       unacknowledgedLoss: null,
+      keepsPhotos: false,
     });
   });
 });
@@ -166,6 +173,18 @@ describe('acknowledgeDbLoss / recordKnownItemCount / clearDbPresence', () => {
 
     expect(readDbPresence()?.unacknowledgedLoss).toBeNull();
     expect(evaluateDbPresence(readDbPresence(), false, NOW).verdict).toEqual({ kind: 'returning' });
+  });
+
+  it('keeps the photos of a lost database until the user restores, not only until the notice is gone', () => {
+    writeDbPresence(evaluateDbPresence(marker(), true, NOW).marker);
+    dismissDbLoss();
+    expect(evaluateDbPresence(readDbPresence(), false, NOW).verdict).toEqual({ kind: 'returning' });
+
+    writeDbPresence(evaluateDbPresence(readDbPresence(), false, NOW).marker);
+    expect(readDbPresence()?.keepsPhotos).toBe(true);
+
+    acknowledgeDbLoss();
+    expect(readDbPresence()?.keepsPhotos).toBe(false);
   });
 
   it('records the count against the marker this boot already wrote', () => {

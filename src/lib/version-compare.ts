@@ -1,7 +1,7 @@
 /**
  * compareVersions — order two dotted-numeric version strings (e.g. `0.1.1`, `0.2.0`).
  *
- * Gubbins versions come from package.json (`0.MINOR.PATCH` while pre-1.0), so a full semver
+ * itemGubbins versions come from package.json (`0.MINOR.PATCH` while pre-1.0), so a full semver
  * parser (pre-release tags, build metadata) would be overkill. This compares the numeric
  * release components left-to-right, treating a missing component as `0` (so `0.2` === `0.2.0`),
  * and returns the usual comparator triple. It backs the PWA update banner's "skip this version"

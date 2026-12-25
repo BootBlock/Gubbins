@@ -20,18 +20,18 @@
 
 ## Why these phases exist
 
-A 2026-06-30 feature audit benchmarked Gubbins against the direct competitors (InvenTree,
+A 2026-06-30 feature audit benchmarked itemGubbins against the direct competitors (InvenTree,
 PartKeepr) and the home/SMB tools (Sortly) and enterprise suites (NetSuite, Cin7, Fishbowl).
-Gubbins already meets or beats them on scanning, batch/lot traceability, cycle counting,
+itemGubbins already meets or beats them on scanning, batch/lot traceability, cycle counting,
 consumable gauges, BOM, variants and sync. Four expectations that *every* direct competitor
-ships and Gubbins lacks were identified, in priority order:
+ships and itemGubbins lacks were identified, in priority order:
 
-1. **Per-item reorder point** — Gubbins has only one global low-stock threshold
+1. **Per-item reorder point** — itemGubbins has only one global low-stock threshold
    (`ItemRepository.listLowStock`); PartKeepr/InvenTree/Sortly all carry a per-part minimum.
-2. **Supplier-parts** — Gubbins stores one MPN/manufacturer/`unitCost` + alias strings; the
+2. **Supplier-parts** — itemGubbins stores one MPN/manufacturer/`unitCost` + alias strings; the
    competitors model N suppliers per part, each with its own order code and price breaks (and
    the scraper already *fetches* per-supplier pricing it cannot fully store).
-3. **Reporting / valuation** — Gubbins has dashboard widgets + a per-item ledger but no
+3. **Reporting / valuation** — itemGubbins has dashboard widgets + a per-item ledger but no
    aggregate inventory-value / consumption / movement report; every competitor ships these.
 4. **Formal Purchase Orders** — procurement today is BOM-line `Ordered → In-Transit → partial
    receipt`; there is no supplier-keyed PO document spanning multiple items.
@@ -48,7 +48,7 @@ logic split out of glue, **British English**, **design tokens only** (CLAUDE.md)
 PHASE_HANDOVER per phase (§8.1). On top of that, this plan is **parallelised**:
 
 - **One git worktree per phase.** Create with
-  `git worktree add ../gubbins-p59 -b phase/59-reorder-points` (etc.). Each phase is
+  `git worktree add ../itemgubbins-p59 -b phase/59-reorder-points` (etc.). Each phase is
   implemented by a dedicated **implementation sub-agent** (`Agent`, `isolation: "worktree"`),
   so concurrent phases never share a working tree.
 - **Code-review gate after every phase (mandatory).** When an implementation sub-agent

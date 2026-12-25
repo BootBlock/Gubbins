@@ -230,6 +230,6 @@ describe('buildStatements — tombstone toggling', () => {
     expect(sql).toContain('clock_offset = 0');
     expect(sql).not.toContain('INSERT OR REPLACE INTO tombstones');
     expect(sql).not.toContain('history_pruned_before');
-    expect(eraseTargetById('sync-links')!.clearsIdb).toEqual(['gubbins-fs']);
+    expect(eraseTargetById('sync-links')!.clearsIdb).toEqual(['itemgubbins-fs', 'gubbins-fs']);
   });
 });

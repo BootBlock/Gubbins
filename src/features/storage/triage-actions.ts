@@ -22,7 +22,7 @@ const PAGE = 100;
 
 /** How the cold-storage archive is offered in a save picker. */
 export const HISTORY_ARCHIVE_FILE_KIND: SaveFileKind = {
-  description: 'Gubbins history archive',
+  description: 'itemGubbins history archive',
   mimeType: 'application/json',
   extensions: ['.json'],
 };

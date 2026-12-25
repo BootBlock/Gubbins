@@ -2,7 +2,7 @@
  * The Settings surface for a refused background wake-up (issue #315).
  *
  * A browser that declines the periodic background check leaves reminders arriving only while
- * Gubbins is open. These tests pin that the reminders switch stops reading as an unqualified
+ * itemGubbins is open. These tests pin that the reminders switch stops reading as an unqualified
  * "On" in that case — and that nothing is said when there is nothing to report.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

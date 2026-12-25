@@ -18,7 +18,7 @@ function rarityTooltip(rarity: Rarity): string {
  * A small rarity gem pill for the "Collector cards" gamification (Appearance flair), shown in the
  * top-right of the item's detail dialog. It carries its own `data-rarity`, from which the
  * `[data-rarity]` block in `styles/index.css` sets the `--rarity` colour it tints itself with — so
- * it is self-contained and needs no `.gubbins-rarity` ancestor.
+ * it is self-contained and needs no `.itemgubbins-rarity` ancestor.
  *
  * A {@link Tooltip} explains what the rarity means (it is purely cosmetic). The gem is
  * `aria-hidden`; the tier word carries the meaning, so colour is never the sole signal (WCAG 1.4.1).
@@ -31,7 +31,7 @@ export function RarityBadge({ rarity, className }: { rarity: Rarity; className?:
       <span
         data-rarity={rarity}
         className={cn(
-          'gubbins-rarity-badge inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium [&_svg]:size-3',
+          'itemgubbins-rarity-badge inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium [&_svg]:size-3',
           className,
         )}
         data-testid="rarity-badge"

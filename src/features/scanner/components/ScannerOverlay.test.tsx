@@ -237,7 +237,7 @@ describe('ScannerOverlay — "What can I scan?" explainer', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'What can I scan?' });
     // Every accepted code kind and the on-device boundary are spelled out.
-    expect(dialog).toHaveTextContent('Gubbins labels');
+    expect(dialog).toHaveTextContent('itemGubbins labels');
     expect(dialog).toHaveTextContent('Short codes');
     expect(dialog).toHaveTextContent('Product barcodes');
     // …including the codes that are only a barcode because an item records them (issue #506).

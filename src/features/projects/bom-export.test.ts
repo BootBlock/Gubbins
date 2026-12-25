@@ -168,18 +168,18 @@ describe('buildEdaBomExport', () => {
 describe('edaBomExportFilename', () => {
   it('slugs the project name into an eda-bom file name', () => {
     const name = edaBomExportFilename('Robot Arm!', 'csv', new Date('2026-07-12T10:00:00Z'));
-    expect(name).toBe('gubbins-eda-bom-Robot_Arm-2026-07-12.csv');
+    expect(name).toBe('itemgubbins-eda-bom-Robot_Arm-2026-07-12.csv');
   });
 });
 
 describe('bomExportFilename', () => {
   it('slugs the project name and stamps the date', () => {
     const name = bomExportFilename('Robot Arm!', 'csv', new Date('2026-07-12T10:00:00Z'));
-    expect(name).toBe('gubbins-bom-Robot_Arm-2026-07-12.csv');
+    expect(name).toBe('itemgubbins-bom-Robot_Arm-2026-07-12.csv');
   });
 
   it('falls back to a generic slug when the name empties out', () => {
     const name = bomExportFilename('!!!', 'md', new Date('2026-07-12T10:00:00Z'));
-    expect(name).toBe('gubbins-bom-project-2026-07-12.md');
+    expect(name).toBe('itemgubbins-bom-project-2026-07-12.md');
   });
 });

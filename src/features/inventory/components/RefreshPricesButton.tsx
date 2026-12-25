@@ -224,7 +224,7 @@ export function RefreshPricesButton({ item, parts }: { item: Item; parts: readon
         icon: <WarningIcon />,
         heading: 'Companion extension needed',
         message:
-          'Live prices are fetched by the Gubbins companion browser extension. Install and enable ' +
+          'Live prices are fetched by the itemGubbins companion browser extension. Install and enable ' +
           'it, then try again.',
       });
       return;

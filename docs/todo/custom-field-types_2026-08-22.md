@@ -3,7 +3,7 @@
 > **Status:** 🟢 ACTIVE — `COLOUR` has shipped and the preset colour fields are retyped onto
 > it. The remaining candidates below (`C1`–`C8`) are open, in the order given.
 
-Answers issue [#452](https://github.com/BootBlock/Gubbins/issues/452): *are there more
+Answers issue [#452](https://github.com/BootBlock/itemGubbins/issues/452): *are there more
 `Field type`s worth adding, do the built-in category presets use the right ones, and add a
 `Colour` type that converts between colour notations.*
 
@@ -94,7 +94,7 @@ explicitly rather than inheriting.
 
 ### C2 — `MONEY`: an amount in a currency
 
-Gubbins has money throughout (cost, current value, budgets), a `MoneyInput` primitive and a
+itemGubbins has money throughout (cost, current value, budgets), a `MoneyInput` primitive and a
 currency preference — but a *custom* field cannot be money. So an "insured value", a "last
 sold for", or a per-part price is a bare `NUMBER` that no total, no budget and no currency
 conversion can see.
@@ -118,7 +118,7 @@ already does the actionable half for `URL`, so the pattern exists. Two small typ
 
 ### C6 — `BARCODE`
 
-`Movie` declares `Barcode (UPC/EAN)` as `TEXT`, and Gubbins already has a scanner. A type that
+`Movie` declares `Barcode (UPC/EAN)` as `TEXT`, and itemGubbins already has a scanner. A type that
 offers "scan this" beside the box, and validates a UPC/EAN check digit, turns a transcription
 into a scan. The value is in the *affordance*, not the storage.
 

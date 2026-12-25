@@ -51,7 +51,7 @@ export type OcrRecognizerFactory = (opts: {
 
 /**
  * Resolve the origin-relative URLs of the staged OCR assets for a model tier. Pure so the
- * base-path wiring (the app is served under a sub-path, e.g. `/Gubbins/`) is unit-testable.
+ * base-path wiring (the app is served under a sub-path, e.g. `/itemGubbins/`) is unit-testable.
  * `corePath` is a directory — Tesseract appends the SIMD/OEM-appropriate core file itself.
  *
  * @internal Exported for unit tests only.

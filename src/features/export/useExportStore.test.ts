@@ -13,7 +13,7 @@ const state = () => useExportStore.getState();
 
 /** Seed `localStorage` and replay Zustand's rehydration — see `lib/persisted-state`. */
 function rehydrateFrom(persisted: unknown): void {
-  localStorage.setItem('gubbins:export', JSON.stringify({ state: persisted, version: 0 }));
+  localStorage.setItem('itemgubbins:export', JSON.stringify({ state: persisted, version: 0 }));
   void useExportStore.persist.rehydrate();
 }
 

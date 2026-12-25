@@ -20,7 +20,7 @@ describe('buildWebhookTestEvent shape', () => {
     expect(isLocationEvent(event)).toBe(true);
     expect(event.data).toMatchObject({
       locationId: TEST_EVENT_LOCATION_ID,
-      locationName: 'Gubbins test event',
+      locationName: 'itemGubbins test event',
       action: 'RE_PARENTED',
       label: 'Moved',
     });

@@ -117,7 +117,7 @@ export function buildLocationsExport(
   });
 }
 
-/** Download file name for the location list, e.g. `gubbins-locations-2026-07-31.csv`. */
+/** Download file name for the location list, e.g. `itemgubbins-locations-2026-07-31.csv`. */
 export function locationsExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('locations', extension, date);
 }

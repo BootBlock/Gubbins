@@ -9,7 +9,7 @@
  * shows "connected" and offers to reconnect rather than silently losing the choice.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 export interface AuthStore {
@@ -51,7 +51,7 @@ export const useAuthStore = create<AuthStore>()(
       disconnect: () => set({ providerId: null, providerLabel: null, connectedAt: null, lastSyncedAt: null }),
     }),
     {
-      name: 'gubbins:auth',
+      name: 'itemgubbins:auth',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

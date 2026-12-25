@@ -41,7 +41,7 @@ export function buildTagsExport(
   });
 }
 
-/** Download file name for the tag dictionary, e.g. `gubbins-tags-2026-07-25.csv`. */
+/** Download file name for the tag dictionary, e.g. `itemgubbins-tags-2026-07-25.csv`. */
 export function tagsExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('tags', extension, date);
 }

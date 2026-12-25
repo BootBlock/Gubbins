@@ -17,7 +17,7 @@
  *   it again the moment a *newer* version appears — so skipping one release never hides the next.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 /** Default snooze window — roughly a working day's "remind me later" (~8h). */
@@ -46,7 +46,7 @@ export const usePwaUpdateSnoozeStore = create<PwaUpdateSnoozeStore>()(
       surface: () => set({ snoozedUntil: 0 }),
     }),
     {
-      name: 'gubbins:pwa-update-snooze',
+      name: 'itemgubbins:pwa-update-snooze',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

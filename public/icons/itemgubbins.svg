@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#d5dceb" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#5f6b85" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="0.4" stop-color="#ffffff" stop-opacity="0.4"/>
+      <stop offset="0.75" stop-color="#ffffff" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.8"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="1" stop-color="#fff" stop-opacity="0.03"/>
+    </linearGradient>
+    <radialGradient id="pool" gradientUnits="userSpaceOnUse" cx="256" cy="448" r="252.96" gradientTransform="translate(0 448) scale(1 0.55) translate(0 -448)">
+      <stop offset="0" stop-color="#9a46f2" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#9a46f2" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tileClip"><rect x="52" y="40" width="408" height="408" rx="100" /></clipPath>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feGaussianBlur stdDeviation="11"/></filter>
+    <filter id="drop" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dy="6"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.4"/></feComponentTransfer>
+    </filter>
+    <filter id="frost" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.1 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <linearGradient id="table" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#c39bff"/><stop offset="1" stop-color="#9a46f2"/>
+    </linearGradient>
+    <linearGradient id="tag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d2b4ff"/><stop offset="1" stop-color="#c39bff"/>
+    </linearGradient>
+    <g id="glyph"><path d="M222 138L329.39 200L329.39 324L222 386L114.61 324L114.61 200Z" fill="#6420c8" stroke="#6420c8" stroke-width="8" stroke-linejoin="round"/><path d="M222 138L329.39 200L279.16 223L222 190Z" fill="#a55cf5" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/><path d="M329.39 200L329.39 324L279.16 289L279.16 223Z" fill="#742bd4" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/><path d="M329.39 324L222 386L222 322L279.16 289Z" fill="#6621c9" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/><path d="M222 386L114.61 324L164.84 289L222 322Z" fill="#8c3ce7" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/><path d="M114.61 324L114.61 200L164.84 223L164.84 289Z" fill="#b782fb" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/><path d="M114.61 200L222 138L222 190L164.84 223Z" fill="#c298ff" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/><path d="M222 190L279.16 223L279.16 289L222 322L164.84 289L164.84 223Z" fill="url(#table)" stroke="#fff" stroke-opacity="0.5" stroke-width="2" stroke-linejoin="round"/><path d="M329.39 200C333.39 176 326 170 348 176" fill="none" stroke="#d2b4ff" stroke-width="4" stroke-linecap="round"/><path d="M-14 0L8-24H82a10 10 0 0 1 10 10V14a10 10 0 0 1-10 10H8ZM9 0a7 7 0 1 0-14 0a7 7 0 1 0 14 0Z" transform="translate(348 176) rotate(38) scale(1)" fill="url(#tag)" fill-rule="evenodd" stroke="#6420c8" stroke-width="3" stroke-linejoin="round"/></g>
+  </defs>
+  <rect x="52" y="40" width="408" height="408" rx="100" fill="#000" opacity="0.3" filter="url(#shadow)" transform="translate(0 14)"/>
+  <rect x="52" y="40" width="408" height="408" rx="100" fill="url(#body)"/>
+  <rect x="52" y="40" width="408" height="408" rx="100" fill="url(#pool)"/>
+  <rect x="52" y="40" width="408" height="408" rx="100" fill="#fff" filter="url(#frost)"/>
+  <g clip-path="url(#tileClip)">
+    <path d="M52 40h408v171.35999999999999c-122.39999999999999 40.800000000000004 -285.59999999999997 40.800000000000004 -408 0z" fill="url(#sheen)"/>
+    <rect x="52" y="40" width="408" height="408" rx="100" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="34" filter="url(#soft)" transform="translate(0 -12)"/>
+  </g>
+  <rect x="52" y="40" width="408" height="408" rx="100" fill="none" stroke="#0b0e14" stroke-opacity="0.45" stroke-width="3"/>
+  <rect x="55" y="43" width="402" height="402" rx="97" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <use xlink:href="#glyph" href="#glyph" filter="url(#glow)" opacity="0.8"/>
+  <use xlink:href="#glyph" href="#glyph" filter="url(#drop)"/>
+  <use xlink:href="#glyph" href="#glyph"/>
+</svg>

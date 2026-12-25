@@ -21,10 +21,11 @@
  *
  * The images are re-hydrated *after* the data has committed, so they can never fail the restore
  * (issue #639): whatever could not be written is counted into {@link RestoreOutcome.imagesMissed}
- * and reported as a partial success. Past the commit there is nothing to unwind — the backup's
- * data is already the data on this device, and saying otherwise sends the user looking for
- * records that are no longer anywhere else.
+ * and reported as a partial success. So is a setting that the browser refuses to store. Past the
+ * commit there is nothing to unwind — the backup's data is already the data on this device, and
+ * saying otherwise sends the user looking for records that are no longer anywhere else.
  */
+import { acknowledgeDbLoss } from '@/db/db-presence';
 import { getDatabaseDriver } from '@/db/client';
 import { assertPermissions } from '@/features/users/assert-permission';
 import { currentAuthority } from '@/features/users/current-authority';
@@ -38,9 +39,11 @@ import {
   SYNC_TABLES,
 } from '@/features/sync/snapshot';
 import { ITEM_HISTORY_TABLE, STOCK_DELTAS_TABLE } from '@/db/repositories';
-import { overwriteDatabaseFile, StaleJournalError } from '@/app/error/safe-mode-actions';
+import type { RestoreShortfall } from '@/app/error/restore-shortfall';
+import { overwriteDatabaseFile } from '@/app/error/safe-mode-actions';
 import { writeImageFiles } from '@/features/images/opfs-images';
 import { BASELINE_REVISION } from '@/db/migrations';
+import { holdStoredSettings } from '@/lib/persist';
 import { plural } from '@/lib/plural';
 import { narrowSnapshotSettings, readBackupFile, type ParsedBackup } from './backup-format';
 import { applySettings } from './backup-settings';
@@ -54,7 +57,7 @@ export async function readBackup(file: File): Promise<ParsedBackup> {
   return readBackupFile(bytes);
 }
 
-const RESTORE_NOTICE_KEY = 'gubbins:backup-restored';
+const RESTORE_NOTICE_KEY = 'itemgubbins:backup-restored';
 
 /**
  * How loudly a restore's outcome should be said: `warning` when it landed but left something
@@ -95,17 +98,16 @@ export function consumeRestoreNotice(): RestoreNotice | null {
   }
 }
 
-/** What the caller must do after a restore to surface the new state. */
-export interface RestoreOutcome {
+/**
+ * What the caller must do after a restore to surface the new state.
+ *
+ * The parts that are missing make it a **partial** success, never a failure (issue #639): the data itself has
+ * already committed, so the caller still reloads or refreshes, and says what is missing.
+ */
+export interface RestoreOutcome extends RestoreShortfall {
   /** True when the app must reload (worker disposed, or settings re-hydrate at boot). */
   readonly reloadRequired: boolean;
-  /**
-   * How many of the backup's full-resolution images could not be written back to this device
-   * (issue #639). Non-zero makes this a **partial** success, never a failure: the data itself
-   * has already committed, so the caller still reloads or invalidates — it just says so.
-   */
-  readonly imagesMissed: number;
-  /** A short human summary of what was restored. */
+  /** A short human summary of what was restored. It does not name the parts that are missing. */
   readonly message: string;
 }
 
@@ -141,34 +143,53 @@ export async function restoreBackup(
     snapshot: narrowSnapshotSettings(parsed.snapshot, settingGroups),
   };
 
-  let reloadRequired = false;
-  let imagesMissed: number;
-  if (mode === 'replace') {
-    ({ reloadRequired, imagesMissed } = await restoreReplace(narrowed));
-  } else {
-    imagesMissed = await restoreMerge(narrowed);
-  }
+  const { workerReleased, unfinished, imagesMissed } =
+    mode === 'replace' ? await restoreReplace(narrowed) : await restoreMerge(narrowed);
+  // The database names the photos again, so a loss before this one is over.
+  acknowledgeDbLoss();
 
-  const settingsRestored = parsed.settings ? applySettings(parsed.settings, settingGroups) : 0;
-  if (settingsRestored > 0) reloadRequired = true; // stores only re-hydrate on boot
+  const settings = restoreSettings(parsed, settingGroups);
+  // The stores only re-hydrate on boot. After a refusal some of the settings can be written.
+  const isStale = settings.written > 0 || settings.missed;
+  // The stores of this page still have the old settings, and one late change would save all of them.
+  if (isStale) holdStoredSettings();
 
   return {
-    reloadRequired,
+    reloadRequired: workerReleased || isStale,
+    unfinished,
+    images: parsed.images.length,
     imagesMissed,
-    message: restoreSummary(parsed, mode, settingsRestored, imagesMissed),
+    settingsMissed: settings.missed,
+    message: restoreSummary(parsed, mode, settings.written),
   };
 }
 
-/** Non-destructive UPSERT from the portable snapshot, then re-hydrate images. */
-async function restoreMerge(parsed: ParsedBackup): Promise<number> {
-  const driver = getDatabaseDriver();
-  await restoreSnapshot(driver, parsed.snapshot);
-  return await rehydrateImages(parsed);
+/** Write the settings beside data that has *already* committed. A browser that refuses them cannot undo it. */
+function restoreSettings(
+  parsed: ParsedBackup,
+  groups: SettingsGroupSelection,
+): { readonly written: number; readonly missed: boolean } {
+  try {
+    return { written: parsed.settings ? applySettings(parsed.settings, groups) : 0, missed: false };
+  } catch (error) {
+    console.warn('[itemgubbins] restore: the settings could not be written', error);
+    return { written: 0, missed: true };
+  }
 }
 
-/** What {@link restoreReplace} did: whether the worker went, and what the images cost. */
-interface ReplaceResult {
-  readonly reloadRequired: boolean;
+/** Non-destructive UPSERT from the portable snapshot, then re-hydrate images. */
+async function restoreMerge(parsed: ParsedBackup): Promise<DataResult> {
+  const driver = getDatabaseDriver();
+  await restoreSnapshot(driver, parsed.snapshot);
+  return { workerReleased: false, unfinished: false, imagesMissed: await rehydrateImages(parsed) };
+}
+
+/** What the data half of a restore did, before the settings. */
+interface DataResult {
+  /** The worker is gone, and only a reload brings it back. */
+  readonly workerReleased: boolean;
+  /** The database is stored, and the next start has to finish the work. */
+  readonly unfinished: boolean;
   readonly imagesMissed: number;
 }
 
@@ -186,7 +207,7 @@ async function rehydrateImages(parsed: ParsedBackup): Promise<number> {
   const report = await writeImageFiles(parsed.images);
   if (report.failed.length > 0) {
     console.warn(
-      `[gubbins] restore: ${report.failed.length} of ${parsed.images.length} images could not be written`,
+      `[itemgubbins] restore: ${report.failed.length} of ${parsed.images.length} images could not be written`,
       report.failure,
     );
   }
@@ -199,9 +220,9 @@ async function rehydrateImages(parsed: ParsedBackup): Promise<number> {
  * Without it, wipe-and-clone the portable snapshot in one transaction through the live worker
  * (no reload needed). Returns whether the worker was disposed, and what the images cost.
  */
-async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
+async function restoreReplace(parsed: ParsedBackup): Promise<DataResult> {
   if (parsed.sqlite) {
-    // Refuse an exact-copy restore from an incompatible schema *before* touching OPFS. Gubbins
+    // Refuse an exact-copy restore from an incompatible schema *before* touching OPFS. itemGubbins
     // is pre-release and does not migrate across baseline changes, so such a database would be
     // refused at the next boot (SCHEMA_STALE) — but by then the current data is already gone.
     // Backups written before the manifest carried a stamp can't be checked, so they proceed as
@@ -210,7 +231,7 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
     // silently buys a pass through the very check that protects the live database (issue #353).
     if (parsed.manifestUnreadable) {
       throw new Error(
-        'This backup’s description file is damaged, so Gubbins cannot confirm its exact database ' +
+        'This backup’s description file is damaged, so itemGubbins cannot confirm its exact database ' +
           'copy works with this build. Restore it with the “merge” mode instead, which brings your ' +
           'records across without replacing the database file.',
       );
@@ -218,27 +239,15 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
     const stamp = parsed.manifest?.baselineRevision;
     if (stamp && stamp !== BASELINE_REVISION) {
       throw new Error(
-        'This backup was made with a different version of Gubbins, and its exact database copy ' +
+        'This backup was made with a different version of itemGubbins, and its exact database copy ' +
           'is not compatible with this build. Restore it with the “merge” mode instead, which ' +
           'brings your records across without replacing the database file.',
       );
     }
-    // A `StaleJournalError` lands *after* the new bytes commit, so the images still belong
-    // beside them — write them, then let the failure through so the caller reports it rather
-    // than reloading into a journal replay (#203).
-    let staleJournal: StaleJournalError | undefined;
-    try {
-      await overwriteDatabaseFile(parsed.sqlite);
-    } catch (error) {
-      if (!(error instanceof StaleJournalError)) throw error;
-      staleJournal = error;
-    }
-    const imagesMissed = await rehydrateImages(parsed);
-    // A stale journal outranks a shortfall of images: it is the one thing here that must be
-    // read and acted on *before* the app is reloaded at all, and burying that single
-    // instruction under a lesser one would risk the restored database being rolled back.
-    if (staleJournal) throw staleJournal;
-    return { reloadRequired: true, imagesMissed };
+    // A database that still has a step to finish is stored all the same, so the images and the settings
+    // belong beside it (#203).
+    const { unfinished } = await overwriteDatabaseFile(parsed.sqlite);
+    return { workerReleased: true, unfinished, imagesMissed: await rehydrateImages(parsed) };
   }
 
   const driver = getDatabaseDriver();
@@ -256,29 +265,16 @@ async function restoreReplace(parsed: ParsedBackup): Promise<ReplaceResult> {
       withCaptureDisabled(withRecomputeDeferred(buildCloneStatements(parsed.snapshot, dictionary))),
     ),
   );
-  const imagesMissed = await rehydrateImages(parsed);
-  return { reloadRequired: false, imagesMissed };
+  return { workerReleased: false, unfinished: false, imagesMissed: await rehydrateImages(parsed) };
 }
 
 /** A short human summary of what was restored, shown once after the reload. */
-function restoreSummary(
-  parsed: ParsedBackup,
-  mode: RestoreMode,
-  settingsRestored: number,
-  imagesMissed: number,
-): string {
+function restoreSummary(parsed: ParsedBackup, mode: RestoreMode, settingsRestored: number): string {
   const verb = mode === 'replace' ? 'Replaced from' : 'Merged in';
   const items = parsed.snapshot.tables.items?.length ?? 0;
   const parts = [`${items} ${plural(items, 'item')}`];
   const images = parsed.images.length;
   if (images > 0) parts.push(`${images} ${plural(images, 'image')}`);
   if (settingsRestored > 0) parts.push('settings');
-  const summary = `${verb} backup — ${parts.join(', ')}.`;
-  if (imagesMissed === 0) return summary;
-  // Says what is missing and what is not, because the alternative reading — that the whole
-  // restore came apart — is the one the user will otherwise reach for (issue #639).
-  return (
-    `${summary} ${imagesMissed} ${plural(imagesMissed, 'image')} could not be saved to this device, ` +
-    'which may be out of storage — everything else was restored.'
-  );
+  return `${verb} backup — ${parts.join(', ')}.`;
 }

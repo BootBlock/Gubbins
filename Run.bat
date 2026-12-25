@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-REM Gubbins launcher. The real logic lives in Run.ps1 (single source of truth) so
+REM itemGubbins launcher. The real logic lives in Run.ps1 (single source of truth) so
 REM that it can probe the dev port, reuse an already-running server, and pick a
 REM free port if 5173 is busy — none of which batch can do reliably.
 REM

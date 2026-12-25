@@ -73,11 +73,11 @@ export function useConfirmSaved(): ConfirmSaved {
       open={pending !== null}
       onClose={() => settle(false)}
       title="Check the copy saved"
-      description="This browser cannot tell Gubbins whether the file was written, so please confirm before anything is changed."
+      description="This browser cannot tell itemGubbins whether the file was written, so please confirm before anything is changed."
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Gubbins asked your browser to save{' '}
+          itemGubbins asked your browser to save{' '}
           <span className="font-medium text-foreground">{pending?.filename}</span>, but this browser gives no
           way to check that it arrived. Find the file — usually in your Downloads folder — before you
           continue, because what happens next cannot be undone.

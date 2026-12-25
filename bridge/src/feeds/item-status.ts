@@ -16,7 +16,7 @@
  * that agree.
  *
  * Unlike the app's filter bar, this deliberately probes **every** status rather than a
- * module-enabled subset: which modules are on is per-device UI state (the `gubbins:modules` store),
+ * module-enabled subset: which modules are on is per-device UI state (the `itemgubbins:modules` store),
  * never part of the synced data the bridge hydrates, so there is no enabled set to narrow to here —
  * and narrowing would in any case report a real count as `0` to a client that has no filter bar to
  * hide the chip from.

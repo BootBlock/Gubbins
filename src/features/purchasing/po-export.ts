@@ -87,7 +87,7 @@ export function buildPurchaseOrdersExport(
   });
 }
 
-/** Download file name for the order list, e.g. `gubbins-purchase-orders-2026-07-25.csv`. */
+/** Download file name for the order list, e.g. `itemgubbins-purchase-orders-2026-07-25.csv`. */
 export function purchaseOrdersExportFilename(extension: string, date = new Date()): string {
   return listExportFilename('purchase-orders', extension, date);
 }

@@ -22,7 +22,7 @@ import {
   type SheetLayout,
 } from './label-template';
 
-const BASE = 'https://example.test/Gubbins/';
+const BASE = 'https://example.test/itemGubbins/';
 const ID_A = '11111111-1111-4111-8111-111111111111';
 const ID_B = '22222222-2222-4222-8222-222222222222';
 /** An id whose short form carries letters, so Code 128 cannot compress it. */
@@ -513,7 +513,7 @@ describe('printed QR size (issue #330)', () => {
   const fit = (t: LabelTemplate) => toLabelCells([item], BASE, t)[0].qrFit;
 
   it('flags the small die-cut preset the issue was raised about', () => {
-    // 30 × 15 mm with a name line: ~6 mm of height for 45 modules. The user sticks these on
+    // 30 × 15 mm with a name line: ~6 mm of height for 49 modules. The user sticks these on
     // boxes and finds out later that phones will not read them.
     const t = template({ sizeMode: 'die-cut', labelWidthMm: 30, labelHeightMm: 15 });
     expect(moduleMm(t)).toBeLessThan(MIN_QR_MODULE_MM);
@@ -560,7 +560,7 @@ describe('printed QR size (issue #330)', () => {
     expect(toLabelCells([item], BASE, template({ symbology: 'none' }))[0].qrFit).toBeNull();
     // A deep-link past the encoder's ceiling leaves the label without a QR — already surfaced
     // as "this link is too long", so it is not also reported as too small.
-    const longBase = `https://${'sub.'.repeat(50)}example.test/Gubbins/`;
+    const longBase = `https://${'sub.'.repeat(50)}example.test/itemGubbins/`;
     const cell = toLabelCells([item], longBase, template())[0];
     expect(cell.qrSvg).toBeNull();
     expect(cell.qrFit).toBeNull();

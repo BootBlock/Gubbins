@@ -11,7 +11,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDismissedAlertsStore } from './useDismissedAlertsStore';
 
-const KEY = 'gubbins:dismissed-alerts';
+const KEY = 'itemgubbins:dismissed-alerts';
 const state = () => useDismissedAlertsStore.getState();
 
 /** Seed `localStorage` with a persisted payload and replay Zustand's rehydration. */

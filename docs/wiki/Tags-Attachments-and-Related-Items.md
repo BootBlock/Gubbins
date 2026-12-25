@@ -148,10 +148,10 @@ Link an item to others it has a relationship with — reciprocal and always show
 - **Accessory for** / **Has accessory** — an add-on and its host.
 - **Spare for** / **Has spare** — a replacement part and what it replaces.
 
-### Requires — the one Gubbins acts on
+### Requires — the one itemGubbins acts on
 
-The other links are descriptive: Gubbins records them and shows them, but never does anything
-with them. **Requires** is different — it means "you can't use this without that", so Gubbins
+The other links are descriptive: itemGubbins records them and shows them, but never does anything
+with them. **Requires** is different — it means "you can't use this without that", so itemGubbins
 watches for the gap:
 
 - **Checking the item out** offers to lend its prerequisites at the same time, each with the
@@ -164,7 +164,7 @@ Both are prompts, not blocks — you can always go ahead without the prerequisit
 
 > **💡 Tip**
 > Record the dependency on the item that *needs* it (the access point **requires** the injector),
-> not the other way round. Gubbins prompts on the end that would be left unusable, so a link
+> not the other way round. itemGubbins prompts on the end that would be left unusable, so a link
 > recorded backwards prompts at the wrong moment.
 
 ## Substitutions
@@ -172,7 +172,7 @@ Both are prompts, not blocks — you can always go ahead without the prerequisit
 **Where to find it:** the **Substitutions** tab of an item's details.
 
 Mark items that are **freely interchangeable** — any of them can stand in for another in a
-[[project|Projects-and-BOM]] or list. If a build calls for one and you're out, Gubbins knows a
+[[project|Projects-and-BOM]] or list. If a build calls for one and you're out, itemGubbins knows a
 substitute will do.
 
 > **ℹ️ Note**

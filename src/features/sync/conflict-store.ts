@@ -15,7 +15,7 @@
  * by age and count (see {@link mergeConflicts}) so it can never grow without limit (#373).
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import { mergeConflicts } from './conflict-store-ops';
 import type { SyncConflict } from './types';
@@ -54,7 +54,7 @@ export const useSyncConflictsStore = create<SyncConflictsStore>()(
       clear: () => set({ conflicts: [] }),
     }),
     {
-      name: 'gubbins:sync-conflicts',
+      name: 'itemgubbins:sync-conflicts',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

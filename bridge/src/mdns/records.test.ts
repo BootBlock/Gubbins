@@ -21,7 +21,7 @@ import {
 } from './records.ts';
 
 const ADVERT = {
-  hostLabel: 'gubbins-bridge',
+  hostLabel: 'itemgubbins-bridge',
   port: 8787,
   address: '192.0.2.10', // TEST-NET-1, never routable
   txt: { serverVersion: '0.0.1' },
@@ -32,7 +32,7 @@ describe('buildTxtEntries', () => {
     const entries = buildTxtEntries({ serverVersion: '0.0.1' });
     expect(entries).toContain('path=/api/v1');
     expect(entries).toContain('api=v1');
-    expect(entries).toContain('server=gubbins-bridge');
+    expect(entries).toContain('server=itemgubbins-bridge');
     expect(entries).toContain('version=0.0.1');
     // Belt-and-braces: nothing token/secret-shaped may ever appear in the advertisement.
     for (const entry of entries) {
@@ -161,13 +161,13 @@ describe('pickAdvertisedAddress', () => {
 describe('sanitizeHostLabel', () => {
   it('reduces a messy hostname to a single safe DNS label', () => {
     expect(sanitizeHostLabel('Workshop.NAS_01')).toBe('workshop-nas-01');
-    expect(sanitizeHostLabel('   ')).toBe('gubbins-bridge');
+    expect(sanitizeHostLabel('   ')).toBe('itemgubbins-bridge');
   });
 });
 
 describe('default instance name', () => {
   it('is a stable, human-readable label', () => {
-    expect(DEFAULT_INSTANCE_NAME).toBe('Gubbins Bridge');
+    expect(DEFAULT_INSTANCE_NAME).toBe('itemGubbins Bridge');
     expect(instanceFqdn()).toBe(`${DEFAULT_INSTANCE_NAME}.${SERVICE_TYPE}`);
   });
 });

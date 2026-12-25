@@ -4,7 +4,7 @@ import { useOnlineStatus, type OnlineStatusApi } from '@/components/foundry/useO
 import { OfflineIcon } from '@/components/icons';
 
 /**
- * Global connectivity indicator (spec §2 local-first / offline-first PWA). Gubbins
+ * Global connectivity indicator (spec §2 local-first / offline-first PWA). itemGubbins
  * works fully offline, so this is *reassurance*, not a gate: when the browser loses
  * connectivity a subtle pill confirms that edits are still being saved locally, and
  * the transition is announced to assistive tech via an always-mounted

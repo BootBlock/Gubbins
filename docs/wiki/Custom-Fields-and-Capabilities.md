@@ -1,6 +1,6 @@
 # Custom fields & capabilities
 
-Gubbins' built-in fields cover the basics, but every collection has its own attributes. **Custom
+itemGubbins' built-in fields cover the basics, but every collection has its own attributes. **Custom
 fields** and **capabilities** let you record — and search on — exactly the properties that matter
 to *your* inventory.
 
@@ -39,14 +39,14 @@ Three consequences worth knowing:
 - You can't define the same name twice with **different types** — if `Rating` already exists as
   a text field, adding a number field called `Rating` is refused. Pick a different name.
 - Changing a field's **type** is only allowed while a single category uses it. If others share
-  it, Gubbins refuses rather than silently reinterpreting the values stored under them.
+  it, itemGubbins refuses rather than silently reinterpreting the values stored under them.
 
 Whether a field is **required**, its **default value** and its **position** stay per-category —
 so `Manufacturer` can be required for Power tools and optional for Spares.
 
 ### Field types
 
-Each custom field has a **type** that decides how you enter and how Gubbins shows its value:
+Each custom field has a **type** that decides how you enter and how itemGubbins shows its value:
 
 - **Text** / **Long text** — a single line, or a multi-line note.
 - **Number** — any number, and optionally a [[unit, an accepted range and a number of decimal
@@ -61,12 +61,12 @@ Each custom field has a **type** that decides how you enter and how Gubbins show
 - **URL / Link** — a web address, shown as a
   [[clickable link|#opening-a-link-or-file-field]] on the item card, the list rows and a
   location's detail panel.
-- **File link** — a pointer to a file that lives *outside* Gubbins: a path on your
-  computer, a network share (`\\server\share\movie.mkv`) or a `file://` link. Gubbins stores
+- **File link** — a pointer to a file that lives *outside* itemGubbins: a path on your
+  computer, a network share (`\\server\share\movie.mkv`) or a `file://` link. itemGubbins stores
   the **link**, not the file — so the file is never copied, never synced, and never included
   in a backup. The link travels between your devices, but it only opens on a device that can
   actually reach that path.
-- **Image** — a picture stored **inside** Gubbins, ideal for a cover or a label photo. The
+- **Image** — a picture stored **inside** itemGubbins, ideal for a cover or a label photo. The
   image is shrunk to a compact size when you add it, then kept in your data — so unlike a
   *File link* it **does** travel with [[sync|Cloud-Sync]] and is included in every
   [[backup|Backup-and-Restore]]. It shows as a thumbnail on the item's card. (Because the
@@ -79,7 +79,7 @@ Each custom field has a **type** that decides how you enter and how Gubbins show
 > **⚠️ Heads-up**
 > Only a picture added through the **Choose image** button is shown. If you switch an existing
 > field over to **Image**, whatever was already saved against it — a web address, or plain
-> text — isn't a picture, so Gubbins tells you it can't be shown and offers to replace it
+> text — isn't a picture, so itemGubbins tells you it can't be shown and offers to replace it
 > rather than trying to load it. On the item's card that field simply reads `—` until you
 > choose a picture.
 
@@ -99,7 +99,7 @@ You can enter a colour in any of these ways:
 - a **colour name** — `chocolate`, `teal`, `dimgrey`
 - the **swatch** beside the box, which opens your device's own colour picker
 
-Whichever you use, Gubbins stores one hex code. The **Show as** button (the palette, to the
+Whichever you use, itemGubbins stores one hex code. The **Show as** button (the palette, to the
 right of the box) rewrites the box in any of the notations above, so you can copy the value out
 in the form the tool you're pasting into expects.
 
@@ -108,7 +108,7 @@ in the form the tool you're pasting into expects.
 > match each other — a search for one finds the other.
 
 > **ℹ️ Note**
-> A colour may carry transparency (`rgba(255, 0, 0, 0.5)`, or an eight-digit hex), and Gubbins
+> A colour may carry transparency (`rgba(255, 0, 0, 0.5)`, or an eight-digit hex), and itemGubbins
 > keeps it. Your device's colour picker has no transparency control, so the swatch shows such a
 > colour at full strength — picking a new colour from it changes the colour and leaves the
 > transparency as it was.
@@ -118,11 +118,11 @@ in the form the tool you're pasting into expects.
 A **URL / Link** field isn't just text you can read — its value is a **link you can click**,
 wherever the field is shown: on an item's card, in the dense list and table rows, and on a
 [[location's own detail panel|#fields-on-a-location]]. It opens in a new tab, so you keep your
-place in Gubbins. So a *Datasheet*, a *Manual* or a *Product page* field is one click away
+place in itemGubbins. So a *Datasheet*, a *Manual* or a *Product page* field is one click away
 rather than something to copy out and paste into the address bar.
 
 A **File link** field behaves the same way *when what you pointed at is a web address* — the
-type accepts one, and Gubbins notices. Point it at anything else and the value is shown with a
+type accepts one, and itemGubbins notices. Point it at anything else and the value is shown with a
 small file icon beside it instead, because a browser can't open a path on your disc or a network
 share from a web page. The path is still there to read, copy, or paste into your file manager.
 
@@ -139,7 +139,7 @@ share from a web page. The path is still there to read, copy, or paste into your
 
 ### A file path recorded on another device
 
-Gubbins remembers **which device** a file path was typed on. When you're looking at a device
+itemGubbins remembers **which device** a file path was typed on. When you're looking at a device
 other than that one, the path is shown with a small broken-link mark instead of the ordinary
 file icon — so a path that won't open here says so, rather than looking like any other value
 and leaving you to work out why nothing happens.
@@ -158,17 +158,17 @@ clears. A note under the box says the same thing while the old path is still the
 
 > **⚠️ Heads-up**
 > Values that arrived some other way — from a [[spreadsheet import|Export-and-Import]], or on a
-> [[duplicated item|Bulk-Edit-and-Clone]] — aren't marked, because Gubbins doesn't know where
+> [[duplicated item|Bulk-Edit-and-Clone]] — aren't marked, because itemGubbins doesn't know where
 > those paths were written. The same is true of paths recorded before this was added. They're
 > shown as ordinary file paths.
 
 ### Turning a date into a deadline
 
-Most dates just record a fact — *Date acquired*, *Date signed* — and Gubbins leaves them alone.
+Most dates just record a fact — *Date acquired*, *Date signed* — and itemGubbins leaves them alone.
 But some are **deadlines**: a subscription's renewal date, an extinguisher's next inspection, the
 date a resin stops being usable, a "return by" on something you've borrowed.
 
-Tick **Use as a due date** on any **Date** field and Gubbins starts treating it like one. The
+Tick **Use as a due date** on any **Date** field and itemGubbins starts treating it like one. The
 field then appears in:
 
 - **[[Alerts]]** — as it approaches, and again (more urgently) once it has passed.
@@ -206,7 +206,7 @@ A **Number** field can carry a **unit**, an accepted **range**, and a number of 
 three sit under the field in **Categories & schemas**, and all three are optional — a number with
 none of them behaves exactly as it always has.
 
-**Unit** is the symbol the number is measured in: `mm`, `V`, `kg`, `mAh`. Gubbins shows it beside
+**Unit** is the symbol the number is measured in: `mm`, `V`, `kg`, `mAh`. itemGubbins shows it beside
 the value wherever the value appears — on the item's card, in the dense list, in the table, and
 on a location's details panel — so you type just `5` and read `5 V`. In the editor the unit joins the field's label instead
 (*Voltage (V)*), because the box itself only ever holds the number.
@@ -219,7 +219,7 @@ on a location's details panel — so you type just `5` and read `5 V`. In the ed
 - both together pin the value to a band, and both are inclusive;
 - leave both empty to accept any number.
 
-If you type a value outside the range, Gubbins says so as you type and won't save the item until
+If you type a value outside the range, itemGubbins says so as you type and won't save the item until
 it's fixed — *"Voltage must be at most 24 V."* The message quotes the unit, so it reads in the
 terms you set the field up in.
 
@@ -257,7 +257,7 @@ and simply shown as `5.50`.
 > **⚠️ Heads-up**
 > Only **Number** fields can carry a unit, a range or a decimals setting. If you change a field's
 > type away from Number, all three are cleared along with it. A range can't be set back-to-front
-> either: a smallest value above the largest would accept nothing at all, so Gubbins refuses it.
+> either: a smallest value above the largest would accept nothing at all, so itemGubbins refuses it.
 
 ### Marking a field as a key field
 
@@ -463,7 +463,7 @@ a preset is only a starting point, so change it to suit.
 
 > **⚠️ Heads-up**
 > If a category also hides its custom fields (below), the two settings contradict each other, so
-> Gubbins says so and offers to show the fields again. Until you do, items with nothing recorded
+> itemGubbins says so and offers to show the fields again. Until you do, items with nothing recorded
 > keep the ordinary tab order — but an item that *does* have values still shows them, with the
 > usual note explaining why, so nothing is ever buried. The same goes for turning the **Custom
 > fields & capabilities** capability off under [[Modules|Modular-UI]]: the tabs then simply stay
@@ -471,7 +471,7 @@ a preset is only a starting point, so change it to suit.
 
 ### Hiding the sections a category doesn't need
 
-Gubbins tracks a lot about an item — maintenance schedules, batches, expiry dates, variants,
+itemGubbins tracks a lot about an item — maintenance schedules, batches, expiry dates, variants,
 kit parts — and most of it makes no sense for *some* of what you own. A film has nothing to
 service and no best-before date; a coin doesn't arrive in lots.
 
@@ -504,7 +504,7 @@ preset is only a starting point; change it to suit.
 
 > **💡 Tip**
 > If a category is also set to give every new item a **maintenance schedule** (below) *and* you
-> hide the Maintenance section, Gubbins points out the contradiction and offers to stop adding
+> hide the Maintenance section, itemGubbins points out the contradiction and offers to stop adding
 > the schedule — otherwise it would create one on every item and then hide it.
 
 ### Giving a category a glyph
@@ -535,7 +535,7 @@ remembers the size you set.
 ## Capabilities
 
 A **capability** is a *weighted* attribute — a property an item **has**, optionally with a
-numeric value. Think `waterproof`, `voltage = 3.3`, `torque = 40`. Capabilities power Gubbins'
+numeric value. Think `waterproof`, `voltage = 3.3`, `torque = 40`. Capabilities power itemGubbins'
 smartest searches:
 
 - **Presence** — "items that are `waterproof`" (`cap:waterproof`).

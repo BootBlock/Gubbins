@@ -146,20 +146,20 @@ describe('ItemCard — content branches', () => {
     // scoped to `:hover`/`:focus-within` (invisible/paused at rest), so exactly one card is
     // ever lit; its rotation + reduced-motion static fallback are verified against the real
     // built CSS (no runtime motion logic to assert here).
-    expect(root.classList.contains('gubbins-spotlight-border')).toBe(true);
+    expect(root.classList.contains('itemgubbins-spotlight-border')).toBe(true);
   });
 
   it('wires the collector-card frame only on the ~5% of items that are collectors — no badge on the card', () => {
     // Collector status is a stable hash of the item name; pick one of each deterministically so the
     // test never depends on a hand-computed hash. On the card, a collector carries the frame wiring
-    // (the `gubbins-rarity` class + a `data-rarity` tier); the rarity gem badge itself lives in the
+    // (the `itemgubbins-rarity` class + a `data-rarity` tier); the rarity gem badge itself lives in the
     // detail dialog, never on the card face.
     const collectorName = firstName((n) => itemRarity(makeItem({ name: n })) != null);
     const ordinaryName = firstName((n) => itemRarity(makeItem({ name: n })) == null);
 
     const { container } = renderCard(makeItem({ name: collectorName }));
     const root = container.firstElementChild as HTMLElement;
-    expect(root.classList.contains('gubbins-rarity')).toBe(true);
+    expect(root.classList.contains('itemgubbins-rarity')).toBe(true);
     expect(RARITY_IDS).toContain(root.dataset.rarity);
     // The gem badge is NOT rendered on the card any more.
     expect(container.querySelector('[data-testid="rarity-badge"]')).toBeNull();
@@ -167,21 +167,21 @@ describe('ItemCard — content branches', () => {
     // A non-collector item carries no rarity wiring at all.
     const { container: plain } = renderCard(makeItem({ name: ordinaryName }));
     const plainRoot = plain.firstElementChild as HTMLElement;
-    expect(plainRoot.classList.contains('gubbins-rarity')).toBe(false);
+    expect(plainRoot.classList.contains('itemgubbins-rarity')).toBe(false);
     expect(plainRoot.dataset.rarity).toBeUndefined();
   });
 
   it('paints the per-location edge tint (F10) on the root only when a tint class is given', () => {
     const { container: tinted } = renderCard(makeItem(), {
-      locationTintClass: 'gubbins-loc-tint loc-tint-teal',
+      locationTintClass: 'itemgubbins-loc-tint loc-tint-teal',
     });
     const tintedRoot = tinted.firstElementChild!;
-    expect(tintedRoot.classList.contains('gubbins-loc-tint')).toBe(true);
+    expect(tintedRoot.classList.contains('itemgubbins-loc-tint')).toBe(true);
     expect(tintedRoot.classList.contains('loc-tint-teal')).toBe(true);
 
     // An uncoloured / unassigned location passes no class, so the card stays a neutral surface.
     const { container: plain } = renderCard(makeItem());
-    expect(plain.firstElementChild!.classList.contains('gubbins-loc-tint')).toBe(false);
+    expect(plain.firstElementChild!.classList.contains('itemgubbins-loc-tint')).toBe(false);
   });
 
   it('shows the manufacturer as a subtitle under the name only when the item has one (issue #107)', () => {

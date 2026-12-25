@@ -14,7 +14,7 @@
 
 ## Why this phase exists
 
-Gubbins models four tracking levels (§4 "Tracking Levels", `TRACKING_MODES` in
+itemGubbins models four tracking levels (§4 "Tracking Levels", `TRACKING_MODES` in
 [constants.ts](../../src/db/repositories/constants.ts)): `DISCRETE`, `SERIALISED`,
 `CONSUMABLE_GAUGE`, `UNTRACKED`. None expresses an item whose **supply is effectively
 infinite** — the motivating example is *tap water* (sourced on demand, consumed by recipes/BOMs,
@@ -239,7 +239,7 @@ the primary checkout.
 ## Continuation prompt
 
 ```
-Phase 83 — Gubbins maintenance + next feature. First, in its own worktree, fix the pre-existing
+Phase 83 — itemGubbins maintenance + next feature. First, in its own worktree, fix the pre-existing
 browser-smoke drift discovered during Phase 82: `scripts/browser-smoke.mjs` cascades from the
 "kiosk mode keeps the dashboard awake and contained" step, which calls `selectOption(...)` on
 `data-testid="setting-kiosk-mode"` — now a Foundry Select combobox (role="combobox"), not a native

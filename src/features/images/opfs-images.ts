@@ -16,19 +16,86 @@
  * report the failure to `features/storage/exhaustion` on the way past (issue #504).
  */
 import { reportStorageFailure } from '@/features/storage/exhaustion';
-
-/** OPFS subdirectory holding the high-resolution image files. */
-const IMAGES_DIR = 'images';
+import {
+  IMAGES_DIRECTORY,
+  LEGACY_IMAGES_DIRECTORY,
+  imageFilenameOf,
+  imagePathOf,
+  isFormerPhoto,
+  isNoPhoto,
+  readFormerPhotos,
+  withPhotosInPlace,
+} from './image-directories';
+import { isFormerDatabasePresent } from './adopt-legacy-images';
+import { forgetDeletedPhotos } from './unmoved-photos';
 
 async function imagesDirectory(create: boolean): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
-  return root.getDirectoryHandle(IMAGES_DIR, { create });
+  return root.getDirectoryHandle(IMAGES_DIRECTORY, { create });
 }
 
-/** Extract the bare filename from a stored `images/<uuid>.webp` path. */
-function filenameOf(path: string): string | undefined {
-  const name = path.split('/').pop();
-  return name && name.length > 0 ? name : undefined;
+/** A directory that holds this build's photos, and which of the files in it are photos of this build. */
+interface PhotoDirectory {
+  readonly name: string;
+  readonly handle: FileSystemDirectoryHandle;
+  readonly owns: (name: string) => boolean;
+}
+
+/**
+ * Every directory that holds photos: this build's own, then the former one while any photo is still in
+ * it (see `adopt-legacy-images.ts`). One that does not exist is not listed. Everything that finds,
+ * lists, measures or deletes a photo goes through here, so that none of them can miss one.
+ *
+ * Throws only where OPFS itself is unavailable.
+ */
+async function photoDirectories(): Promise<readonly PhotoDirectory[]> {
+  const root = await navigator.storage.getDirectory();
+  const former = readFormerPhotos();
+  const candidates = [
+    { name: IMAGES_DIRECTORY, owns: () => true },
+    ...(isNoPhoto(former)
+      ? []
+      : [{ name: LEGACY_IMAGES_DIRECTORY, owns: (name: string) => isFormerPhoto(former, name) }]),
+  ];
+  const directories: PhotoDirectory[] = [];
+  for (const { name, owns } of candidates) {
+    try {
+      directories.push({ name, handle: await root.getDirectoryHandle(name), owns });
+    } catch {
+      // Never created, or already gone: it holds no photos.
+    }
+  }
+  return directories;
+}
+
+const isFormer = ({ name }: PhotoDirectory): boolean => name === LEGACY_IMAGES_DIRECTORY;
+
+/** The photo files in one directory. `null` where the browser cannot list a directory. */
+async function photosIn({ handle, owns }: PhotoDirectory): Promise<[string, FileSystemFileHandle][] | null> {
+  // `entries()` is async-iterable on a FileSystemDirectoryHandle (not yet in lib.dom).
+  const { entries } = handle as unknown as {
+    entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
+  };
+  if (typeof entries !== 'function') return null;
+  const files: [string, FileSystemFileHandle][] = [];
+  for await (const [name, entry] of entries.call(handle)) {
+    if (entry.kind === 'file' && owns(name)) files.push([name, entry as FileSystemFileHandle]);
+  }
+  return files;
+}
+
+/** Delete one photo from every directory that has it. A missing one is not an error. */
+async function removePhoto(directories: readonly PhotoDirectory[], path: string): Promise<void> {
+  const filename = imageFilenameOf(path);
+  if (!filename) return;
+  for (const { handle, owns } of directories) {
+    if (!owns(filename)) continue;
+    try {
+      await handle.removeEntry(filename);
+    } catch {
+      // Already gone — nothing to reclaim.
+    }
+  }
 }
 
 /**
@@ -43,7 +110,7 @@ function filenameOf(path: string): string | undefined {
 export async function saveImageFile(blob: Blob, extension = 'webp'): Promise<string> {
   const path = reserveImagePath(extension);
   const dir = await imagesDirectory(true);
-  const filename = filenameOf(path)!;
+  const filename = imageFilenameOf(path)!;
   const handle = await dir.getFileHandle(filename, { create: true });
   const writable = await handle.createWritable();
   try {
@@ -68,23 +135,30 @@ export async function saveImageFile(blob: Blob, extension = 'webp'): Promise<str
  * claims a full-resolution image it never had.
  */
 export function reserveImagePath(extension = 'webp'): string {
-  return `${IMAGES_DIR}/${crypto.randomUUID()}.${extension}`;
+  return imagePathOf(`${crypto.randomUUID()}.${extension}`);
 }
 
 /**
  * Read a high-resolution image back from OPFS as a Blob (for the detail view).
- * Returns `undefined` when the file is missing (e.g. synced from another device).
+ * Returns `undefined` when the file is missing (e.g. synced from another device), or empty: that is what
+ * a tab closed in the middle of a write or a move leaves, and it is not a photo.
  */
 export async function readImageBlob(path: string): Promise<Blob | undefined> {
-  const filename = filenameOf(path);
+  const filename = imageFilenameOf(path);
   if (!filename) return undefined;
-  try {
-    const dir = await imagesDirectory(false);
-    const handle = await dir.getFileHandle(filename, { create: false });
-    return await handle.getFile();
-  } catch {
-    return undefined;
+  const directories = await photoDirectories().catch(() => []);
+  // This build's own directory twice, because the photo can move into it after the first look.
+  for (const { handle, owns } of [...directories, ...directories.slice(0, 1)]) {
+    if (!owns(filename)) continue;
+    try {
+      const file = await (await handle.getFileHandle(filename)).getFile();
+      // Read now, and not when it is shown: a photo that moves in between takes its `File` with it.
+      if (file.size > 0) return new Blob([await file.arrayBuffer()], { type: file.type });
+    } catch {
+      // Not in this directory, or not any more.
+    }
   }
+  return undefined;
 }
 
 /** One stored full-resolution image: its OPFS filename and raw bytes. */
@@ -98,26 +172,28 @@ export interface OpfsImageFile {
  * list when the directory does not exist or iteration is unsupported, so callers degrade
  * gracefully on platforms without the async-iterable OPFS directory handle.
  */
-export async function readAllImages(): Promise<OpfsImageFile[]> {
-  const files: OpfsImageFile[] = [];
-  try {
-    const dir = await imagesDirectory(false);
-    // `entries()` is async-iterable on a FileSystemDirectoryHandle (not yet in lib.dom).
-    const iterable = (
-      dir as unknown as {
-        entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
+export function readAllImages(): Promise<OpfsImageFile[]> {
+  return withPhotosInPlace(readImagesInPlace);
+}
+
+async function readImagesInPlace(): Promise<OpfsImageFile[]> {
+  const files = new Map<string, OpfsImageFile>();
+  for (const directory of await photoDirectories().catch(() => [])) {
+    for (const [name, handle] of (await photosIn(directory).catch(() => null)) ?? []) {
+      if (files.has(name)) continue;
+      try {
+        const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+        // An empty file is what a tab closed in the middle of a write or a move leaves, and not a photo. In
+        // a backup it would replace the photo itself on a device that has it.
+        if (bytes.byteLength > 0) files.set(name, { name, bytes });
+        else console.warn(`[itemgubbins] left out the photo ${name}, because its file is empty`);
+      } catch (error) {
+        // One that cannot be read must not cost the user every photo after it.
+        console.warn(`[itemgubbins] could not read the photo ${name}`, error);
       }
-    ).entries;
-    if (typeof iterable !== 'function') return files;
-    for await (const [name, handle] of iterable.call(dir)) {
-      if (handle.kind !== 'file') continue;
-      const file = await (handle as FileSystemFileHandle).getFile();
-      files.push({ name, bytes: new Uint8Array(await file.arrayBuffer()) });
     }
-  } catch {
-    // Directory absent or OPFS unavailable — nothing to archive.
   }
-  return files;
+  return [...files.values()];
 }
 
 /**
@@ -127,7 +203,7 @@ export async function readAllImages(): Promise<OpfsImageFile[]> {
  * behind if a DB write failed after the OPFS file landed — see the media pipeline).
  * Returns `null` when OPFS or the async-iterable directory handle is unavailable
  * (e.g. happy-dom), so the caller can report "unsupported" rather than delete
- * against an empty list. An absent `images/` directory is an empty list (`[]`).
+ * against an empty list. Where no photo directory exists, that is an empty list (`[]`).
  */
 export function listImageFilenames(): Promise<string[] | null> {
   return listImageFilenamesFiltered();
@@ -148,37 +224,29 @@ export function listImageFilenamesOlderThan(minAgeMs: number, now: number): Prom
 }
 
 async function listImageFilenamesFiltered(age?: { minAgeMs: number; now: number }): Promise<string[] | null> {
-  let dir: FileSystemDirectoryHandle;
+  let directories: readonly PhotoDirectory[];
   try {
-    dir = await imagesDirectory(false);
+    directories = await photoDirectories();
   } catch {
-    // Absent images/ directory (nothing stored yet) reads as an empty sweep, but only
-    // if OPFS itself is available — otherwise we must report "unsupported" (null) so the
-    // caller never deletes against a falsely-empty list.
-    try {
-      await navigator.storage.getDirectory();
-      return [];
-    } catch {
-      return null;
-    }
+    // OPFS is unavailable, which must read as "unsupported" (null) and never as an empty list, so
+    // that the caller cannot delete against a falsely-empty one.
+    return null;
   }
-  const iterable = (
-    dir as unknown as {
-      entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
-    }
-  ).entries;
-  if (typeof iterable !== 'function') return null;
-  const names: string[] = [];
-  for await (const [name, handle] of iterable.call(dir)) {
-    if (handle.kind !== 'file') continue;
-    if (age) {
+  const names = new Set<string>();
+  const tooYoung = new Set<string>();
+  const unknown = readFormerPhotos() === 'all';
+  for (const directory of directories) {
+    // The caller deletes what the database does not name, and here that can be a photo of the old app.
+    if (unknown && isFormer(directory)) continue;
+    const files = await photosIn(directory);
+    if (!files) return null;
+    for (const [name, handle] of files) {
+      names.add(name);
       // Reading the file yields its `lastModified` (cheap metadata, no byte copy).
-      const file = await (handle as FileSystemFileHandle).getFile();
-      if (age.now - file.lastModified < age.minAgeMs) continue;
+      if (age && age.now - (await handle.getFile()).lastModified < age.minAgeMs) tooYoung.add(name);
     }
-    names.push(name);
   }
-  return names;
+  return [...names].filter((name) => !tooYoung.has(name));
 }
 
 /**
@@ -190,22 +258,18 @@ async function listImageFilenamesFiltered(age?: { minAgeMs: number; now: number 
  */
 export async function imagesBytesOnDisk(): Promise<number | null> {
   try {
-    const dir = await imagesDirectory(false);
-    const iterable = (
-      dir as unknown as {
-        entries?: () => AsyncIterableIterator<[string, FileSystemHandle]>;
-      }
-    ).entries;
-    if (typeof iterable !== 'function') return null;
+    const directories = await photoDirectories();
+    // No directory means no images yet, and the caller decides what that is worth.
+    if (directories.length === 0) return null;
     let total = 0;
-    for await (const [, handle] of iterable.call(dir)) {
-      if (handle.kind !== 'file') continue;
-      const file = await (handle as FileSystemFileHandle).getFile();
-      total += file.size;
+    for (const directory of directories) {
+      const files = await photosIn(directory);
+      if (!files) return null;
+      for (const [, handle] of files) total += (await handle.getFile()).size;
     }
     return total;
   } catch {
-    // Directory absent (no images yet) or OPFS unavailable — let the caller decide.
+    // OPFS unavailable — let the caller decide.
     return null;
   }
 }
@@ -231,10 +295,16 @@ export interface ImageWriteReport {
  * propagate would have the caller announce a restore that had in fact already happened. A file
  * that cannot be written is named in {@link ImageWriteReport.failed} and the run carries on —
  * sizes vary, so the file after the one that exhausted the quota may well still fit.
+ *
+ * An empty file is never written, because older backups can hold one in place of a photo that could not be
+ * read. The photo that this device has stays, and without one the file is among the failed.
  */
 export async function writeImageFiles(files: readonly OpfsImageFile[]): Promise<ImageWriteReport> {
   if (files.length === 0) return { failed: [] };
+  return withPhotosInPlace(() => writeImagesInPlace(files));
+}
 
+async function writeImagesInPlace(files: readonly OpfsImageFile[]): Promise<ImageWriteReport> {
   let dir: FileSystemDirectoryHandle;
   try {
     dir = await imagesDirectory(true);
@@ -249,6 +319,12 @@ export async function writeImageFiles(files: readonly OpfsImageFile[]): Promise<
   const failed: string[] = [];
   let failure: unknown;
   for (const { name, bytes } of files) {
+    if (bytes.byteLength === 0) {
+      if (await readImageBlob(name)) continue;
+      failed.push(name);
+      failure ??= new Error(`The backup has no content for the photo ${name}.`);
+      continue;
+    }
     try {
       const handle = await dir.getFileHandle(name, { create: true });
       const writable = await handle.createWritable();
@@ -305,57 +381,45 @@ async function discardEmptyFile(dir: FileSystemDirectoryHandle, name: string): P
 }
 
 /**
- * Remove the entire OPFS `images/` directory and everything in it (the §3 "Erase my data"
- * full photo wipe / hard reset). Recursive so it drops every stored full-resolution file in
+ * Remove the entire OPFS image directory and everything in it (the §3 "Erase my data"
+ * full photo wipe / hard reset), and the one from before the rename, whose photos would otherwise
+ * come back on the next start. Recursive so it drops every stored full-resolution file in
  * one call. Swallows a missing directory (and any OPFS unavailability) like the other helpers,
  * so erasing photos when none were ever saved is a harmless no-op.
  */
 export async function removeImagesDirectory(): Promise<void> {
-  try {
-    const root = await navigator.storage.getDirectory();
-    await root.removeEntry(IMAGES_DIR, { recursive: true });
-  } catch {
-    // Directory never created, or OPFS unavailable — nothing to remove.
-  }
-}
-
-/**
- * Delete many raw image files in one pass, resolving the `images/` directory **once** rather
- * than per file.
- *
- * This is what the Danger Zone erase uses (issue #820). It deletes the files belonging to the
- * photo rows it removed, and clearing thousands of them one {@link deleteImageFile} call at a
- * time would re-open the directory thousands of times. Missing files are ignored, exactly as
- * they are for a single delete: an erase must finish whatever else it finds.
- */
-export async function deleteImageFiles(paths: readonly string[]): Promise<void> {
-  if (paths.length === 0) return;
-  let dir: FileSystemDirectoryHandle;
-  try {
-    dir = await imagesDirectory(false);
-  } catch {
-    // Directory never created, or OPFS unavailable — there is nothing to reclaim.
-    return;
-  }
-  for (const path of paths) {
-    const filename = filenameOf(path);
-    if (!filename) continue;
+  for (const name of [IMAGES_DIRECTORY, LEGACY_IMAGES_DIRECTORY]) {
     try {
-      await dir.removeEntry(filename);
+      const root = await navigator.storage.getDirectory();
+      await root.removeEntry(name, { recursive: true });
     } catch {
-      // Already gone — nothing to reclaim, and the rest of the batch still must run.
+      // Directory never created, or OPFS unavailable — nothing to remove.
     }
   }
 }
 
+/**
+ * Delete many raw image files in one pass, resolving the photo directories **once** rather
+ * than per file.
+ *
+ * This is what the Danger Zone erase uses (issue #820). It deletes the files belonging to the
+ * photo rows it removed, and clearing thousands of them one {@link deleteImageFile} call at a
+ * time would re-open the directories thousands of times. Missing files are ignored, exactly as
+ * they are for a single delete: an erase must finish whatever else it finds.
+ */
+export async function deleteImageFiles(paths: readonly string[]): Promise<void> {
+  if (paths.length === 0) return;
+  // Where OPFS is unavailable there is nothing to reclaim.
+  let directories = await photoDirectories().catch(() => []);
+  // While the old database is there, what is in its directory is a photo of that one too.
+  if (directories.some(isFormer) && (await isFormerDatabasePresent())) {
+    directories = directories.filter((directory) => !isFormer(directory));
+  }
+  for (const path of paths) await removePhoto(directories, path);
+  await forgetDeletedPhotos(new Set(paths.flatMap((path) => imageFilenameOf(path) ?? [])));
+}
+
 /** Delete a raw image file from OPFS. Silently ignores an already-missing file. */
 export async function deleteImageFile(path: string): Promise<void> {
-  const filename = filenameOf(path);
-  if (!filename) return;
-  try {
-    const dir = await imagesDirectory(false);
-    await dir.removeEntry(filename);
-  } catch {
-    // Already gone, or the directory was never created — nothing to reclaim.
-  }
+  await deleteImageFiles([path]);
 }

@@ -104,7 +104,7 @@ export function ScaleReadPanel({
   const configured = bridgeUrl.trim() !== '' && bridgeToken.trim() !== '';
 
   // Discover the available scales when the dialog opens. This doubles as the capability probe: a
-  // bridge without `GUBBINS_BRIDGE_HA=on` answers 404, which leaves `entities` empty and takes the
+  // bridge without `ITEMGUBBINS_BRIDGE_HA=on` answers 404, which leaves `entities` empty and takes the
   // whole panel off the screen — so the button never appears where it couldn't work.
   //
   // The result is cached per bridge for the session (see `scale-entity-cache`). The bridge answers

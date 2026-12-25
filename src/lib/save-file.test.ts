@@ -12,7 +12,7 @@ vi.mock('./download', () => ({ downloadBlob, fileTimestamp: () => '20260731-0900
 
 import { prepareSave, saveBeforeDestroying, type SafeSave } from './save-file';
 
-const KIND = { description: 'Gubbins backup', mimeType: 'application/zip', extensions: ['.zip'] };
+const KIND = { description: 'itemGubbins backup', mimeType: 'application/zip', extensions: ['.zip'] };
 
 /** A `showSaveFilePicker` double, recording every write the caller commits. */
 function stubPicker(behaviour: {
@@ -60,7 +60,7 @@ describe('prepareSave — where the platform can report', () => {
     const events: string[] = [];
     stubPicker({ written, events });
 
-    const saver = await prepareSave('gubbins-backup.zip', KIND);
+    const saver = await prepareSave('itemgubbins-backup.zip', KIND);
 
     expect(await saver!.save(new Blob(['data']))).toBe('saved');
     expect(written).toHaveLength(1);
@@ -72,11 +72,11 @@ describe('prepareSave — where the platform can report', () => {
   it('offers the filename and file kind to the picker', async () => {
     const picker = stubPicker({});
 
-    await prepareSave('gubbins-backup.zip', KIND);
+    await prepareSave('itemgubbins-backup.zip', KIND);
 
     expect(picker).toHaveBeenCalledWith({
-      suggestedName: 'gubbins-backup.zip',
-      types: [{ description: 'Gubbins backup', accept: { 'application/zip': ['.zip'] } }],
+      suggestedName: 'itemgubbins-backup.zip',
+      types: [{ description: 'itemGubbins backup', accept: { 'application/zip': ['.zip'] } }],
     });
   });
 
@@ -85,7 +85,7 @@ describe('prepareSave — where the platform can report', () => {
     // ask for would hand the destructive half an unverifiable copy by the back door.
     stubPicker({ reject: abortError() });
 
-    expect(await prepareSave('gubbins-backup.zip', KIND)).toBeNull();
+    expect(await prepareSave('itemgubbins-backup.zip', KIND)).toBeNull();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
@@ -93,7 +93,7 @@ describe('prepareSave — where the platform can report', () => {
     const events: string[] = [];
     stubPicker({ failWrite: new Error('Disk full.'), events });
 
-    const saver = await prepareSave('gubbins-backup.zip', KIND);
+    const saver = await prepareSave('itemgubbins-backup.zip', KIND);
 
     await expect(saver!.save(new Blob(['data']))).rejects.toThrow(/disk full/i);
     // Aborted, not closed — a truncated file at the chosen path would pose as the copy.
@@ -105,7 +105,7 @@ describe('prepareSave — where the platform can report', () => {
     // user's answer, so they keep a route — it simply cannot claim to have verified anything.
     stubPicker({ reject: new Error('Must be handling a user gesture.') });
 
-    const saver = await prepareSave('gubbins-backup.zip', KIND);
+    const saver = await prepareSave('itemgubbins-backup.zip', KIND);
 
     expect(await saver!.save(new Blob(['data']))).toBe('unverified');
   });
@@ -113,10 +113,10 @@ describe('prepareSave — where the platform can report', () => {
 
 describe('prepareSave — where it cannot', () => {
   it('falls back to the anchor download and admits it proved nothing', async () => {
-    const saver = await prepareSave('gubbins-backup.zip', KIND);
+    const saver = await prepareSave('itemgubbins-backup.zip', KIND);
 
     expect(await saver!.save(new Blob(['data']))).toBe('unverified');
-    expect(downloadBlob).toHaveBeenCalledWith('gubbins-backup.zip', expect.any(Blob));
+    expect(downloadBlob).toHaveBeenCalledWith('itemgubbins-backup.zip', expect.any(Blob));
   });
 });
 
@@ -153,12 +153,12 @@ describe('saveBeforeDestroying', () => {
   it('passes the filename to the question, so it names the file to look for', async () => {
     const seen: string[] = [];
     await saveBeforeDestroying(new Blob(['x']), {
-      saver: { filename: 'gubbins-restore-point.sqlite', save: async () => 'unverified' },
+      saver: { filename: 'itemgubbins-restore-point.sqlite', save: async () => 'unverified' },
       confirmUnverified: async (filename) => {
         seen.push(filename);
         return true;
       },
     });
-    expect(seen).toEqual(['gubbins-restore-point.sqlite']);
+    expect(seen).toEqual(['itemgubbins-restore-point.sqlite']);
   });
 });

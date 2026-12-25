@@ -80,7 +80,7 @@ export function ScannerViewfinder({
           >
             {/* A full-height track that translates by its own height, carrying the 2px bar at its
                 top edge — so the sweep animates on `transform` rather than on `top`. See the
-                `gubbins-scanline` keyframe. */}
+                `itemgubbins-scanline` keyframe. */}
             <div className="animate-scanline absolute inset-0" aria-hidden>
               <div className="absolute inset-x-0 top-0 h-0.5 -translate-y-1/2 bg-gradient-to-r from-transparent via-primary to-transparent" />
             </div>

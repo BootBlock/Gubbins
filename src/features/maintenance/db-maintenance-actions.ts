@@ -33,7 +33,7 @@
  *    device. Read-only and non-destructive — a missing file is often a peer's photo not
  *    yet downloaded, never something to delete.
  *  - **Remove orphaned image files** ({@link sweepOrphanImages}) is the one true orphan
- *    class foreign keys cannot manage: raw OPFS `images/<uuid>.webp` files that no
+ *    class foreign keys cannot manage: raw OPFS photo files that no
  *    photo row points at, left behind if a database write failed *after* the
  *    file landed (the media pipeline flags exactly this). It only ever deletes a file
  *    with **no** owning row; it never touches a row whose file is merely absent (that is
@@ -44,6 +44,7 @@
  */
 import type { IDatabaseDriver } from '@/db/rpc/driver';
 import { getDatabaseDriver } from '@/db/client';
+import { imageFilenameOf, imagePathOf } from '@/features/images/image-directories';
 import { deleteImageFile, imagesBytesOnDisk, listImageFilenames } from '@/features/images/opfs-images';
 import { estimateTableBytes } from '@/features/storage/triage';
 import { assertPermissions } from '@/features/users/assert-permission';
@@ -53,7 +54,7 @@ import { currentAuthority } from '@/features/users/current-authority';
 export interface MaintenancePorts {
   readonly db: IDatabaseDriver;
   /**
-   * List the bare filenames in the OPFS `images/` directory, or `null` when OPFS is
+   * List the bare filenames of the photo files in OPFS, or `null` when OPFS is
    * unavailable (so the orphan sweep reports "unsupported" instead of deleting against
    * a falsely-empty list).
    */
@@ -67,9 +68,6 @@ export interface MaintenancePorts {
    */
   readonly imagesBytesOnDisk: () => Promise<number | null>;
 }
-
-/** OPFS subdirectory the full-resolution image files live in (mirrors opfs-images). */
-const IMAGES_DIR = 'images';
 
 // --- Compact & optimise ---------------------------------------------------------
 
@@ -196,19 +194,13 @@ export interface OrphanSweepResult {
   readonly removed: number;
 }
 
-/** Extract the bare filename from a stored `images/<uuid>.webp` path. */
-function filenameOf(path: string): string | undefined {
-  const name = path.split('/').pop();
-  return name && name.length > 0 ? name : undefined;
-}
-
 /**
  * Delete raw OPFS image files that **no owning row** references. Conservative: it reads the
  * DB references first (a throw there aborts before any delete), and only removes files with
  * no owning row — never a row whose file is merely missing.
  *
  * The referenced set spans *every* table that owns an OPFS image, not just `item_images`:
- * item photos and location photos share one flat `images/` directory, so a sweep that knew
+ * item photos and location photos share one flat OPFS directory, so a sweep that knew
  * about only one of them would see the other's files as unreferenced and delete a user's
  * photos. Any future image-owning table must be added here too.
  */
@@ -226,7 +218,7 @@ export async function sweepOrphanImages(ports: MaintenancePorts): Promise<Orphan
   );
   const referenced = new Set<string>();
   for (const row of rows) {
-    const name = filenameOf(row.full_res_opfs_path);
+    const name = imageFilenameOf(row.full_res_opfs_path);
     if (name) referenced.add(name);
   }
 
@@ -237,7 +229,7 @@ export async function sweepOrphanImages(ports: MaintenancePorts): Promise<Orphan
       referencedCount += 1;
       continue;
     }
-    await ports.deleteImageFile(`${IMAGES_DIR}/${name}`);
+    await ports.deleteImageFile(imagePathOf(name));
     removed += 1;
   }
 
@@ -289,7 +281,7 @@ export async function findMissingImageFiles(ports: MaintenancePorts): Promise<Mi
   const sampleNames: string[] = [];
   let missing = 0;
   for (const row of rows) {
-    const name = filenameOf(row.full_res_opfs_path);
+    const name = imageFilenameOf(row.full_res_opfs_path);
     if (name && !present.has(name)) {
       missing += 1;
       if (sampleNames.length < MISSING_SAMPLE_LIMIT) sampleNames.push(row.item_name);
@@ -463,7 +455,7 @@ function isReportableTable(name: string): boolean {
 /**
  * Every table whose rows own a full-res OPFS image file.
  *
- * Item photos and location photos share the one flat `images/` directory (see
+ * Item photos and location photos share the one flat OPFS directory (see
  * {@link sweepOrphanImages}), so any *count* reported beside a measurement of that
  * directory has to span the same set — counting only `item_images` puts a small number
  * next to a large size, and makes the fallback estimate treat location photos as

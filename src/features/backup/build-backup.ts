@@ -49,7 +49,7 @@ export interface BackupResult {
 
 /** How a backup is offered in a save picker. */
 export const BACKUP_FILE_KIND: SaveFileKind = {
-  description: 'Gubbins backup',
+  description: 'itemGubbins backup',
   mimeType: 'application/zip',
   extensions: ['.zip'],
 };
@@ -58,13 +58,13 @@ export const BACKUP_FILE_KIND: SaveFileKind = {
  * The name a backup takes, needed up front by a caller reserving its destination before the
  * zip exists (issue #502).
  */
-export function backupFilename(prefix = 'gubbins-backup'): string {
+export function backupFilename(prefix = 'itemgubbins-backup'): string {
   return `${prefix}-${fileTimestamp()}.zip`;
 }
 
 /** Options for {@link createBackup}. */
 export interface CreateBackupOptions {
-  /** Filename stem, e.g. `gubbins-restore-point` for a pre-restore safety copy. */
+  /** Filename stem, e.g. `itemgubbins-restore-point` for a pre-restore safety copy. */
   readonly filenamePrefix?: string;
   /**
    * Save through a destination reserved by the caller, and report in {@link BackupResult.secured}
@@ -123,7 +123,7 @@ export async function createBackup(
     try {
       return await read();
     } catch (error) {
-      console.error(`[gubbins] rescue backup could not include ${part}`, error);
+      console.error(`[itemgubbins] rescue backup could not include ${part}`, error);
       skipped.push(part);
       return empty;
     }
@@ -213,7 +213,7 @@ const UNKNOWN_BASELINE_REVISION = 'unknown';
  */
 export function createRescueBackup(): Promise<BackupResult> {
   return createBackup(DEFAULT_BACKUP_SELECTION, {
-    filenamePrefix: 'gubbins-rescue-backup',
+    filenamePrefix: 'itemgubbins-rescue-backup',
     rescue: true,
   });
 }

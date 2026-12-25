@@ -1,7 +1,7 @@
 /**
  * The Users screen — accounts and roles (issue #79, plan §4 phase 4).
  *
- * Two sections, because they are two different questions: **who** may use this copy of Gubbins,
+ * Two sections, because they are two different questions: **who** may use this copy of itemGubbins,
  * and **what** each of them may do. Roles are edited here rather than on their own screen since
  * a role is meaningless without the accounts holding it.
  *

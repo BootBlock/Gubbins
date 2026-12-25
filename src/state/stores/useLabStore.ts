@@ -1,7 +1,7 @@
 /**
  * useLabStore — device-local state for the hidden lab screen (`/lab`).
  *
- * Holds three kinds of override, all persisted to localStorage under `gubbins:lab`:
+ * Holds three kinds of override, all persisted to localStorage under `itemgubbins:lab`:
  *  - **A date override** — the calendar date the app should *believe* it is, which is what makes
  *    every date-gated judgement (dead stock, expiry, service due, overdue bookings, the seasonal
  *    garnish) reachable without waiting. Applied via {@link import('@/lib/clock')}, which shifts
@@ -19,7 +19,7 @@
  * without any migration.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned, normaliseOneOf } from '@/lib/persisted-state';
 import type { LabFlagId } from '@/features/lab/lab-flags';
 import type { OccasionId, OccasionMode, OccasionOverrides } from '@/components/background/seasonal';
@@ -62,7 +62,7 @@ export const useLabStore = create<LabStore>()(
       resetLab: () => set({ ...EMPTY }),
     }),
     {
-      name: 'gubbins:lab',
+      name: 'itemgubbins:lab',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -1,7 +1,7 @@
 /**
  * clock — the app's single source of "what time is it *for evaluation purposes*".
  *
- * Gubbins is full of date-driven judgements: is this stock dead, is this batch past its
+ * itemGubbins is full of date-driven judgements: is this stock dead, is this batch past its
  * best-before, is this booking overdue, is this service due, is this warranty expired. Testing any
  * of them means reaching a date you can't reach — so the hidden lab screen can shift the clock
  * ("pretend today is 24 December"), and this module is where that shift is applied.

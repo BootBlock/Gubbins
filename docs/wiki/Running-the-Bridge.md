@@ -1,8 +1,8 @@
 # Running the bridge
 
 The [[bridge|Bridge-Overview]] is a small server you run yourself, pointed at a copy of your
-Gubbins data. This page is a friendly orientation — the authoritative, always-current setup steps
-live in the bridge's own `README` in the [Gubbins repository](https://github.com/BootBlock/Gubbins).
+itemGubbins data. This page is a friendly orientation — the authoritative, always-current setup steps
+live in the bridge's own `README` in the [itemGubbins repository](https://github.com/BootBlock/itemGubbins).
 
 > **ℹ️ Note**
 > Running the bridge means running a command-line program (Node.js). It's aimed at people
@@ -13,13 +13,13 @@ live in the bridge's own `README` in the [Gubbins repository](https://github.com
 To run the bridge you need three things:
 
 1. **A copy of your data** — point the bridge at your [[sync snapshot|Cloud-Sync]]
-   (`gubbins-sync.json`) or a raw `.sqlite` copy. It watches the file and re-reads it when it
+   (`itemgubbins-sync.json`) or a raw `.sqlite` copy. It watches the file and re-reads it when it
    changes, so it stays current as you sync. If a re-read ever fails, it keeps answering from the
    last good copy rather than going dark — and tells you, as below.
 2. **An [[API token|Bridge-API-Tokens]]** — mint one in the app under **Users → an account →
    API tokens**. Every request must present one, and it can only do what its owning account can
    do. There's nothing token-shaped to configure on the bridge itself: tokens travel with your
-   data, so minting and revoking happen entirely in Gubbins.
+   data, so minting and revoking happen entirely in itemGubbins.
 3. **Start it** — run the read-only HTTP server. By default it binds **loopback only**
    (`127.0.0.1`), so it isn't reachable from other machines unless you deliberately change that.
 
@@ -61,7 +61,7 @@ caught it mid-write.
 You don't have to poll `/health` separately to notice this. The same freshness verdict travels on
 every other surface too, so whichever way you read the bridge you find out:
 
-- **Every response** carries an `X-Gubbins-Snapshot-Stale: true` / `false` header, so an
+- **Every response** carries an `X-ItemGubbins-Snapshot-Stale: true` / `false` header, so an
   integration reading search results or the API learns the data is stale as it reads it.
 - **Home Assistant over [[MQTT|Webhooks-MQTT-and-iCal]]** gets a dedicated *Snapshot stale* sensor —
   the entities stay put, but this one flips on so you can alert or automate on it.
@@ -104,15 +104,15 @@ add-on — and it comes back on a clean slate without anyone noticing.
 ## Keeping it up to date
 
 The bridge re-reads your **data** on its own, but it never updates **itself**. It runs from a copy
-of the Gubbins repository you keep on your own machine, so it only moves forward when you update
+of the itemGubbins repository you keep on your own machine, so it only moves forward when you update
 that copy and restart it — pull the latest code and start it again, or rebuild the image if you run
 it in [[Docker|Self-Hosting-with-Docker]].
 
-Because of that, the bridge doesn't have a version of its own: it reports **the version of Gubbins
+Because of that, the bridge doesn't have a version of its own: it reports **the version of itemGubbins
 it was taken from**, which is the same number the app shows on its
 [[About screen|About-and-Diagnostics]].
 
-**Gubbins now checks this for you.** On the **Sync** screen, the bridge section compares the bridge
+**itemGubbins now checks this for you.** On the **Sync** screen, the bridge section compares the bridge
 you're connected to against the app you're using and tells you when they've drifted apart:
 
 - **Nothing shown** — the two match; there's nothing to do.
@@ -133,17 +133,17 @@ you're connected to against the app you're using and tells you when they've drif
 > **⚠️ Heads-up**
 > If you point the bridge at a raw `.sqlite` copy, that copy has to share the bridge's **data
 > structure**. Most updates leave it alone, so an older copy usually keeps working — but while
-> Gubbins is pre-release, some updates change it, and a copy from either side of such a change
+> itemGubbins is pre-release, some updates change it, and a copy from either side of such a change
 > can't be read by the other. The bridge now checks before it starts: a copy it can't read is
 > **refused**, with a message saying so, rather than served and then failing question by question.
 > Re-export from the version you're running, or update the bridge to match the copy. A
-> `gubbins-sync.json` snapshot isn't affected: it carries your data rather than a whole database,
+> `itemgubbins-sync.json` snapshot isn't affected: it carries your data rather than a whole database,
 > and the bridge builds the structure around it itself.
 
 ## Read-only unless you say otherwise
 
 The bridge **can't modify your inventory** by default — it's a window onto your data, not a way
-in. Write-back is a separate, explicit opt-in, and even then it goes through Gubbins' safe merge so
+in. Write-back is a separate, explicit opt-in, and even then it goes through itemGubbins' safe merge so
 it can't cause drift. It covers a short, fixed list: adjusting a quantity or a gauge,
 [[checking an item out and back in|Loans-Check-Out-and-In]], and moving stock between
 [[locations|Locations-and-Stock]]. Nothing can be renamed or deleted through it, and the only thing
@@ -159,7 +159,7 @@ If you also let the app **push** its data straight to the bridge (a separate opt
 you don't use folder or Drive sync), a push is **merged** into the copy the bridge already holds
 rather than replacing it wholesale. So a stock change an assistant made a moment earlier isn't
 wiped out by a slightly-older push from a device that hadn't seen it — both survive, by the same
-last-write-wins merge the rest of Gubbins uses.
+last-write-wins merge the rest of itemGubbins uses.
 
 The same protection holds when the change comes from somewhere the bridge doesn't control — the
 app's own [[folder sync|Cloud-Sync]] saving to the shared file, or a separate
@@ -185,7 +185,7 @@ nothing was changed, so simply repeating the action is safe.
 ## If you expose it beyond your own machine
 
 By default the bridge listens on **loopback only** (`127.0.0.1`), so its traffic never leaves the
-computer it runs on. You can bind it to your whole network instead (`GUBBINS_BRIDGE_HOST=0.0.0.0`)
+computer it runs on. You can bind it to your whole network instead (`ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`)
 to reach it from other devices — but it's worth knowing what that changes before you do.
 
 The bridge speaks **plain HTTP — it has no HTTPS of its own**. On the loopback default that doesn't
@@ -208,13 +208,13 @@ if you point it at an `http://` address.
 Some things talk to the bridge straight from a **web page** — most notably the app's *push to
 bridge* button, which uploads your latest data to a running bridge. To keep a random web page you
 happen to have open from quietly poking at a bridge on your network, the bridge only lets a browser
-read its replies when the page comes from an address it recognises: the **official Gubbins app**
+read its replies when the page comes from an address it recognises: the **official itemGubbins app**
 (`https://bootblock.github.io`) and anything on **your own machine** (a local dev copy). Everything
 else a browser sends is turned away.
 
 This is automatic and needs no setup for almost everyone. The one exception is if you **host the
-Gubbins app yourself on your own web address** *and* use *push to bridge* — then tell the bridge to
-trust that address by listing it in `GUBBINS_BRIDGE_ALLOWED_ORIGINS` (see the bridge's `README`).
+itemGubbins app yourself on your own web address** *and* use *push to bridge* — then tell the bridge to
+trust that address by listing it in `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS` (see the bridge's `README`).
 The bridge prints which addresses it currently trusts when it starts up, and logs a one-line hint
 if it turns a browser away, so a missing entry is easy to spot. None of this affects
 [[Home Assistant|Home-Assistant-Integration]], an [[AI assistant|AI-Assistant-Query-MCP]], scripts

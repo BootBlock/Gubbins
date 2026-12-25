@@ -120,7 +120,7 @@ describe('StorageBanners — the Hard Stop', () => {
       estimate: { usage: 97, quota: 100, ratio: 0.97, supported: true },
     });
     renderBanners();
-    expect(screen.getByText(/Gubbins has paused all writes to protect your data/)).toBeTruthy();
+    expect(screen.getByText(/itemGubbins has paused all writes to protect your data/)).toBeTruthy();
     expect(screen.getByTestId('open-storage-triage')).toBeTruthy();
   });
 
@@ -141,7 +141,7 @@ describe('StorageBanners — the Hard Stop', () => {
     expect(screen.getByText(/still reports only 12% used/)).toBeTruthy();
     // The route out is still offered, exactly as it is from the measured Hard Stop.
     expect(screen.getByTestId('open-storage-triage')).toBeTruthy();
-    expect(screen.queryByText(/Gubbins has paused all writes to protect your data/)).toBeNull();
+    expect(screen.queryByText(/itemGubbins has paused all writes to protect your data/)).toBeNull();
   });
 
   it('does not invent a percentage when the browser reports no quota at all', () => {
@@ -210,13 +210,13 @@ describe('StorageBanners — archive outcome feedback', () => {
   });
 
   it('confirms the download and stamps the archive time on success', async () => {
-    runFullArchive.mockResolvedValue('gubbins-archive-20260718-1200.zip');
+    runFullArchive.mockResolvedValue('itemgubbins-archive-20260718-1200.zip');
     renderBanners();
 
     fireEvent.click(screen.getByTestId('run-archive'));
 
     await waitFor(() => expect(screen.getByText('Archive downloaded')).toBeTruthy());
-    expect(screen.getByText(/gubbins-archive-20260718-1200\.zip/)).toBeTruthy();
+    expect(screen.getByText(/itemgubbins-archive-20260718-1200\.zip/)).toBeTruthy();
     expect(usePreferencesStore.getState().lastArchivedAt).not.toBeNull();
   });
 

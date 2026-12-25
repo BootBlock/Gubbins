@@ -146,43 +146,43 @@ describe('formatCalendar', () => {
 
   function event(overrides: Partial<VEvent> = {}): VEvent {
     return {
-      uid: 'warranty-item-esp32@gubbins.invalid',
+      uid: 'warranty-item-esp32@itemgubbins.invalid',
       dtstamp,
       start: { kind: 'date', value: '20270615' },
       end: { kind: 'date', value: '20270616' },
       summary: 'Warranty expires: ESP32 Dev Board',
-      categories: ['Gubbins', 'Warranty'],
+      categories: ['itemGubbins', 'Warranty'],
       ...overrides,
     };
   }
 
   it('emits a well-formed VCALENDAR with CRLF endings and a trailing CRLF', () => {
     const out = formatCalendar({
-      prodId: '-//Gubbins//Bridge Calendar//EN',
-      calName: 'Gubbins',
+      prodId: '-//itemGubbins//Bridge Calendar//EN',
+      calName: 'itemGubbins',
       events: [event()],
     });
     expect(out.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(out.endsWith('END:VCALENDAR\r\n')).toBe(true);
     expect(out).toContain('VERSION:2.0\r\n');
-    expect(out).toContain('PRODID:-//Gubbins//Bridge Calendar//EN\r\n');
-    expect(out).toContain('X-WR-CALNAME:Gubbins\r\n');
+    expect(out).toContain('PRODID:-//itemGubbins//Bridge Calendar//EN\r\n');
+    expect(out).toContain('X-WR-CALNAME:itemGubbins\r\n');
   });
 
   it('emits no METHOD, so clients treat it as a subscribable feed and not an invitation', () => {
-    const out = formatCalendar({ prodId: 'p', calName: 'Gubbins', events: [event()] });
+    const out = formatCalendar({ prodId: 'p', calName: 'itemGubbins', events: [event()] });
     expect(out).not.toContain('METHOD:');
   });
 
   it('renders an all-day VEVENT with VALUE=DATE start/end, UID, DTSTAMP, SUMMARY and CATEGORIES', () => {
     const out = formatCalendar({ prodId: 'p', events: [event()] });
     expect(out).toContain('BEGIN:VEVENT\r\n');
-    expect(out).toContain('UID:warranty-item-esp32@gubbins.invalid\r\n');
+    expect(out).toContain('UID:warranty-item-esp32@itemgubbins.invalid\r\n');
     expect(out).toContain('DTSTAMP:20250627T045320Z\r\n');
     expect(out).toContain('DTSTART;VALUE=DATE:20270615\r\n');
     expect(out).toContain('DTEND;VALUE=DATE:20270616\r\n');
     expect(out).toContain('SUMMARY:Warranty expires: ESP32 Dev Board\r\n');
-    expect(out).toContain('CATEGORIES:Gubbins,Warranty\r\n');
+    expect(out).toContain('CATEGORIES:itemGubbins,Warranty\r\n');
     expect(out).toContain('END:VEVENT\r\n');
   });
 

@@ -12,7 +12,7 @@ import { useConfirmSaved } from './useConfirmSaved';
 /** A harness that asks the question on mount and records the answer when it arrives. */
 function Harness({
   answers,
-  filename = 'gubbins-restore-point.sqlite',
+  filename = 'itemgubbins-restore-point.sqlite',
 }: {
   answers: boolean[];
   filename?: string;
@@ -39,7 +39,7 @@ afterEach(cleanup);
 describe('useConfirmSaved', () => {
   it('names the file the user has to go and look for', async () => {
     await ask([]);
-    expect(screen.getByText('gubbins-restore-point.sqlite')).toBeTruthy();
+    expect(screen.getByText('itemgubbins-restore-point.sqlite')).toBeTruthy();
   });
 
   it('answers yes when the user confirms they have the file', async () => {

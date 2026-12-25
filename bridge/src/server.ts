@@ -70,7 +70,7 @@ export const HEADERS_TIMEOUT_MS = 5_000;
 export const MAX_BODY_BYTES = 8 * 1024;
 
 /**
- * The opt-in write capability, present only when `GUBBINS_BRIDGE_ALLOW_WRITES=on`. Its presence
+ * The opt-in write capability, present only when `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`. Its presence
  * is the runtime gate: when absent, a POST to a write path is a `404` (the feature is simply not
  * there). `execute` round-trips through the §7.3 sync merge — see `write.ts`.
  */
@@ -93,7 +93,7 @@ export interface WriteCapability {
 export const API_V1_SNAPSHOT_PATH = `${API_V1_BASE}/snapshot`;
 
 /**
- * The opt-in **snapshot ingest** capability, present only when `GUBBINS_BRIDGE_ALLOW_PUSH=on`
+ * The opt-in **snapshot ingest** capability, present only when `ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on`
  * (and the source is a JSON snapshot). Its presence is the runtime gate: when absent, a POST to
  * `/api/v1/snapshot` is a `404` (the feature is invisible). `ingest` streams the body to disk,
  * validates it, and merges it into the snapshot the watcher serves — writing the result
@@ -114,8 +114,8 @@ export const API_V1_EVENTS_PATH = `${API_V1_BASE}/events`;
 export const API_V1_SCALE_STREAM_PATH = `${API_V1_BASE}/scale/stream`;
 
 /**
- * The opt-in **event stream** capability (`GUBBINS_BRIDGE_EVENTS=on`, or implied by
- * `GUBBINS_BRIDGE_WEBHOOKS=on`). Its presence is the runtime gate: when absent, `GET
+ * The opt-in **event stream** capability (`ITEMGUBBINS_BRIDGE_EVENTS=on`, or implied by
+ * `ITEMGUBBINS_BRIDGE_WEBHOOKS=on`). Its presence is the runtime gate: when absent, `GET
  * /api/v1/events` is a `404` (the feature is invisible). `handleConnection` upgrades the
  * request to a long-lived `text/event-stream` — see `events/sse.ts`. Strictly read-only.
  */
@@ -124,7 +124,7 @@ export interface EventStreamCapability {
 }
 
 /**
- * The opt-in **Home Assistant read** capability (`GUBBINS_BRIDGE_HA=on`). Its presence is the
+ * The opt-in **Home Assistant read** capability (`ITEMGUBBINS_BRIDGE_HA=on`). Its presence is the
  * runtime gate: when absent, the `/api/v1/scale/*` endpoints are a `404` (the feature is
  * invisible). Unlike every other capability here it reads from *outside* the snapshot — it calls
  * Home Assistant — so it needs no `BridgeServerState` and works before a snapshot has loaded.
@@ -153,11 +153,11 @@ export interface ScaleStreamCapability {
 }
 
 /**
- * The opt-in **webhook test-fire** capability (`GUBBINS_BRIDGE_WEBHOOKS=on`), backing
+ * The opt-in **webhook test-fire** capability (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`), backing
  * `POST /api/v1/webhooks/test` (webhooks plan §5.5). Its presence is the runtime gate: when absent
  * that path is a `404`, like every other opt-in capability.
  *
- * Gated on webhooks alone and **not** on `GUBBINS_BRIDGE_ALLOW_WRITES` — a test fire mutates no
+ * Gated on webhooks alone and **not** on `ITEMGUBBINS_BRIDGE_ALLOW_WRITES` — a test fire mutates no
  * inventory. It is, however, a request-forgery primitive held back only by the bearer token, which
  * is exactly why {@link deliver} must run the real deliverer (and therefore the real SSRF guard)
  * rather than issuing a request of its own.
@@ -218,42 +218,42 @@ export interface BridgeServerOptions {
    */
   readonly rateLimiter?: RateLimiter;
   /**
-   * The opt-in write capability (`GUBBINS_BRIDGE_ALLOW_WRITES=on`). Omit to keep the bridge
+   * The opt-in write capability (`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`). Omit to keep the bridge
    * strictly read-only — a POST then gets a `404` as if the write paths didn't exist.
    */
   readonly write?: WriteCapability;
   /**
-   * The opt-in snapshot-ingest capability (`GUBBINS_BRIDGE_ALLOW_PUSH=on`). Omit to keep the
+   * The opt-in snapshot-ingest capability (`ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on`). Omit to keep the
    * `POST /api/v1/snapshot` path a `404` (the PWA "push to bridge" is then unavailable).
    * Independent of {@link write}.
    */
   readonly push?: PushCapability;
   /**
-   * The opt-in read-only event-stream capability (`GUBBINS_BRIDGE_EVENTS=on`, or implied by
-   * `GUBBINS_BRIDGE_WEBHOOKS=on`). Omit to keep `GET /api/v1/events` a `404` (the SSE stream is
+   * The opt-in read-only event-stream capability (`ITEMGUBBINS_BRIDGE_EVENTS=on`, or implied by
+   * `ITEMGUBBINS_BRIDGE_WEBHOOKS=on`). Omit to keep `GET /api/v1/events` a `404` (the SSE stream is
    * then unavailable). Read-only — it never mutates inventory.
    */
   readonly events?: EventStreamCapability;
   /**
-   * The opt-in Home Assistant read capability (`GUBBINS_BRIDGE_HA=on`). Omit to keep the
+   * The opt-in Home Assistant read capability (`ITEMGUBBINS_BRIDGE_HA=on`). Omit to keep the
    * `/api/v1/scale/*` endpoints a `404` (the scale reading is then unavailable to the PWA).
    */
   readonly scale?: ScaleCapability;
   /**
-   * The opt-in resolved-lookup observer (`GUBBINS_BRIDGE_LOOKUP_EVENTS=on`). When present, each
+   * The opt-in resolved-lookup observer (`ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on`). When present, each
    * `where` lookup that resolves publishes one read-triggered `lookup.resolved` event through the
    * usual sinks. Omit (the default) and lookups emit nothing at all.
    */
   readonly lookup?: LookupObserver;
   /**
-   * The opt-in webhook delivery log (`GUBBINS_BRIDGE_WEBHOOKS=on`), served at
+   * The opt-in webhook delivery log (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`), served at
    * `GET /api/v1/webhooks/deliveries`. Omit to keep that path a `404`. The bridge cannot write
    * delivery outcomes back into the swapped-per-hydration snapshot, so this in-memory log read
    * over HTTP is the only way the app can see what its subscriptions did (webhooks plan §3.1).
    */
   readonly webhookDeliveries?: WebhookDeliveryLog;
   /**
-   * The opt-in webhook test-fire capability (`GUBBINS_BRIDGE_WEBHOOKS=on`), served at
+   * The opt-in webhook test-fire capability (`ITEMGUBBINS_BRIDGE_WEBHOOKS=on`), served at
    * `POST /api/v1/webhooks/test`. Omit to keep that path a `404`.
    */
   readonly webhookTest?: WebhookTestCapability;
@@ -261,7 +261,7 @@ export interface BridgeServerOptions {
    * The CORS origin allow-list (issue #182): which browser origins may read a response.
    * Omit to keep the permissive wildcard (`Access-Control-Allow-Origin: *`) — the default for the
    * in-process test harness and any caller that has not opted into the allow-list. The real server
-   * passes the resolved `GUBBINS_BRIDGE_ALLOWED_ORIGINS` policy, whose secure default is the hosted
+   * passes the resolved `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS` policy, whose secure default is the hosted
    * app origin plus loopback (see `cors.ts`).
    */
   readonly allowedOrigins?: AllowedOrigins;
@@ -322,8 +322,8 @@ export function createBridgeServer(options: BridgeServerOptions): Server {
       warnedOrigins.add(origin);
       const safe = origin.replace(/[^\x21-\x7e]/g, '?').slice(0, 128);
       console.warn(
-        `Bridge refused a cross-origin browser request from ${safe}. If this is your Gubbins ` +
-          'app, add its origin to GUBBINS_BRIDGE_ALLOWED_ORIGINS (comma-separated) and restart.',
+        `Bridge refused a cross-origin browser request from ${safe}. If this is your itemGubbins ` +
+          'app, add its origin to ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS (comma-separated) and restart.',
       );
     });
   const resolved: BridgeServerOptions = { ...options, onRefusedOrigin };
@@ -418,7 +418,7 @@ export async function handleRequest(
   // feature. But a blanket `*` also handed any web page the victim was viewing a scripting position
   // against a LAN bridge it could not otherwise route to (issue #182), so instead of `*` the bridge
   // reflects an allow-list: the hosted app origin plus loopback by default, extendable via
-  // `GUBBINS_BRIDGE_ALLOWED_ORIGINS`. A granted origin is reflected on *every* response (including
+  // `ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS`. A granted origin is reflected on *every* response (including
   // errors) so the app can read error bodies; an ungranted browser origin gets no header at all —
   // every response reads as an opaque failure, so a hostile page can't tell a good token from a bad
   // one. A non-browser client sends no `Origin` and is unaffected. `Vary: Origin` because the
@@ -517,8 +517,8 @@ export async function handleRequest(
     // (the PWA is almost always a different origin) is not allowed to read it back off the response.
     const staleHeaderHealth = options.getSnapshotHealth?.();
     if (staleHeaderHealth !== undefined) {
-      res.setHeader('X-Gubbins-Snapshot-Stale', staleHeaderHealth.snapshotStale ? 'true' : 'false');
-      exposeHeader(res, 'X-Gubbins-Snapshot-Stale');
+      res.setHeader('X-ItemGubbins-Snapshot-Stale', staleHeaderHealth.snapshotStale ? 'true' : 'false');
+      exposeHeader(res, 'X-ItemGubbins-Snapshot-Stale');
     }
 
     if (routedMethod === 'POST') {

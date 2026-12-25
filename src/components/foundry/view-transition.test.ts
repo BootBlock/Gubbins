@@ -4,15 +4,22 @@
  * transition) and — by stubbing the API onto `document` — the enhanced path, including the
  * robustness guarantees: the update still runs when the API throws or its promises reject.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   resolveRouteViewTransitionTypes,
   ROUTE_VIEW_TRANSITION_TYPE,
   shouldViewTransition,
+  startRouteViewTransition,
   viewTransitionsSupported,
   viewTransitionTypesSupported,
   withViewTransition,
 } from './view-transition';
+import {
+  collectUnhandledRejections,
+  removeViewTransitionStub,
+  SKIPPED_ANIMATIONS,
+  stubBrowserViewTransitions,
+} from '@/test/view-transition-stub';
 import { usePreferencesStore } from '@/state/stores/usePreferencesStore';
 
 // The reduced-motion read is mocked so we can drive both branches without a real matchMedia.
@@ -24,7 +31,7 @@ vi.mock('@/lib/env/motion', () => ({
 
 /** Install a fake View Transitions API on `document`, returning the spy + a control handle. */
 function stubViewTransitions(
-  transition: { ready?: Promise<void>; finished?: Promise<void> } = {
+  transition: { ready: Promise<void>; finished: Promise<void> } = {
     ready: Promise.resolve(),
     finished: Promise.resolve(),
   },
@@ -38,7 +45,7 @@ function stubViewTransitions(
 }
 
 afterEach(() => {
-  delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
+  removeViewTransitionStub();
   prefersReducedMotion.mockReset();
   prefersReducedMotion.mockReturnValue(false);
   usePreferencesStore.setState({ animationLevel: 'headache' });
@@ -148,22 +155,42 @@ describe('withViewTransition', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
-  it('swallows a rejected ready/finished promise (update already ran)', async () => {
-    stubViewTransitions({
-      ready: Promise.reject(new Error('skipped')),
-      finished: Promise.reject(new Error('skipped')),
-    });
-    prefersReducedMotion.mockReturnValue(false);
+  it.each(SKIPPED_ANIMATIONS)('reports nothing when the browser skips the animation (%s)', async (skip) => {
+    stubBrowserViewTransitions({ skip });
     const update = vi.fn();
 
-    expect(() => withViewTransition(update)).not.toThrow();
+    expect(await collectUnhandledRejections(() => withViewTransition(update))).toEqual([]);
     expect(update).toHaveBeenCalledTimes(1);
-    // Let the swallowed rejections settle; the test fails on an unhandled rejection otherwise.
-    await Promise.resolve();
+  });
+
+  it('reports an update that fails exactly once', async () => {
+    stubBrowserViewTransitions();
+    const failure = new Error('the update failed');
+
+    const reported = await collectUnhandledRejections(() =>
+      withViewTransition(() => {
+        throw failure;
+      }),
+    );
+
+    expect(reported).toEqual([failure]);
   });
 });
 
 describe('resolveRouteViewTransitionTypes', () => {
+  beforeEach(() => {
+    vi.stubGlobal('CSS', { ...(window.CSS ?? {}), supports: vi.fn(() => true) });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns false (skip) where the browser does not know transition types', () => {
+    stubViewTransitions();
+    vi.stubGlobal('CSS', { ...(window.CSS ?? {}), supports: vi.fn(() => false) });
+    expect(resolveRouteViewTransitionTypes({ pathChanged: true })).toBe(false);
+  });
+
   it('returns false (skip) when the pathname did not change', () => {
     stubViewTransitions();
     prefersReducedMotion.mockReturnValue(false);
@@ -185,5 +212,53 @@ describe('resolveRouteViewTransitionTypes', () => {
     stubViewTransitions();
     prefersReducedMotion.mockReturnValue(false);
     expect(resolveRouteViewTransitionTypes({ pathChanged: true })).toEqual([ROUTE_VIEW_TRANSITION_TYPE]);
+  });
+});
+
+describe('startRouteViewTransition', () => {
+  it('returns the outcome of the update when no transition is warranted', async () => {
+    const start = stubViewTransitions();
+    const failure = new Error('the update failed');
+    await expect(
+      startRouteViewTransition(() => Promise.reject(failure), { pathChanged: false }),
+    ).rejects.toBe(failure);
+    expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('collectUnhandledRejections', () => {
+  // The collector takes Vitest's own listeners away while it runs. One that it did not put back would
+  // swallow every later rejection in the worker, so each way out of it is pinned here.
+  const listeners = () => process.listeners('unhandledRejection');
+
+  it.each([
+    { path: 'settles', action: () => Promise.resolve(), error: undefined },
+    {
+      path: 'throws',
+      action: () => {
+        throw new Error('the action threw');
+      },
+      error: 'the action threw',
+    },
+    {
+      path: 'rejects',
+      action: () => Promise.reject(new Error('the action rejected')),
+      error: 'the action rejected',
+    },
+    {
+      path: 'never settles',
+      action: () => new Promise(() => {}),
+      error: 'the action did not settle within 20 ms',
+    },
+  ])('puts the listeners back when the action $path', async ({ action, error }) => {
+    const before = listeners();
+    expect(before.length).toBeGreaterThan(0);
+
+    const collection = collectUnhandledRejections(action, { timeout: 20 });
+
+    await (error === undefined
+      ? expect(collection).resolves.toEqual([])
+      : expect(collection).rejects.toThrow(error));
+    expect(listeners()).toEqual(before);
   });
 });

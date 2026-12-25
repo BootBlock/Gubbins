@@ -1,6 +1,6 @@
 # Export & import
 
-Your data is yours to take anywhere. Gubbins **exports** to open formats and **imports** from
+Your data is yours to take anywhere. itemGubbins **exports** to open formats and **imports** from
 pasted text or files — so you can move data in and out without lock-in.
 
 **Where to find it:** **Import…** beside the Add-item button, and the **Export** wizard in the
@@ -19,7 +19,7 @@ Get your data out in whichever form suits:
 - **Markdown vault** — a folder of readable Markdown files (one per item), with **full-resolution
   images** extracted alongside. Each location folder also gets a page of its own, carrying that
   location's description, icon, capacity, size and walk order. Great for archiving or reading
-  outside Gubbins.
+  outside itemGubbins.
 
   > **ℹ️ Note** — a photo shows in the vault at whatever size *this* device holds. Full-resolution
   > photos stay on the device that took them, so on a second device, or on a photo you have let
@@ -28,7 +28,7 @@ Get your data out in whichever form suits:
 
   > **ℹ️ Note** — an item's note lists its [[activity|Activity-Log]] newest first, up to the most
   > recent 1000 entries. An item with a longer history than that says so above its Activity table,
-  > so a shortened list is never mistaken for the whole record. Nothing is removed from Gubbins —
+  > so a shortened list is never mistaken for the whole record. Nothing is removed from itemGubbins —
   > the full history stays on the item's Activity tab.
 - **Raw `.sqlite`** — the database file itself, for anyone who wants the data directly.
 - **CSV** — from [[reports|Reports-Overview]], for spreadsheets.
@@ -38,8 +38,8 @@ Exports can be **scoped** — the whole inventory, a single item, a
 every item whose home is there). Open the wizard while you're viewing a location and it
 defaults to exporting that location, so **Export** starts from whatever you're looking at.
 
-> **⚠️ Heads-up** An export is a one-way trip *out* of Gubbins — it is not a backup. The
-> **JSON data export** in particular cannot be loaded back in, and Gubbins will tell you so if
+> **⚠️ Heads-up** An export is a one-way trip *out* of itemGubbins — it is not a backup. The
+> **JSON data export** in particular cannot be loaded back in, and itemGubbins will tell you so if
 > you try to restore from one. To make a file you can actually restore from, use
 > [[Backup & restore|Backup-and-Restore]] instead. If you want a round-trip through a
 > spreadsheet, the **Catalogue CSV** re-imports without any manual column mapping.
@@ -67,7 +67,7 @@ Look for the **Export** button and pick a format — **CSV**, **TSV**, an **Exce
 | [[Insurance schedule\|Insurance-and-Estate-Schedule]] | Reports → Insurance schedule | Every asset with its room, condition and replacement value |
 
 The spreadsheet formats load on demand the first time you use them, so they never slow the app
-down; once you've [[installed Gubbins|Installing-Gubbins]], they're cached for offline use too.
+down; once you've [[installed itemGubbins|Installing-itemGubbins]], they're cached for offline use too.
 
 > **ℹ️ Note** An export always contains the **whole** list, not the page of it you happen to be
 > looking at — so paging through a long list first is unnecessary, and turning
@@ -76,7 +76,7 @@ down; once you've [[installed Gubbins|Installing-Gubbins]], they're cached for o
 > you've snoozed or dismissed, so the file matches what's in front of you. **Locations** are the
 > exception — that file always holds every location, including archived ones and anything a tag
 > chip or the search box is currently hiding, because it is meant as a record of the whole place.
-> If a list is ever too long to read in one go, Gubbins says so when the file saves rather than
+> If a list is ever too long to read in one go, itemGubbins says so when the file saves rather than
 > handing you a short file that looks complete.
 
 > **💡 Tip** Dates and times in an exported file are written in the international
@@ -97,23 +97,23 @@ down; once you've [[installed Gubbins|Installing-Gubbins]], they're cached for o
 
 ## Importing
 
-Bringing data *in* is just as flexible. Paste text or pick a file, and Gubbins detects the format
+Bringing data *in* is just as flexible. Paste text or pick a file, and itemGubbins detects the format
 and walks you through a review before anything is written:
 
-- **CSV / TSV**, **JSON**, **Markdown**, or even **free-form lines** — Gubbins works out the
+- **CSV / TSV**, **JSON**, **Markdown**, or even **free-form lines** — itemGubbins works out the
   columns and lets you map them.
-- Pasting **free-form lines**, Gubbins recognises a bare order code or listing URL from
+- Pasting **free-form lines**, itemGubbins recognises a bare order code or listing URL from
   several suppliers (Amazon, LCSC, DigiKey, RS Components, Farnell, Adafruit) and fills it
   in as the item's SKU automatically — handy for turning an invoice or order confirmation
   straight into items.
 
 > **ℹ️ Note**
-> A file of **items** with just one column has no commas or tabs to give it away, so Gubbins
+> A file of **items** with just one column has no commas or tabs to give it away, so itemGubbins
 > decides by its first line. A line naming the item **Name** column — `name`, `Item name` — is read as a
 > header, and the lines under it become the items. Any other first line is read as a free-form
 > list, where every line becomes an item.
 >
-> If the first line really was an item and Gubbins took it for a header, untick **The first row
+> If the first line really was an item and itemGubbins took it for a header, untick **The first row
 > is a header row** and set the column to **Name** under **Map columns**. The review shows what
 > will be created before anything is written.
 
@@ -130,7 +130,7 @@ going through the item importer first.
 > than adding a second one. A **SKU/MPN** is a manufacturer's code rather than something you
 > typed, so it has to match exactly.
 >
-> Neither a name nor a SKU/MPN has to be unique in Gubbins, so a value can belong to **more than
+> Neither a name nor a SKU/MPN has to be unique in itemGubbins, so a value can belong to **more than
 > one** item. Where it does, the row is flagged in the review naming the items it could mean,
 > rather than one of them being picked and updated. Give the items distinct values, or switch the
 > match key to the column that does tell them apart.
@@ -147,7 +147,7 @@ going through the item importer first.
 > which is what spreadsheets do too.
 >
 > If a file opens a quoted cell and never closes it — a stray `"` somewhere in the middle —
-> everything after it would otherwise be read as one enormous cell. Gubbins says so instead of
+> everything after it would otherwise be read as one enormous cell. itemGubbins says so instead of
 > showing you a preview built on it, so look for the unmatched `"`. A quote you want *kept*
 > inside a quoted cell is written twice: `"a 3/4"" valve"`.
 
@@ -169,10 +169,10 @@ going through the item importer first.
 > anything larger and import the parts one at a time.
 >
 > If a file isn't UTF-8 — older systems and some supplier exports still use **Latin-1** —
-> Gubbins reads it as Windows-1252 and *tells you it did*, so you can check the accented
+> itemGubbins reads it as Windows-1252 and *tells you it did*, so you can check the accented
 > characters and symbols in the preview before importing instead of finding them mangled
 > afterwards. The same checks apply wherever you import: items, a bill of materials, a purchase
-> list, or a file opened straight into Gubbins from your desktop.
+> list, or a file opened straight into itemGubbins from your desktop.
 
 > **ℹ️ Note**
 > A quantity of **1 is only assumed when your file gives none** — a blank cell, or no quantity
@@ -257,7 +257,7 @@ going through the item importer first.
 > **Where an item lives** and **what it is** read as words, not codes. The **Catalogue CSV**
 > writes a `location` column holding the location's full path — `Workshop / Cabinet A / Drawer 3`
 > — and a `category` column holding the category's name, so the two columns that say where
-> everything is are readable in a spreadsheet and mean something in another Gubbins install.
+> everything is are readable in a spreadsheet and mean something in another itemGubbins install.
 >
 > - Coming back in, a `location` cell is matched on its **full path** first, then on a plain
 >   name — so `Drawer 3` on its own is fine when only one place is called that. Where two

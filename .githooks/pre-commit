@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 #
-# Gubbins pre-commit hook. Guards the three things that matter most on a PUBLIC repo,
+# itemGubbins pre-commit hook. Guards the three things that matter most on a PUBLIC repo,
 # scoped to the STAGED changes so it stays fast:
 #   (a) a credential-shaped scan of the staged diff (no secrets, ever — see CLAUDE.md);
 #   (b) Prettier formatting on staged code files;

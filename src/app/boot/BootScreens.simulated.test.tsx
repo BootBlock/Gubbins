@@ -50,11 +50,11 @@ describe('BootErrorScreen with a staged schema-too-new failure', () => {
     expect(notice).toHaveTextContent(/unaffected/i);
   });
 
-  it('drops the "why is Gubbins asking to reset your data?" explanation when staged', () => {
+  it('drops the "why is itemGubbins asking to reset your data?" explanation when staged', () => {
     // That copy exists to talk a user through a real reset; beside a staged fault it is a lie.
     useLabStore.setState({ flags: { 'schema-too-new': true } });
     render(<BootErrorScreen error={new DbError('SCHEMA_TOO_NEW', 'staged')} />);
-    expect(screen.queryByText(/Why is Gubbins asking to reset your data\?/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Why is itemGubbins asking to reset your data\?/i)).not.toBeInTheDocument();
   });
 
   it('keeps the non-destructive rescues available while staged', () => {

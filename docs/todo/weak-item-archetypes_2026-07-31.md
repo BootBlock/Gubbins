@@ -1,17 +1,17 @@
-# What Gubbins is weakest at tracking — archetype audit (2026-07-31)
+# What itemGubbins is weakest at tracking — archetype audit (2026-07-31)
 
 > **Status:** 🟢 ACTIVE — research complete. `W1a` (custom-field due dates), `W1b`/`W1c` (a
 > number's unit and range), `W1d` (the key-field rank), `W1e` (a number's decimal places),
 > `W1f` (an actionable `URL`/`FILE` value) and `W1g` (a `FILE` value's origin device) have
 > shipped, completing `W1`; `W2`–`W10` remain open.
 
-Answers issue [#621](https://github.com/BootBlock/Gubbins/issues/621): *which items, or types of
-item, is Gubbins weakest at tracking or managing?*
+Answers issue [#621](https://github.com/BootBlock/itemGubbins/issues/621): *which items, or types of
+item, is itemGubbins weakest at tracking or managing?*
 
 **How this differs from the earlier audit.** [`feature-gap-audit_2026-07-09`](done/feature-gap-audit_2026-07-09.md)
 asked *"what do comparable tools have that we don't?"* and closed every item it found. This one asks
 a different question — *"what kind of thing fits our model badly?"* — and reaches a different answer,
-because Gubbins' remaining weaknesses are **not missing features**. They are consequences of six
+because itemGubbins' remaining weaknesses are **not missing features**. They are consequences of six
 structural choices in the data model, each of which is individually reasonable and collectively
 decides what can be tracked at all.
 
@@ -24,7 +24,7 @@ of `main` at `1464aabb`.
 
 ## 1. The finding in one paragraph
 
-Gubbins models **a physical object you own outright, in one place, that you either count or weigh.**
+itemGubbins models **a physical object you own outright, in one place, that you either count or weigh.**
 Everything it is weak at is a thing that violates one of those five assumptions — an object with no
 body, one you don't own, one that is many things at once, one measured along more than one axis, or
 one whose important facts are *dates and readings* rather than *a count*. The category-preset
@@ -89,7 +89,7 @@ therefore never be inside another item.** `items.parent_id` is variants; `kit_co
 of materials whose assembly consumes its members (reversibly — `DISASSEMBLED` returns them). The
 preset library ships four container archetypes — Tool bag, Storage tote, Gridfinity bin, First aid
 kit — as *categories of item*, and three of the four fall back to a `Contents` `LONG_TEXT` field of
-prose. (Open issue [#617](https://github.com/BootBlock/Gubbins/issues/617) meets the same table
+prose. (Open issue [#617](https://github.com/BootBlock/itemGubbins/issues/617) meets the same table
 boundary from the other side, though it asks the opposite question — researched separately in
 [non-items on a Location](location-non-items_2026-07-31.md), which finds that the boundary is not
 what constrains it.)
@@ -119,7 +119,7 @@ optimistic.
 
 ## 3. The archetypes, ranked
 
-Ranked by *(how badly it fits) × (how plausibly a Gubbins user owns it)*.
+Ranked by *(how badly it fits) × (how plausibly an itemGubbins user owns it)*.
 
 ### 3.1 Dimensional and cut stock — **weakest overall**
 Timber, sheet goods, wire and cable on a reel, tube, fabric off a bolt, filament, trim, leather.
@@ -135,7 +135,7 @@ second item with no link to the first. Compounding it: no pack/case size exists 
 (`pack_qty` is on the *supplier part*, not the item), so "12 boxes = 144 units" is inexpressible,
 and `unit_of_measure` is unvalidated free text with no conversion — which is why `consumptionRate`
 used to sum grams, millilitres and screws into one scalar. That report now groups by unit and never
-adds two of them together ([#685](https://github.com/BootBlock/Gubbins/issues/685), fixed), but the
+adds two of them together ([#685](https://github.com/BootBlock/itemGubbins/issues/685), fixed), but the
 absence of a conversion layer underneath it is unchanged.
 
 Why it ranks first: this is the *core maker/workshop audience*. Two whole preset sections — workshop
@@ -144,7 +144,7 @@ and crafts, eight presets between them — are stock that behaves this way.
 ### 3.2 Documents and paperwork
 Manuals, certificates, receipts, warranties as paper, deeds, passports, plans, scanned records.
 
-**Gubbins cannot store a file.** `item_attachments.kind` is `URL | LOCAL_POINTER`
+**itemGubbins cannot store a file.** `item_attachments.kind` is `URL | LOCAL_POINTER`
 ([constants.ts:326](../../src/db/repositories/constants.ts#L326)) — a link or a path string, never
 bytes; a `LOCAL_POINTER` degrades to an "Unlinked Local File" placeholder on every other device. The
 attachment UI has **no file input at all** — you type a URL or a path. The `FILE` field type likewise
@@ -160,7 +160,7 @@ tickets, insurance policies, digital media libraries.
 
 Nothing here exists, and three separate walls stand in the way. There is **no masked field type** —
 `FIELD_TYPES` has no secret member, so a licence key goes in a plain `TEXT` field and syncs, backs up
-and CSV-exports in the clear, which matters because the wiki states plainly that Gubbins "does not
+and CSV-exports in the clear, which matters because the wiki states plainly that itemGubbins "does not
 encrypt your data". Note the precedent, though: the Sync screen already renders the bridge access
 token through a masked `Input` hinted "Treated as a secret — stored only on this device"
 ([SyncScreen.tsx:722-729](../../src/features/sync/SyncScreen.tsx#L722-L729)), so masking is a
@@ -190,7 +190,7 @@ No preset exists for any of them. Against the proposed spec specifically:
   at all: `planItemClone` copies ~17 fields but nothing says where the copy came from.
 - **`generation_code`, `feed_ratio`** — expressible as inert custom fields (C1).
 - **`substrate_decay_date` → flag status + add to shopping list** — not possible, but the reason is
-  narrower than "no rule engine". Gubbins has a genuinely capable **query** layer: the search AST
+  narrower than "no rule engine". itemGubbins has a genuinely capable **query** layer: the search AST
   filters on `expiry` and `warranty` date columns and on custom fields by name with
   `=`/`>`/`<` ([parseASTtoSQL.ts:154-156](../../src/db/search/parseASTtoSQL.ts#L154-L156),
   `translateCustomField` at `:510`), with AND/OR/negation and grouping, and those queries can be
@@ -321,7 +321,7 @@ are open.
   read `item_field_values` for `DATE` fields. Unlocks renewals, subscriptions, licences, inspection
   dates, substrate-decay dates and curing windows **at once**, and turns the existing 72 presets
   from decoration into behaviour. Addresses C1. Note the split: the "surface this" half is adjacent
-  to issue [#619](https://github.com/BootBlock/Gubbins/issues/619) (which is purely presentational),
+  to issue [#619](https://github.com/BootBlock/itemGubbins/issues/619) (which is purely presentational),
   but the load-bearing half — feeds reading `DATE` fields — is untouched by it. ✅ **All seven
   sub-items have now shipped**, so `W1` is complete.
   - **`W1a` — DATE fields as due dates. ✅ Shipped** (see [§4.1](#41-w1a--the-due-date-opt-in-shipped)).
@@ -404,7 +404,7 @@ are open.
   `N5` there, and folds into `W1`; its export and activity record are built.) One change over both.
 - **`W3` — An item can be a container.** Let a location be backed by an item (or an item declare
   itself a place). Unlocks §3.7 outright and improves §3.1 and kits. Addresses C4. Adjacent to
-  [#617](https://github.com/BootBlock/Gubbins/issues/617) — same table boundary, opposite direction
+  [#617](https://github.com/BootBlock/itemGubbins/issues/617) — same table boundary, opposite direction
   (that asks for non-items *on* a location; this asks for an item that *is* one), so neither implies
   the other. Structurally the largest item here. See
   [non-items on a Location](location-non-items_2026-07-31.md), whose `N5` is `W1` with a location as
@@ -417,7 +417,7 @@ are open.
 - **`W6` — File attachments held in the app.** Store bytes in OPFS beside the full-res images, with
   the same storage-tier policy. Unlocks §3.2. Note the deliberate constraint it must respect: sync
   and backup must stay honest about what travels. This is the *embedding* half of open issue
-  [#466](https://github.com/BootBlock/Gubbins/issues/466) ("Interactive Document & Manual Attachment
+  [#466](https://github.com/BootBlock/itemGubbins/issues/466) ("Interactive Document & Manual Attachment
   Hub"); the other half it asks for is a **category** dimension on `item_attachments` (Manuals,
   Warranties, Receipts, Schematics), which is a column rather than bytes and could land first.
 - **`W7` — Test definitions with limits.** Promote a test to an entity with a unit, nominal and
@@ -497,7 +497,7 @@ report it when they cannot, rather than showing one page as the whole set.
 - **The other six agenda lanes still read one page and present it as the whole set** (an
   `AGENDA_FETCH_LIMIT` of 500 that `MAX_PAGE_SIZE` silently clamps to 100, with `hasMore` never
   read). That predates this work and is filed as
-  [#607](https://github.com/BootBlock/Gubbins/issues/607); the due-date lanes do not repeat it, but
+  [#607](https://github.com/BootBlock/itemGubbins/issues/607); the due-date lanes do not repeat it, but
   fixing the other six is that issue's job, not this one's. **Since shipped:** #607 landed, so
   every paginated lane now reads every page and reports its own truncation.
 
@@ -506,7 +506,7 @@ report it when they cannot, rather than showing one page as the whole set.
 the locale date formatter, both of which work in **local** terms. West of UTC that reads a day
 early: a warranty expiring "20 July" buckets as *Overdue* and renders as the 19th all through the
 20th (issue #323 in the agenda, where issue #319 fixed the same thing for expiry status). That is
-[#495](https://github.com/BootBlock/Gubbins/issues/495), which names the warranty, expiry and
+[#495](https://github.com/BootBlock/itemGubbins/issues/495), which names the warranty, expiry and
 booking lanes. The due-date lane re-anchors with `utcDayToLocalDay` and so is correct — so #495's
 fix should adopt the same call rather than invent a second answer, and the lane's test shows the
 shape a guard for it needs (an off-midnight fixture, since `utcDayToLocalDay` is the identity in
@@ -771,7 +771,7 @@ and only one of them is a display decision.
    *and* reports to show for it — whereas this one is a rule about a custom-field value with a
    single consumer. Lift it when a second feature needs it, not on the strength of a resemblance.
 
-   > **Since:** issue [#518](https://github.com/BootBlock/Gubbins/issues/518) gave it those
+   > **Since:** issue [#518](https://github.com/BootBlock/itemGubbins/issues/518) gave it those
    > callers — supplier parts, datasheet attachments and wishlist entries all render a stored
    > address as a link — so the module now lives at `lib/external-href.ts`. The reasoning above
    > stands as the record of why it started in the feature.
@@ -1046,7 +1046,7 @@ is **not** marked, and the wiki says so.
    `toItemFieldValues` and `toLocationFieldValues` (`bridge/src/api/dto.ts`) build their DTOs as
    explicit object literals, so a new property on the app's type is silently dropped rather than
    published. And it should be: a device id is only meaningful *compared against the reading
-   device*, and the bridge is not a device — it has no Gubbins device identity to compare with,
+   device*, and the bridge is not a device — it has no itemGubbins device identity to compare with,
    so publishing the id would be publishing an opaque token no consumer can interpret. (`item_attachments`, the existing device-stamped pointer, is likewise not exposed
    by the bridge at all.) The standing gap is still the **five** definition attributes
    `W1a`–`W1e` added, unchanged by this.
@@ -1083,7 +1083,7 @@ is **not** marked, and the wiki says so.
    deliberately *not* loosened to `!= null`, because in production the value comes from a typed
    mapper and defending against a shape the types forbid would be defending against nothing.
 6. **A runtime probe proved the whole chain in a way no test does.** Changing
-   `gubbins:device-id` in `localStorage` and reloading reproduces exactly what a synced row
+   `itemgubbins:device-id` in `localStorage` and reloading reproduces exactly what a synced row
    looks like from the other side, without needing a second device or a sync round trip. Driven
    against a dev server it confirmed: the save stamps this device; the card then marks the path
    and still shows it; the editor explains it; an untouched editor offers *nothing to save*, so
@@ -1107,12 +1107,12 @@ is **not** marked, and the wiki says so.
 ## 5. Defects found while surveying
 
 These are not archetype gaps — they are existing behaviour that looks wrong, found incidentally.
-**All six are now filed as [#683](https://github.com/BootBlock/Gubbins/issues/683)–[#688](https://github.com/BootBlock/Gubbins/issues/688)**;
+**All six are now filed as [#683](https://github.com/BootBlock/itemGubbins/issues/683)–[#688](https://github.com/BootBlock/itemGubbins/issues/688)**;
 each issue carries the full evidence, so treat those as the live record and this section as the
 summary of how they were found. Three of the six are documentation drift, where the wiki promises
 behaviour that does not exist.
 
-1. **Every `CONSUMABLE_GAUGE` item is valued at zero** ([#683](https://github.com/BootBlock/Gubbins/issues/683)). ✅ **Fixed** — a gauge now carries a
+1. **Every `CONSUMABLE_GAUGE` item is valued at zero** ([#683](https://github.com/BootBlock/itemGubbins/issues/683)). ✅ **Fixed** — a gauge now carries a
    `cost_per_unit_of_measure`, and every valuation read multiplies its `current_net_value` by that
    instead of its (always-zero) count: the headline, both breakdowns, `locationStats`, the trend,
    stock aging, dead stock and the insurance schedule. It is deliberately never priced from
@@ -1138,7 +1138,7 @@ behaviour that does not exist.
    offering Unit cost on every tracking mode with the help text that it "drives inventory
    valuation". Contrast the foreign-currency case, which is handled honestly: excluded stock is
    counted and surfaced by a notice rather than silently dropped.
-2. **Batch expiry never raises an alert** ([#684](https://github.com/BootBlock/Gubbins/issues/684)) — §3.8 above. ✅ **Fixed** — the expiry
+2. **Batch expiry never raises an alert** ([#684](https://github.com/BootBlock/itemGubbins/issues/684)) — §3.8 above. ✅ **Fixed** — the expiry
    predicate reaches into `stock_batches` for the earliest dated lot still in stock and compares it
    against the item's own date, and the derived date is projected onto every item read so the pure
    classifiers judge it the same way. As found: the stock-recompute triggers propagate quantity
@@ -1147,13 +1147,13 @@ behaviour that does not exist.
    Alerts / Upcoming feeds, so a batch approaching its date surfaces before it lapses"
    ([Batches-and-Lots.md](../wiki/Batches-and-Lots.md)) — a second, user-facing defect alongside the
    behavioural one, and the one the fix makes true rather than retracts.
-3. **Consumption rate sums incommensurable units** ([#685](https://github.com/BootBlock/Gubbins/issues/685)). ✅ **Fixed** — the read joins `items`
+3. **Consumption rate sums incommensurable units** ([#685](https://github.com/BootBlock/itemGubbins/issues/685)). ✅ **Fixed** — the read joins `items`
    and the report is now one line per unit of measure, with no total across them; the Reports
    screen, its per-unit panel and the CSV all label every figure. As found: grams, millilitres and
    screws were added together into one `totalConsumed` scalar, with no `GROUP BY` and no join to
    `items`, so the mixed figure was the *entire* report — rendered as both a daily rate and a total,
    and exported to CSV, with no unit and no qualifier.
-4. **Clearing an item's activity log can report it as dead stock the next day** ([#686](https://github.com/BootBlock/Gubbins/issues/686)). ✅ **Fixed** — the
+4. **Clearing an item's activity log can report it as dead stock the next day** ([#686](https://github.com/BootBlock/itemGubbins/issues/686)). ✅ **Fixed** — the
    clear marker now counts as evidence, so an item is judged from the later of its last movement
    and its last log clear, and only falls through to `items.created_at` when it has neither. As
    found: dead-stock idle
@@ -1166,13 +1166,13 @@ behaviour that does not exist.
    satisfy that predicate — a just-moved item falls back to its creation date and is judged stale.
    Note the direction: this is a false *positive*, the safe way round. Bulk `pruneHistoryBefore`
    deletes an older prefix (`created_at < cutoff`) and so cannot lower the `MAX` at all.
-5. **A sale's COGS can leak a foreign currency** ([#687](https://github.com/BootBlock/Gubbins/issues/687)). The preferred-supplier subquery in
+5. **A sale's COGS can leak a foreign currency** ([#687](https://github.com/BootBlock/itemGubbins/issues/687)). The preferred-supplier subquery in
    `resolveOutboundDraw` ([item/stock.ts:422-423](../../src/db/repositories/item/stock.ts#L422-L423))
    has no `inBaseCurrencySql` guard, unlike every valuation read — so a ¥ supplier price can be
    booked verbatim as base-currency cost. ✅ **Fixed:** the guard and the preferred-supplier lookup
    now live in one shared module (`db/repositories/supplier-cost-sql.ts`) that both the reports and
    the sale path import, so a foreign price is declined on a sale exactly as it is in valuation.
-6. **Straight-line depreciation is orphaned, and the documentation says otherwise** ([#688](https://github.com/BootBlock/Gubbins/issues/688)). ✅ **Fixed** — the
+6. **Straight-line depreciation is orphaned, and the documentation says otherwise** ([#688](https://github.com/BootBlock/itemGubbins/issues/688)). ✅ **Fixed** — the
    depreciated purchase price is now the **last** step of the *valuation* precedence, below a manual
    current value, a manual unit cost and the preferred supplier price, so an asset priced only by
    what it cost and how long it lasts is valued at its book value rather than at nothing. The rule is
@@ -1206,7 +1206,7 @@ this one found. Recorded so they are not re-proposed.
   protect it, because the database is unencrypted and syncs and exports in the clear. Shipping a
   field *called* secret without saying so plainly would be worse than not shipping one.
 - **Full accounting** — tax classes, capital-gains basis, landed-cost apportionment, invoices,
-  payment terms. Gubbins values inventory; it is not a ledger.
+  payment terms. itemGubbins values inventory; it is not a ledger.
 - **Multi-currency conversion.** The refusal to convert without exchange rates is a deliberate,
   well-documented design (a wrong number in an insurance document is worse than an omission), not a
   gap. Per-item currency would be a smaller, honest subset if ever wanted.

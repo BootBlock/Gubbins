@@ -43,7 +43,11 @@ import { BASELINE_REVISION_KEY, SQL_NOW_MS, baselineFingerprint, type Migration 
 /**
  * v1 — Consolidated baseline schema (the sole migration).
  *
- * This single migration builds the **entire current schema** in one step. Gubbins is
+ * Two comments inside the SQL below still use the app's former name, Gubbins. They are part of the
+ * text that `BASELINE_REVISION` fingerprints, so a change to them would make every existing database
+ * look incompatible.
+ *
+ * This single migration builds the **entire current schema** in one step. itemGubbins is
  * pre-release with disposable developer-only data, so it carries no incremental upgrade
  * path from any older on-disk version: every historical migration — the original v1…v24
  * chain and the later forward steps v2 (`idx_items_warranty`), v3
@@ -309,7 +313,7 @@ const baselineStatements: SqlStatement[] = [
         END;
       `,
   },
-  // The four roles Gubbins ships with (plan §2.3). Seeded here — rather than by application
+  // The four roles itemGubbins ships with (plan §2.3). Seeded here — rather than by application
   // code on first boot — so a fresh database is complete the moment the baseline finishes,
   // and so `users.role_id` has something to reference. Their contents come from
   // `features/users/builtin-roles.ts`, the same module the app and the Bridge read, so the
@@ -434,7 +438,7 @@ const baselineStatements: SqlStatement[] = [
   // --- Bridge API tokens (issue #79, plan §1.3) ----------------------------------
   //
   // A per-user credential the Bridge resolves to an identity, replacing the single shared
-  // `GUBBINS_BRIDGE_TOKEN`. It lives in the database — and therefore in the sync snapshot —
+  // `ITEMGUBBINS_BRIDGE_TOKEN`. It lives in the database — and therefore in the sync snapshot —
   // for the same reason `webhooks` does: syncing it *is* the delivery mechanism. The Bridge
   // owns no database of its own; it hydrates the snapshot, so a token excluded from it could
   // never authenticate anything.
@@ -620,7 +624,7 @@ const baselineStatements: SqlStatement[] = [
     //
     // A **sibling table**, not a nullable subject column on `item_history`: that ledger's
     // `item_id` is NOT NULL by construction and its immutability trigger, cascade and union-by-id
-    // sync all lean on it. Gubbins' precedent is a narrow typed table per need
+    // sync all lean on it. itemGubbins' precedent is a narrow typed table per need
     // (`location_tags`, `location_field_values`, `location_photos`), and this follows it.
     //
     // Three column choices carry the design:
@@ -833,7 +837,7 @@ const baselineStatements: SqlStatement[] = [
   //    unfiltered feed does (54 ms → 0.07 ms).
   //  - **Not partial.** Every read here wants the whole ledger; there is no subset to narrow to.
   //
-  // Robust to the no-stats planner (Gubbins only runs `ANALYZE` on the manual "Compact database"
+  // Robust to the no-stats planner (itemGubbins only runs `ANALYZE` on the manual "Compact database"
   // action — the same rationale as `idx_items_active_location`): a single-column index over the
   // column the reads both order *and* range-filter by is what the planner picks with or without
   // statistics, and the feed's plan is identical either way.

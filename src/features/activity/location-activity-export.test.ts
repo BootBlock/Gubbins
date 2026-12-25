@@ -96,7 +96,7 @@ describe('buildLocationActivityExport', () => {
 describe('locationActivityExportFilename', () => {
   it('is date-stamped and sorts beside the other list exports', () => {
     expect(locationActivityExportFilename('csv', new Date('2026-07-31T00:00:00Z'))).toBe(
-      'gubbins-location-activity-2026-07-31.csv',
+      'itemgubbins-location-activity-2026-07-31.csv',
     );
   });
 });

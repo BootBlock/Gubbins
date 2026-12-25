@@ -53,14 +53,14 @@ describe('exportEveryPage', () => {
 describe('listExportFilename', () => {
   it('names the file after the list, stamped with the date', () => {
     expect(listExportFilename('activity', 'csv', new Date('2026-07-25T13:00:00Z'))).toBe(
-      'gubbins-activity-2026-07-25.csv',
+      'itemgubbins-activity-2026-07-25.csv',
     );
   });
 
   it('carries whichever extension the chosen format produced', () => {
     const date = new Date('2026-07-25T13:00:00Z');
-    expect(listExportFilename('tags', 'xlsx', date)).toBe('gubbins-tags-2026-07-25.xlsx');
-    expect(listExportFilename('tags', 'md', date)).toBe('gubbins-tags-2026-07-25.md');
+    expect(listExportFilename('tags', 'xlsx', date)).toBe('itemgubbins-tags-2026-07-25.xlsx');
+    expect(listExportFilename('tags', 'md', date)).toBe('itemgubbins-tags-2026-07-25.md');
   });
 });
 

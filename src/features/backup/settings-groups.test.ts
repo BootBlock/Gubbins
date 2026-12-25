@@ -94,18 +94,18 @@ describe('the group registry', () => {
   it('answers field ownership for both kinds of group through one lookup', () => {
     expect(ownerOfStoreField(PREFERENCES_KEY, 'mode')).toBe('appearance');
     // A whole-key store's group owns every field inside it, whatever the field is called.
-    expect(ownerOfStoreField('gubbins:layout', 'density')).toBe('dashboard');
-    expect(ownerOfStoreField('gubbins:layout', 'anything')).toBe('dashboard');
+    expect(ownerOfStoreField('itemgubbins:layout', 'density')).toBe('dashboard');
+    expect(ownerOfStoreField('itemgubbins:layout', 'anything')).toBe('dashboard');
     expect(ownerOfStoreField(PREFERENCES_KEY, 'bridgeToken')).toBeUndefined();
-    expect(ownerOfStoreField('gubbins:lab', 'flags')).toBeUndefined();
+    expect(ownerOfStoreField('itemgubbins:lab', 'flags')).toBeUndefined();
   });
 });
 
 describe('filterSettingsByGroups', () => {
   const record = {
     [PREFERENCES_KEY]: prefsBlob({ mode: 'dark', baseCurrency: 'USD', hotkeysEnabled: true }),
-    'gubbins:layout': '{"state":{"dashboardLayout":[]}}',
-    'gubbins:saved-searches': '{"state":{"searches":[]}}',
+    'itemgubbins:layout': '{"state":{"dashboardLayout":[]}}',
+    'itemgubbins:saved-searches': '{"state":{"searches":[]}}',
   };
 
   it('keeps only the chosen groups’ preference fields', () => {
@@ -116,9 +116,9 @@ describe('filterSettingsByGroups', () => {
 
   it('keeps a whole-key group’s key only when that group is chosen', () => {
     const withLayout = filterSettingsByGroups(record, { ...allSettingsGroups(false), dashboard: true });
-    expect(Object.keys(withLayout)).toEqual(['gubbins:layout']);
+    expect(Object.keys(withLayout)).toEqual(['itemgubbins:layout']);
     const without = filterSettingsByGroups(record, { ...allSettingsGroups(false), savedSearches: true });
-    expect(Object.keys(without)).toEqual(['gubbins:saved-searches']);
+    expect(Object.keys(without)).toEqual(['itemgubbins:saved-searches']);
   });
 
   it('preserves the persist envelope (so the store’s migrations still run)', () => {
@@ -151,7 +151,7 @@ describe('settingsGroupsPresent', () => {
   it('reports the groups a record actually carries, in picker order', () => {
     const present = settingsGroupsPresent({
       [PREFERENCES_KEY]: prefsBlob({ baseCurrency: 'USD', mode: 'dark' }),
-      'gubbins:saved-searches': '{"state":{"searches":[]}}',
+      'itemgubbins:saved-searches': '{"state":{"searches":[]}}',
     });
     expect(present).toEqual(['appearance', 'regional', 'savedSearches']);
   });

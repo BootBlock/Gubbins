@@ -1,6 +1,6 @@
 # Language & region
 
-Gubbins adapts to where you are and the language you read — controlling the **interface language**
+itemGubbins adapts to where you are and the language you read — controlling the **interface language**
 and how **numbers, dates and currency** are formatted, all from one setting.
 
 **Where to find it:** **Settings → Appearance → Language & region**.
@@ -8,7 +8,7 @@ and how **numbers, dates and currency** are formatted, all from one setting.
 ## Language
 
 The interface is available in **English** and **German** today, with more possible over time.
-Gubbins picks the language from your chosen locale, and anything not yet translated falls back to
+itemGubbins picks the language from your chosen locale, and anything not yet translated falls back to
 English automatically — so the app is always fully usable, whatever you pick.
 
 You can still choose a region whose language isn't translated yet — say **French (France)** — to get
@@ -22,7 +22,7 @@ interface stays in English until a translation for that language ships.
 
 ## Region & formatting
 
-Your locale also sets how Gubbins **formats** things:
+Your locale also sets how itemGubbins **formats** things:
 
 - **Numbers** — grouping and decimal separators.
 - **Dates** — day/month order and style.

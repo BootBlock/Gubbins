@@ -2,7 +2,7 @@
  * The one rule for "is this string an image safe to put in an `<img src>`" (issue: CodeQL
  * `js/xss-through-dom`).
  *
- * Gubbins stores a couple of images as self-contained `data:` URLs rather than as files —
+ * itemGubbins stores a couple of images as self-contained `data:` URLs rather than as files —
  * an `IMAGE` custom field's value, and the catalogue letterhead logo. Both are produced by
  * a canvas encoder, so both are always `data:image/…;base64,…`; and both **travel**, via
  * sync and restored backups, so neither can be trusted on the way back in. A value that

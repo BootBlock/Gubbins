@@ -1,4 +1,4 @@
-# Self-hosted Gubbins.
+# Self-hosted itemGubbins.
 #
 #   docker compose up -d                    # the app on its own
 #   docker compose --profile bridge up -d   # the app + the optional bridge
@@ -16,9 +16,9 @@ services:
       dockerfile: Dockerfile
       args:
         # Baked into every asset URL at build time. Change it (and rebuild) only if you
-        # serve Gubbins under a sub-path rather than the root of its host.
-        GUBBINS_BASE_PATH: /
-    image: gubbins:local
+        # serve itemGubbins under a sub-path rather than the root of its host.
+        ITEMGUBBINS_BASE_PATH: /
+    image: itemgubbins:local
     ports:
       # Bound to localhost by default. To reach it from elsewhere on your LAN, change this
       # to "8080:8080" — and note that cross-origin isolation (which the in-browser
@@ -35,7 +35,7 @@ services:
     build:
       context: .
       dockerfile: bridge/Dockerfile
-    image: gubbins-bridge:local
+    image: itemgubbins-bridge:local
     ports:
       - '127.0.0.1:8787:8787'
     environment:
@@ -47,11 +47,11 @@ services:
       # inside that synced snapshot. Every capability beyond the read-only surfaces —
       # writes, push, MQTT, webhooks, events — is a separate opt-in flag; see the permission
       # & security matrix in bridge/README.md.
-      GUBBINS_SNAPSHOT_PATH: /data/gubbins-sync.json
+      ITEMGUBBINS_SNAPSHOT_PATH: /data/itemgubbins-sync.json
     volumes:
       # Point the left-hand side at the folder the app syncs to, and keep it read-only:
       # the bridge only needs to read the snapshot for its default read-only surfaces.
-      - ${GUBBINS_SNAPSHOT_DIR:-./bridge/local}:/data:ro
+      - ${ITEMGUBBINS_SNAPSHOT_DIR:-./bridge/local}:/data:ro
       # The bridge's own runtime state: the stable identity, so a recreated container is still the
       # same bridge to Home Assistant rather than a new one, and what it last published to MQTT, so
       # a location deleted while it was down is still cleared off the broker. Nothing secret lives

@@ -1,10 +1,10 @@
 # Reminder notifications
 
-When Gubbins is **installed** as an app, it can surface its [[alerts|Alerts]] as **OS
+When itemGubbins is **installed** as an app, it can surface its [[alerts|Alerts]] as **OS
 notifications** — so you hear about low stock, expiries, overdue loans, due servicing and your own
 [[dated deadlines|Custom-Fields-and-Capabilities]] without having to open it.
 
-**Where to find it:** **Settings → Notifications** (after [[installing|Installing-Gubbins]] the
+**Where to find it:** **Settings → Notifications** (after [[installing|Installing-itemGubbins]] the
 app).
 
 ## Turning them on
@@ -19,9 +19,9 @@ permission, then choose which of the lanes you want:
 - **Custom field date** — your own date fields marked as
   [[due dates|Custom-Fields-and-Capabilities]]
 
-Gubbins then delivers those as OS notifications, and — where your device supports it — checks
+itemGubbins then delivers those as OS notifications, and — where your device supports it — checks
 periodically in the background so reminders arrive even when the app isn't open. Tapping a
-notification opens Gubbins straight to what it's about.
+notification opens itemGubbins straight to what it's about.
 
 > **💡 Tip**
 > Turn on just the lanes you'll act on. If you don't manage expiries, leave that off — you'll get
@@ -29,18 +29,18 @@ notification opens Gubbins straight to what it's about.
 
 ## Background checks
 
-The periodic check that lets a reminder arrive while Gubbins is **closed** is a separate,
+The periodic check that lets a reminder arrive while itemGubbins is **closed** is a separate,
 best-effort thing your browser grants. Not every browser offers it — and one that does may still
 hold it back from a site it considers too little used.
 
 Where your browser offers the check but holds it back, Settings says so beneath the reminders
 switch (**Background checks unavailable**). Either way reminders keep working; they simply arrive
-while Gubbins is open rather than in the background. Using Gubbins regularly can be enough for a
+while itemGubbins is open rather than in the background. Using itemGubbins regularly can be enough for a
 browser to grant the check later — nothing needs turning on again.
 
 > **⚠️ Heads-up**
-> Notifications need Gubbins **installed** and permission granted, and support varies by device
-> (for example, they're limited on iOS). Where they aren't available, Gubbins simply doesn't show
+> Notifications need itemGubbins **installed** and permission granted, and support varies by device
+> (for example, they're limited on iOS). Where they aren't available, itemGubbins simply doesn't show
 > them — the in-app [[Alerts]] feed always works regardless.
 
 > **ℹ️ Note**
@@ -51,5 +51,5 @@ browser to grant the check later — nothing needs turning on again.
 ## Related pages
 
 - **[[Alerts]]** — the in-app feed these mirror.
-- **[[Installing Gubbins|Installing-Gubbins]]** — installing so notifications are available.
+- **[[Installing itemGubbins|Installing-itemGubbins]]** — installing so notifications are available.
 - **[[Notifications settings|Notifications-Settings]]** — the controls in detail.

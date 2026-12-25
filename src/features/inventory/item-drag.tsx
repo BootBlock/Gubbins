@@ -69,13 +69,13 @@ const PREVIEW_OFFSET = 14;
  * forces the `grabbing` cursor across every element while it's set, so the cursor stays the
  * drag cursor instead of flickering to each element's own as the pointer crosses the UI.
  */
-const DRAGGING_CLASS = 'gubbins-dragging';
+const DRAGGING_CLASS = 'itemgubbins-dragging';
 /**
  * Body class applied *additionally* while the pointer is over a drop target that rejects the
  * in-flight drag (an item over its own location, an illegal location nest). Its CSS rule swaps
  * the cursor to `not-allowed`, giving immediate "can't drop here" feedback.
  */
-const DRAG_INVALID_CLASS = 'gubbins-drag-invalid';
+const DRAG_INVALID_CLASS = 'itemgubbins-drag-invalid';
 
 /** What is being dragged: an inventory item to move, or a location to re-nest. */
 export type DragKind = 'item' | 'location';

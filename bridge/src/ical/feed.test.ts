@@ -45,8 +45,8 @@ describe('loan due-backs', () => {
   it('emits an all-day event only for an open checkout WITH a due date', async () => {
     const loans = await events(['loans']);
     expect(loans).toHaveLength(2); // the whole loan, and the part-returned one below
-    const loan = byUid(loans, 'loan-checkout-open-due@gubbins.invalid')!;
-    expect(loan.uid).toBe('loan-checkout-open-due@gubbins.invalid');
+    const loan = byUid(loans, 'loan-checkout-open-due@itemgubbins.invalid')!;
+    expect(loan.uid).toBe('loan-checkout-open-due@itemgubbins.invalid');
     expect(loan.summary).toBe('Loan due: Multimeter');
     // A loan due date is stored at local end-of-day, so it reads as its LOCAL calendar day (#321).
     expect(loan.start).toEqual(icalLocalDate(1754006400000));
@@ -55,21 +55,21 @@ describe('loan due-backs', () => {
     expect(loan.description).toContain('Alex Rivera');
     // Nothing has come back, so the wording is the plain one it has always had.
     expect(loan.description).toContain('Quantity 1.');
-    expect(loan.categories).toEqual(['Gubbins', 'Loan']);
+    expect(loan.categories).toEqual(['itemGubbins', 'Loan']);
   });
 
   it('names what is still out on a loan that came back in part (issue #662)', async () => {
     // Chasing a due-back on a loan of three with one already returned: the event must send
     // someone after the two that are out, not the three the loan started with.
-    const loan = byUid(await events(['loans']), 'loan-checkout-part-returned@gubbins.invalid')!;
+    const loan = byUid(await events(['loans']), 'loan-checkout-part-returned@itemgubbins.invalid')!;
     expect(loan.description).toContain('Quantity 2 of 3 still out.');
     expect(loan.description).not.toContain('Quantity 3.');
   });
 
   it('excludes returned loans and open loans with no due date', async () => {
     const uids = (await events(['loans'])).map((e) => e.uid);
-    expect(uids).not.toContain('loan-checkout-open-nodue@gubbins.invalid');
-    expect(uids).not.toContain('loan-checkout-returned@gubbins.invalid');
+    expect(uids).not.toContain('loan-checkout-open-nodue@itemgubbins.invalid');
+    expect(uids).not.toContain('loan-checkout-returned@itemgubbins.invalid');
   });
 });
 
@@ -78,12 +78,12 @@ describe('asset bookings', () => {
     const bookings = await events(['bookings']);
     expect(bookings).toHaveLength(1);
     const booking = bookings[0]!;
-    expect(booking.uid).toBe('booking-booking-active@gubbins.invalid');
+    expect(booking.uid).toBe('booking-booking-active@itemgubbins.invalid');
     expect(booking.summary).toBe('Booking: Cordless Drill');
     expect(booking.start).toEqual(icalDate(2064268800000));
     expect(booking.end).toEqual(icalDate(2064441600000 + 86400000)); // exclusive last-day+1
     expect(booking.description).toContain('Sam Okoro');
-    expect(booking.categories).toEqual(['Gubbins', 'Booking']);
+    expect(booking.categories).toEqual(['itemGubbins', 'Booking']);
   });
 });
 
@@ -92,24 +92,24 @@ describe('maintenance', () => {
     const maint = await events(['maintenance']);
     expect(maint).toHaveLength(1);
     const service = maint[0]!;
-    expect(service.uid).toBe('maintenance-sched-time-drill@gubbins.invalid');
+    expect(service.uid).toBe('maintenance-sched-time-drill@itemgubbins.invalid');
     expect(service.summary).toBe('Maintenance due: Chuck lubrication — Cordless Drill');
     // last_performed_at + interval_days·86_400_000, read as its LOCAL calendar day (issue #321).
     expect(service.start).toEqual(icalLocalDate(1748000000000 + 90 * 86400000));
-    expect(service.categories).toEqual(['Gubbins', 'Maintenance']);
+    expect(service.categories).toEqual(['itemGubbins', 'Maintenance']);
   });
 });
 
 describe('warranty', () => {
   it('emits an all-day event per item with a warranty date, using the stored date verbatim', async () => {
     const warranties = await events(['warranty']);
-    const drill = byUid(warranties, 'warranty-item-drill@gubbins.invalid');
+    const drill = byUid(warranties, 'warranty-item-drill@itemgubbins.invalid');
     expect(drill?.summary).toBe('Warranty expires: Cordless Drill');
     expect(drill?.start).toEqual(icalDateFromIso('2027-03-15'));
-    expect(byUid(warranties, 'warranty-item-multimeter@gubbins.invalid')?.start).toEqual(
+    expect(byUid(warranties, 'warranty-item-multimeter@itemgubbins.invalid')?.start).toEqual(
       icalDateFromIso('2026-11-01'),
     );
-    expect(byUid(warranties, 'warranty-item-label-printer@gubbins.invalid')).toBeDefined();
+    expect(byUid(warranties, 'warranty-item-label-printer@itemgubbins.invalid')).toBeDefined();
   });
 });
 
@@ -133,7 +133,7 @@ describe('the whole feed', () => {
     const ics = await buildCalendar(hydrated.driver, { dtstamp: DTSTAMP, now: NOW });
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true);
-    expect(ics).toContain('UID:loan-checkout-open-due@gubbins.invalid\r\n');
+    expect(ics).toContain('UID:loan-checkout-open-due@itemgubbins.invalid\r\n');
     expect(ics).toContain('DTSTAMP:20250627T045320Z\r\n');
   });
 });
@@ -225,8 +225,8 @@ describe('per-source date frame across a UTC boundary (America/New_York)', () =>
       const events = await buildCalendarEvents(driver, { dtstamp: ${DTSTAMP}, now: ${NOW} });
       await driver.close();
       const find = (uid) => events.find((e) => e.uid === uid);
-      const loan = find('loan-checkout-open-due@gubbins.invalid');
-      const booking = find('booking-booking-active@gubbins.invalid');
+      const loan = find('loan-checkout-open-due@itemgubbins.invalid');
+      const booking = find('booking-booking-active@itemgubbins.invalid');
       process.stdout.write(JSON.stringify({
         loanStart: loan.start.value,
         loanLocal: icalLocalDate(${LOAN_DUE}).value,

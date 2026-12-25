@@ -54,8 +54,8 @@ const MUST_NOT_FLAG = [
   // only the `<…>` form can excuse it.
   ['an angle-bracket placeholder with no placeholder word in it', 'api_key: "<INSERT_KEY_HERE>"'],
   ['the documented xxxx placeholder', `const key = "sk-${'x'.repeat(24)}";`],
-  ['an environment reference', 'api_key: "$GUBBINS_API_KEY"'],
-  ['a braced environment reference', 'api_key: "${GUBBINS_API_KEY}"'],
+  ['an environment reference', 'api_key: "$ITEMGUBBINS_API_KEY"'],
+  ['a braced environment reference', 'api_key: "${ITEMGUBBINS_API_KEY}"'],
   ['an obvious example value', 'password: "example-password"'],
   ['plain JSX with no credential', '<Button variant="primary" onClick={handleSave}>Save</Button>'],
   ['an XML feed line', '<link>https://example.test/items/42</link>'],

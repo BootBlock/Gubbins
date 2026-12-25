@@ -12,7 +12,7 @@
  * **days-on-hand**, expresses the same thing as "how many days of cover the average
  * holding represents at the consumption rate".
  *
- * Because Gubbins stores no historical value snapshots, the window-start quantity is
+ * Because itemGubbins stores no historical value snapshots, the window-start quantity is
  * **reconstructed** from the current quantity by reversing the net ledger movement over
  * the window: `startQty = currentQty − netQtyDelta`. The average on-hand quantity is then
  * the simple mean of the two endpoints `(startQty + currentQty) / 2`, valued at the

@@ -484,7 +484,7 @@ describe('executeWrite', () => {
     const file = createVirtualSnapshot(await fixtureJson());
     const result = await executeWrite({
       actorUserId: ACTOR,
-      snapshotPath: '/virtual/gubbins-sync.json',
+      snapshotPath: '/virtual/itemgubbins-sync.json',
       op: { kind: 'adjust-quantity', itemId: 'item-m3-bolt', delta: 5, note: 'restock' },
       io: file.io,
     });
@@ -519,7 +519,7 @@ describe('executeWrite', () => {
 
   it('serialises concurrent writes so neither is lost', async () => {
     const file = createVirtualSnapshot(await fixtureJson());
-    const execute = createWriteExecutor('/virtual/gubbins-sync.json', file.io);
+    const execute = createWriteExecutor('/virtual/itemgubbins-sync.json', file.io);
     // Fire two +1 writes without awaiting between them; serialisation must apply both.
     await Promise.all([
       execute({ kind: 'adjust-quantity', itemId: 'item-m3-bolt', delta: 1 }, ACTOR),
@@ -559,7 +559,7 @@ describe('executeWrite', () => {
 
     await executeWrite({
       actorUserId: ACTOR,
-      snapshotPath: '/virtual/gubbins-sync.json',
+      snapshotPath: '/virtual/itemgubbins-sync.json',
       op: { kind: 'adjust-quantity', itemId: 'item-m3-bolt', delta: 5 },
       io,
     });
@@ -587,7 +587,7 @@ describe('executeWrite', () => {
     await expect(
       executeWrite({
         actorUserId: ACTOR,
-        snapshotPath: '/virtual/gubbins-sync.json',
+        snapshotPath: '/virtual/itemgubbins-sync.json',
         op: { kind: 'adjust-quantity', itemId: 'item-m3-bolt', delta: 5 },
         io,
       }),
@@ -612,7 +612,7 @@ describe('idempotency keys', () => {
   } {
     const file = createVirtualSnapshot(initial);
     let reads = 0;
-    const execute = createWriteExecutor('/virtual/gubbins-sync.json', {
+    const execute = createWriteExecutor('/virtual/itemgubbins-sync.json', {
       ...file.io,
       readSnapshot: async (path) => {
         reads += 1;
@@ -707,7 +707,7 @@ describe('round-trip through the app’s §7.3 reconcile (no drift)', () => {
     const file = createVirtualSnapshot(onDiskJson);
     await executeWrite({
       actorUserId: ACTOR,
-      snapshotPath: '/virtual/gubbins-sync.json',
+      snapshotPath: '/virtual/itemgubbins-sync.json',
       op,
       io: file.io,
     });

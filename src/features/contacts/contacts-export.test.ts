@@ -136,7 +136,7 @@ describe('buildLoansExport / buildContactsExport', () => {
 describe('filenames', () => {
   it('name each list separately so both can sit in one downloads folder', () => {
     const date = new Date('2026-07-25T00:00:00Z');
-    expect(loansExportFilename('csv', date)).toBe('gubbins-loans-2026-07-25.csv');
-    expect(contactsExportFilename('csv', date)).toBe('gubbins-contacts-2026-07-25.csv');
+    expect(loansExportFilename('csv', date)).toBe('itemgubbins-loans-2026-07-25.csv');
+    expect(contactsExportFilename('csv', date)).toBe('itemgubbins-contacts-2026-07-25.csv');
   });
 });

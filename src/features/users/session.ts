@@ -4,7 +4,7 @@
  * Kept separate from `useSessionStore` so the "is this persisted blob trustworthy?" logic can
  * be unit-tested without rehydrating a Zustand store, following the `audit-session` precedent.
  * `JSON.parse` output is attacker-adjacent input in the sense that matters here: it is
- * whatever was last written to this device's localStorage, by any version of Gubbins.
+ * whatever was last written to this device's localStorage, by any version of itemGubbins.
  */
 import { isPlainObject, normaliseInteger } from '@/lib/persisted-state';
 

@@ -16,7 +16,7 @@ import { GuideLink } from '../links';
 type InstallMethod = 'hacs' | 'manual' | 'yaml';
 
 /**
- * Step 5 — install the Gubbins integration into Home Assistant.
+ * Step 5 — install the itemGubbins integration into Home Assistant.
  *
  * Three routes: HACS (recommended, gives the config-flow UI, service and sensor), a manual copy
  * of the integration folder, or a no-code YAML recipe that gets the voice intent alone without
@@ -78,11 +78,11 @@ export function IntegrationStep() {
                 <span className="text-foreground">Custom repositories</span>.
               </li>
               <li>
-                Add the repository <code className="rounded bg-secondary/60 px-1">BootBlock/Gubbins</code> and
-                choose category <span className="text-foreground">Integration</span>.
+                Add the repository <code className="rounded bg-secondary/60 px-1">BootBlock/itemGubbins</code>{' '}
+                and choose category <span className="text-foreground">Integration</span>.
               </li>
               <li>
-                Install <span className="text-foreground">Gubbins Inventory</span> from the list, then{' '}
+                Install <span className="text-foreground">itemGubbins Inventory</span> from the list, then{' '}
                 <span className="text-foreground">restart Home Assistant</span>.
               </li>
             </ol>
@@ -91,7 +91,7 @@ export function IntegrationStep() {
               icon={<InfoIcon />}
               heading="Point HACS at the repository, not a sub-folder"
             >
-              Use the <code className="rounded bg-secondary/60 px-1">BootBlock/Gubbins</code> form (or the
+              Use the <code className="rounded bg-secondary/60 px-1">BootBlock/itemGubbins</code> form (or the
               full repo URL). A link to a sub-path like{' '}
               <code className="rounded bg-secondary/60 px-1">…/tree/main/homeassistant</code> is{' '}
               <span className="text-foreground">not</span> a valid custom repository and gives a "structure is
@@ -107,13 +107,14 @@ export function IntegrationStep() {
         <BranchPanel>
           <StepCard title="Copy the integration folder">
             <p className="text-sm text-muted-foreground">
-              The integration lives at the <span className="text-foreground">root</span> of the Gubbins
+              The integration lives at the <span className="text-foreground">root</span> of the itemGubbins
               repository. Copy that folder into your Home Assistant config directory so you end up with:
             </p>
-            <CommandBlock label="target path" code={`<config>/custom_components/gubbins/`} />
+            <CommandBlock label="target path" code={`<config>/custom_components/itemgubbins/`} />
             <p className="text-sm text-muted-foreground">
-              (Copy it from <code className="rounded bg-secondary/60 px-1">custom_components/gubbins/</code>{' '}
-              in the repository root.) Then <span className="text-foreground">restart Home Assistant</span>.
+              (Copy it from{' '}
+              <code className="rounded bg-secondary/60 px-1">custom_components/itemgubbins/</code> in the
+              repository root.) Then <span className="text-foreground">restart Home Assistant</span>.
             </p>
             <ContinueNote>the UI setup — go to the next step to add and connect it.</ContinueNote>
           </StepCard>
@@ -133,7 +134,7 @@ export function IntegrationStep() {
             <CommandBlock
               label="secrets.yaml line"
               caption="secrets.yaml"
-              code={`gubbins_bridge_token_header: "Bearer ${displayToken}"`}
+              code={`itemgubbins_bridge_token_header: "Bearer ${displayToken}"`}
             />
             <p className="text-sm text-muted-foreground">
               2. In <code className="rounded bg-secondary/60 px-1">configuration.yaml</code>, add the REST
@@ -159,7 +160,7 @@ export function IntegrationStep() {
             </Banner>
             <p className="text-sm text-muted-foreground">
               The full recipe and a dashboard-sensor variant are in the{' '}
-              <GuideLink href="https://github.com/BootBlock/Gubbins/blob/main/homeassistant/README.md">
+              <GuideLink href="https://github.com/BootBlock/itemGubbins/blob/main/homeassistant/README.md">
                 Home Assistant README <ExternalLinkIcon />
               </GuideLink>
               .
@@ -180,17 +181,17 @@ function ContinueNote({ children }: { children: React.ReactNode }) {
 }
 
 const YAML_RECIPE = `rest_command:
-  gubbins_where_is:
+  itemgubbins_where_is:
     url: "http://127.0.0.1:8787/where?q={{ item | urlencode }}"
     method: GET
     headers:
-      Authorization: !secret gubbins_bridge_token_header
+      Authorization: !secret itemgubbins_bridge_token_header
     timeout: 10
 
 intent_script:
-  GubbinsWhereIs:
+  ItemGubbinsWhereIs:
     action:
-      - service: rest_command.gubbins_where_is
+      - service: rest_command.itemgubbins_where_is
         data:
           item: "{{ item }}"
         response_variable: action_response
@@ -200,5 +201,5 @@ intent_script:
               and action_response.content.spoken is defined %}
           {{ action_response.content.spoken }}
         {% else %}
-          Sorry, I couldn't reach the Gubbins inventory bridge just now.
+          Sorry, I couldn't reach the itemGubbins inventory bridge just now.
         {% endif %}`;

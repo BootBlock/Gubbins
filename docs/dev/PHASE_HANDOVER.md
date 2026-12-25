@@ -1,6 +1,6 @@
 # PHASE_HANDOVER.md — Phase 83 (resumed) — browser-smoke repair salvage — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 83 (resumed) — salvage the end-to-end browser-smoke repair onto current
 `main`.** A prior session repaired `scripts/browser-smoke.mjs` on a branch (`phase-83-maintenance`,
 `0b2b8b8`) cut from the **old** commit `f51944a`; meanwhile `main` advanced in parallel (ecosystem
@@ -25,7 +25,7 @@ dependency change.
     `openExportWizard` (the inventory header **More** overflow menu that now hosts Categories, Cycle
     count, Export, Import…, select mode).
   - Re-targeted moved/renamed controls: reorder-point testid, the two-combobox Add-BOM-line dialog, the
-    Phase-65 supplier flow, the "On loan" heading, the "not a Gubbins code" copy; the default action
+    Phase-65 supplier flow, the "On loan" heading, the "not an itemGubbins code" copy; the default action
     timeout 5s→10s; hardened the hover-reveal "Print location label" and force-clicked scanner submit.
   - **Removed** the branch's Amazon smoke step (it drove a `SupplierPartFormDialog` ASIN quick-fill that
     does **not** exist on `main`; `main`'s Amazon affordance lives in `ImportDataDialog`).
@@ -54,9 +54,9 @@ default that `main`'s import-dialog design doesn't need). No concrete gap → St
 The smoke fails on any console error (§8.5.5). Two signatures are pure **vite dev-server** artefacts,
 not app regressions, and are filtered by a shared `recordConsoleError` / `recordResponse` pair applied
 to all four browser contexts (desktop, mobile, safari, pwa):
-- **`/Gubbins/Gubbins/coi-bootstrap.js` 404** — `index.html` loads the COI bootstrap as
-  `<script src="/Gubbins/coi-bootstrap.js">`; the vite *dev* server re-prepends the configured `base`,
-  doubling it. The production **build emits the correct single `/Gubbins/coi-bootstrap.js`** (verified in
+- **`/itemGubbins/itemGubbins/coi-bootstrap.js` 404** — `index.html` loads the COI bootstrap as
+  `<script src="/itemGubbins/coi-bootstrap.js">`; the vite *dev* server re-prepends the configured `base`,
+  doubling it. The production **build emits the correct single `/itemGubbins/coi-bootstrap.js`** (verified in
   `dist/index.html`), and cross-origin isolation is supplied by vite's dev COOP/COEP headers regardless
   (the "context is cross-origin isolated" step proves it), so the bootstrap is a documented dev no-op.
 - **TanStack Router `_nonReactive` preload TypeError** — router preloads routes on hover
@@ -90,7 +90,7 @@ list, keyed by item id. The smoke's sub-variant step now asserts the persisted *
 
 # PHASE_HANDOVER.md — Phase 82 (Unlimited-supply items) — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 82 — Unlimited-supply items.** Adds support for an item whose supply is
 effectively infinite (tap water, mains air/electricity, a bulk sand pile). Modelled as a **boolean
 `items.is_unlimited` modifier on a DISCRETE item** — **not** a fifth `TrackingMode` — because
@@ -182,7 +182,7 @@ the implementation session's chat reply.
 
 # PHASE_HANDOVER.md — Phase 71 (search / filter on custom fields) — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 71 — Search / filter on custom fields.** Lets users filter the inventory by a
 category custom-field value through the **existing** §5.1 search. A new `field:<name>` term resolves to a
 §5.1 `FilterCondition` and is lowered through the **existing** `parseASTtoSQL` (the Phase 47/48 rule:
@@ -266,7 +266,7 @@ item (Phase 70)"* (which persisted the NUMBER custom field `fieldName` = `12.5` 
 
 # PHASE_HANDOVER.md — Phase 72 (CSV import/export of custom fields) — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 72 — CSV import/export of custom fields.** Extends the Phase-67 catalogue CSV
 so category **custom fields** import and export alongside the core item fields, built **entirely on the
 existing** `category_fields` (definitions) + `item_field_values` (EAV values) system owned by
@@ -362,7 +362,7 @@ file; when merging the two reviewed branches, **keep both steps**, each closed w
 
 # PHASE_HANDOVER.md — Phase 70 (custom-field validation seam + save-time hardening) — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 70 — Custom-field validation seam + save-time hardening.** Makes per-item
 custom-field *values* **typed-valid at the point of save**, built **on the existing** `category_fields`
 (definitions) + `item_field_values` (EAV values, TEXT, `UNIQUE(item_id, field_id)`) system owned by
@@ -435,7 +435,7 @@ scripts/browser-smoke.mjs` **parses**. **No dependency change.**
   worktree root through the junction). The step is authored against the real selectors/flow and follows the
   existing `await step(...)` structure.
 - **Path gotcha encountered & recovered:** the implementer's tools initially edited the *main* checkout
-  (the Read calls had used `P:\Source\TypeScript\Gubbins\src\…` paths); those edits were copied into the
+  (the Read calls had used `P:\Source\TypeScript\itemGubbins\src\…` paths); those edits were copied into the
   worktree and the main checkout was reverted to pristine before committing. All committed changes live in
   the worktree only.
 
@@ -443,10 +443,10 @@ scripts/browser-smoke.mjs` **parses**. **No dependency change.**
 
 # PHASE_HANDOVER.md — Phase 69 (migration baseline consolidation) — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 69 — Migration baseline consolidation.** Collapsed the 24-step migration
 history (`v1-initial` … `v24-item-asset-lifecycle`) into a **single `v1-initial` baseline** that builds the
-entire current schema in one step. Gubbins is **pre-release with disposable developer-only data**, so no
+entire current schema in one step. itemGubbins is **pre-release with disposable developer-only data**, so no
 incremental upgrade path from an older on-disk version is needed. The migration **engine** and all its
 supporting machinery are **untouched**: `runMigrations` / `getUserVersion` / the strict-contiguity
 `assertValidSequence` guard (`engine.ts`), the `Migration` type + `SQL_NOW_MS` (`migration.ts`), the
@@ -527,7 +527,7 @@ run the real `node:sqlite` engine (FTS5-capable) and include the byte-identical 
 
 # PHASE_HANDOVER.md — inventory-breadth plan (Phases 64–68) — ✅ COMPLETE · no next phase
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Plan completed:** **The combined a11y + inventory-breadth plan (Phases 64–68) is COMPLETE.** Phase 64
 (aria-live Tier B) finished the accessibility arc; Phases 65–68 closed the second feature-gap audit —
 65 procurement automation, 66 asset lifecycle (migration **v24**), 67 bulk CSV import, 68 alert centre.
@@ -553,7 +553,7 @@ contiguous v1…v24, strict guard intact). **No dependency change.** `build:exte
 
 ## Reference — Phase 64 (aria-live Tier B) — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory-tracking PWA
+**Project:** itemGubbins — local-first inventory-tracking PWA
 **Phase completed:** **Phase 64 — aria-live Tier B** (accessibility, §3 / WCAG 4.1.3). Finished the carried
 "Further aria-live" backlog item: always-mounted `aria-live="polite"` result-count regions on the **Projects**,
 **Contacts** (contacts count + on-loan/overdue) and **Purchase-order MASTER list** screens, mirroring the
@@ -582,7 +582,7 @@ bulk CSV import}, three parallel worktrees)**, then Wave 3 {68 alert centre} alo
 
 ## Reference — prior plan: Inventory-depth Phases 59–62 — ✅ COMPLETE
 
-**Project:** Gubbins — local-first inventory tracking PWA
+**Project:** itemGubbins — local-first inventory tracking PWA
 **Plan completed:** **Inventory-depth Phases 59–62** — competitor-gap closure. Wave 1 ({59, 60, 61})
 ran as three parallel git worktrees; Wave 2 ({62}, the final phase) ran alone after Phase 60 merged.
 Each phase had its own worktree + implementation sub-agent, a **mandatory code-review gate before
@@ -640,14 +640,14 @@ Phase 61 added no migration). **No dependency change.** **`build:extension` NOT 
 
 | Area | Decision |
 | --- | --- |
-| SQLite WASM | `@sqlite.org/sqlite-wasm` — official build, FTS5 + **OPFS VFS** (`/gubbins.sqlite3`). FTS5 verified at boot via `probeFts5`. |
+| SQLite WASM | `@sqlite.org/sqlite-wasm` — official build, FTS5 + **OPFS VFS** (`/itemgubbins.sqlite3`). FTS5 verified at boot via `probeFts5`. |
 | Package manager | **npm** (only `package-lock.json`). |
-| Hosting | **GitHub Pages** → Vite `base: '/Gubbins/'` + coi-serviceworker COOP/COEP (`src/sw.ts` injectManifest). PWA `registerType: 'prompt'` — a waiting worker installs but holds until the in-app `PwaUpdatePrompt` "Reload now". |
+| Hosting | **GitHub Pages** → Vite `base: '/itemGubbins/'` + coi-serviceworker COOP/COEP (`src/sw.ts` injectManifest). PWA `registerType: 'prompt'` — a waiting worker installs but holds until the in-app `PwaUpdatePrompt` "Reload now". |
 | Cloud sync | **Provider-agnostic** `CloudProvider` interface; in-memory + File System Access adapters. **No provider SDK** in the dep tree. |
 | Conflict resolution | Row-level **LWW** + tombstones (§7.2, 180-day TTL); **Delta-CRDT** gauge replay (§7.3); §7.5 orphan re-parent + cycle rejection + child-FK guard. |
 | Extension bridge | **`window.postMessage`** Content-Script bridge (§9); seven-member `SCRAPE_ERROR` set. **Untouched since P36** (and untouched by Wave 1). |
 | Test runner | **Vitest**, native `crypto.randomUUID()`, `Intl`, **`test.pool: 'threads'`**, `npm run test:run` wraps `vitest run` with a single auto-retry of the Node-25 cold-start flake (`scripts/run-unit-tests.mjs`). |
-| E2E | **Playwright** driving system **Edge** (`channel: 'msedge'`); fake camera; `setOffline` for connectivity; a second device via `localStorage['gubbins:device-id']` + reload. Custom `LocationSelect` combobox driven by role+click, never `selectOption`. |
+| E2E | **Playwright** driving system **Edge** (`channel: 'msedge'`); fake camera; `setOffline` for connectivity; a second device via `localStorage['itemgubbins:device-id']` + reload. Custom `LocationSelect` combobox driven by role+click, never `selectOption`. |
 | Bundle size | **No budget (P44).** `scripts/check-bundle-size.mjs` is informational only. |
 | Native-first | Web APIs over NPM bloat; virtualised bounded lists; native BarcodeDetector → off-thread zxing; `Intl` via `makeFormatters`/`useFormatters`; design tokens only. |
 | Base currency / locale | **GBP / en-GB** defaults, user-configurable. |
@@ -659,7 +659,7 @@ react-error-boundary · `fflate` · `@zxing/library`. Node **v25.2.1**.
 **Commands:** `npm run dev` · `npm run build` · `npm run type-check` · **`npm run test:run`** (1395) ·
 `npm run test:e2e` (live dev server) · `npm run check:bundle` · `npm run build:extension`. Launch the dev
 server in a persistent background process (Bash `run_in_background`, or `cmd.exe /c "npm run dev"` —
-`Start-Process npm` fails); pass `SMOKE_BASE=http://localhost:<port>/Gubbins/` if not on 5173; stop via PID.
+`Start-Process npm` fails); pass `SMOKE_BASE=http://localhost:<port>/itemGubbins/` if not on 5173; stop via PID.
 `$pid` is a read-only PowerShell automatic variable — use another loop variable.
 
 > ⚠️ **`npm run type-check` pipe trap:** capture `${PIPESTATUS[0]}` / `$LASTEXITCODE`; piping `tsc` through

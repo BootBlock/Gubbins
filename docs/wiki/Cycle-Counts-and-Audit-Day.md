@@ -10,7 +10,7 @@ and walks multiple locations in turn.
 
 ## Counting a location
 
-A cycle count works **per location**: Gubbins lists what it *thinks* is there, you enter what's
+A cycle count works **per location**: itemGubbins lists what it *thinks* is there, you enter what's
 *actually* there, and it reconciles the difference — adjusting stock and recording the change in
 the [[activity log|Activity-Log]]. Counting one area at a time (rather than the whole inventory
 at once) keeps it manageable and is exactly how "cycle" counting is meant to work.
@@ -33,7 +33,7 @@ under-count — and once the list gets long it scrolls inside the dialog rather 
 
 ## Found something that isn’t listed?
 
-A count sheet lists what Gubbins *expects* to be in a location, so on its own it can only ever
+A count sheet lists what itemGubbins *expects* to be in a location, so on its own it can only ever
 record that something is **missing**. That is the wrong half of the story for the commonest reason
 a shelf comes up short: the things are one shelf over.
 
@@ -46,7 +46,7 @@ for the item you are holding and it joins the sheet:
   **moves** it into this location and records the move in its
   [[history|Activity-Log]] — it was never missing, only mis-recorded.
 
-The box is there even in a location Gubbins believes is empty, which is exactly where a
+The box is there even in a location itemGubbins believes is empty, which is exactly where a
 misplaced box tends to turn up.
 
 > **⚠️ Heads-up**
@@ -76,7 +76,7 @@ just a working sheet. If you'd rather recount from scratch, **Start over** on th
 
 > **⚠️ Heads-up**
 > A restored count is only as good as the shelf still is — check it before authorising if some
-> time has passed. Gubbins only ever hands back the numbers **you** typed; it never fills in what
+> time has passed. itemGubbins only ever hands back the numbers **you** typed; it never fills in what
 > it expects to find, so the count stays honest.
 
 Once a location is authorised or skipped, its saved counts are cleared — and abandoning a
@@ -84,7 +84,7 @@ stock-take discards them for every location in the walk.
 
 ## A part-counted location says so
 
-Leaving a line blank is not the same as counting it and finding nothing wrong, so Gubbins never
+Leaving a line blank is not the same as counting it and finding nothing wrong, so itemGubbins never
 treats it as such. A blank line is left completely alone — its stock is not touched — and the
 count sheet tells you how much of it you have covered as you go: **"12 of 40 lines counted"** sits
 alongside the number of adjustments waiting to be authorised.
@@ -129,7 +129,7 @@ you were on. It's built on the same per-location counting engine, so a single lo
 full audit feel the same.
 
 > **ℹ️ Note**
-> Gubbins remembers when each location was **last counted**, so you can see what's overdue for a
+> itemGubbins remembers when each location was **last counted**, so you can see what's overdue for a
 > check and prioritise it. The built-in **Unassigned** location is the one exception — you can
 > count the loose stock sitting there, but it doesn't carry a last-counted date of its own.
 

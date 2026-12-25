@@ -9,6 +9,7 @@
  */
 import { isSerializedDbError, type SerializedDbError } from '../errors';
 import type { SqlParams, SqlStatement, SqlRow, SqlExecuteResult } from './driver';
+import type { DatabaseBuild, StartPlan } from '../db-storage';
 import type { SnapshotMergeRequest, SnapshotMergeResult } from '@/features/sync/merge';
 
 /** Snapshot of the live database/VFS state, returned by `init` and `diagnostics`. */
@@ -26,6 +27,16 @@ export interface DbDiagnostics {
   readonly filename: string;
 }
 
+/** A copy of the database as it is stored on this device. */
+export interface StoredDatabase {
+  readonly bytes: Uint8Array;
+  /**
+   * False when the database has a journal that could not be applied. The copy is then the best there
+   * is, but it may hold half of the last change, and the user must be told.
+   */
+  readonly repaired: boolean;
+}
+
 /** The outcome of `writeDatabaseFile` — replacing the stored database (issue #255). */
 export interface WriteDatabaseFileResult {
   /**
@@ -38,7 +49,8 @@ export interface WriteDatabaseFileResult {
 
 /** The request union — every supported worker operation. */
 export type DbRequest =
-  | { readonly kind: 'init' }
+  /** Open the database. `expected` is the build that has it, as `checkLegacyAdoption` said. */
+  | { readonly kind: 'init'; readonly expected: StartPlan }
   | { readonly kind: 'diagnostics' }
   | { readonly kind: 'exportBinary' }
   | { readonly kind: 'query'; readonly sql: string; readonly params?: SqlParams }
@@ -51,6 +63,10 @@ export type DbRequest =
    * name through OPFS — and only the worker knows which VFS a fresh install will boot into.
    */
   | { readonly kind: 'readDatabaseFile' }
+  /** Make sure that a database from before the rename can be adopted, before anything else moves. */
+  | { readonly kind: 'checkLegacyAdoption'; readonly hadDatabase: boolean }
+  /** Which build has the database: see `locateDatabase`. */
+  | { readonly kind: 'findDatabaseBuild' }
   | { readonly kind: 'writeDatabaseFile'; readonly bytes: Uint8Array }
   | { readonly kind: 'wipeDatabaseFiles' }
   /**
@@ -105,7 +121,9 @@ export interface DbResultMap {
   /** Integrity check of candidate restore bytes, run before they overwrite anything (#198). */
   readonly verifyBinary: VerifyBinaryResult;
   /** The stored database's raw bytes, or `null` where this origin has none (#255). */
-  readonly readDatabaseFile: Uint8Array | null;
+  readonly readDatabaseFile: StoredDatabase | null;
+  readonly checkLegacyAdoption: StartPlan;
+  readonly findDatabaseBuild: DatabaseBuild | null;
   readonly writeDatabaseFile: WriteDatabaseFileResult;
   readonly wipeDatabaseFiles: null;
   /** The merged snapshot plus the merge's counters, ready to push (#173). */

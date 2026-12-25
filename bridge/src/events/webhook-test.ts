@@ -55,10 +55,10 @@ import type { WebhookDeliveryTarget } from './webhook-targets.ts';
 import type { WebhookHostResolver, WebhookSsrfPolicy } from './webhook-ssrf.ts';
 
 /** The item id a test event carries. Deliberately not a real row's id, and obviously not one. */
-export const TEST_EVENT_ITEM_ID = 'gubbins-test-event';
+export const TEST_EVENT_ITEM_ID = 'itemgubbins-test-event';
 
 /** The location id a `location.*` test event carries. Same sentinel discipline as the item id. */
-export const TEST_EVENT_LOCATION_ID = 'gubbins-test-event-location';
+export const TEST_EVENT_LOCATION_ID = 'itemgubbins-test-event-location';
 
 /** The ledger action a test event reports when its type maps to no action at all. */
 const TEST_EVENT_FALLBACK_ACTION: HistoryAction = 'ATTRIBUTES_CHANGED';
@@ -68,7 +68,7 @@ const TEST_EVENT_FALLBACK_LOCATION_ACTION: LocationHistoryAction = 'RENAMED';
 
 /** The wording every test event carries, whichever shape it takes. */
 const TEST_EVENT_DETAIL =
-  'This is a test event sent from Gubbins to check this webhook subscription. ' +
+  'This is a test event sent from itemGubbins to check this webhook subscription. ' +
   'It describes no real item and no real inventory change.';
 
 /**
@@ -162,7 +162,7 @@ export function buildWebhookTestEvent(
       ...envelope,
       data: {
         locationId: TEST_EVENT_LOCATION_ID,
-        locationName: 'Gubbins test event',
+        locationName: 'itemGubbins test event',
         action,
         label: locationHistoryActionLabel(action),
         detail: TEST_EVENT_DETAIL,
@@ -179,7 +179,7 @@ export function buildWebhookTestEvent(
     ...envelope,
     data: {
       itemId: TEST_EVENT_ITEM_ID,
-      itemName: 'Gubbins test event',
+      itemName: 'itemGubbins test event',
       action,
       kind: activityKindForAction(action),
       label: 'Test event',

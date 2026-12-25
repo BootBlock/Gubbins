@@ -19,7 +19,7 @@
  * {@link module:count-draft} seam; this module is only the persistence and the clock.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import type { FoundHereEntry, SerialisedPresence } from './cycle-count';
 import {
@@ -89,7 +89,7 @@ export const useCountDraftStore = create<CountDraftStore>()(
         }),
     }),
     {
-      name: 'gubbins:count-drafts',
+      name: 'itemgubbins:count-drafts',
       // v1 is this store's first shipped shape, so there is no earlier state to convert — but a
       // `version` without a `migrate` is data loss, not a warning: zustand hydrates with
       // `undefined` on any mismatch (see `lib/persisted-state`). The pass-through therefore

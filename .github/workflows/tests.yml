@@ -4,7 +4,7 @@ name: Tests
 # pre-commit hook) plus a quality job (lint/format/type-check), then the unit tests: the app
 # suite (root Vitest config) and the bridge suite (its own Node-only config + a type-check). The
 # test and quality jobs both need a recent Node — the app's `:memory:` test driver and the bridge both use `node:sqlite`,
-# and Gubbins' schema needs `node:sqlite`'s FTS5 support (Node >= 22.16 or >= 24 — NOT any
+# and itemGubbins' schema needs `node:sqlite`'s FTS5 support (Node >= 22.16 or >= 24 — NOT any
 # v23.x build, FTS5 was never backported there). The bridge additionally runs TypeScript
 # directly via Node's built-in type-stripping, unflagged only from Node 22.18 — so these jobs
 # pin Node 25, which satisfies the requirement above and matches the local dev toolchain so the

@@ -3,7 +3,7 @@
  *
  * Speaks the Drive v3 REST API directly with `fetch` — no Google SDK (§1.2, §2.4.3). The
  * whole sync payload is a single JSON file, {@link SNAPSHOT_NAME}, kept in the hidden,
- * app-private **`appDataFolder`** so Gubbins can neither see nor touch any of the user's
+ * app-private **`appDataFolder`** so itemGubbins can neither see nor touch any of the user's
  * other Drive files. Every call carries a Bearer access token resolved through the
  * injected {@link DriveApi.token} seam, so this module is fully unit-testable with a fake
  * `fetch` and never imports the OAuth glue.
@@ -11,7 +11,7 @@
 import { withTimeout } from '@/lib/fetch-timeout';
 
 /** The single file under `appDataFolder` that holds the whole sync snapshot. */
-export const SNAPSHOT_NAME = 'gubbins-sync.json';
+export const SNAPSHOT_NAME = 'itemgubbins-sync.json';
 
 const DRIVE_FILES = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -115,7 +115,7 @@ export async function writeSnapshot(api: DriveApi, fileId: string | null, conten
     return json.id ?? fileId;
   }
 
-  const boundary = `gubbins-${crypto.randomUUID()}`;
+  const boundary = `itemgubbins-${crypto.randomUUID()}`;
   const metadata = JSON.stringify({ name: SNAPSHOT_NAME, parents: ['appDataFolder'] });
   const body =
     `--${boundary}\r\n` +

@@ -70,7 +70,7 @@ export interface RunningBridge {
   readonly watcher: SnapshotWatcher;
   /** The mDNS advertiser, when LAN-exposed and opted in; otherwise `undefined`. */
   readonly mdns?: MdnsAdvertiser;
-  /** The MQTT publisher, when `GUBBINS_BRIDGE_MQTT=on`; otherwise `undefined`. */
+  /** The MQTT publisher, when `ITEMGUBBINS_BRIDGE_MQTT=on`; otherwise `undefined`. */
   readonly mqtt?: MqttPublisher;
 }
 
@@ -165,7 +165,7 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
   if (mqtt) sinks.push(mqtt);
   const pipeline = config.events || config.mqtt ? createEventPipeline({ sinks }) : undefined;
   // A2: the READ-triggered `lookup.resolved` event. Its own opt-in, never implied by
-  // `GUBBINS_BRIDGE_EVENTS` — it publishes what someone searched for, not an inventory change.
+  // `ITEMGUBBINS_BRIDGE_EVENTS` — it publishes what someone searched for, not an inventory change.
   // It rides the same sinks, so a lookup reaches SSE / webhooks / MQTT exactly like any other
   // event; with no sink configured there is nowhere to publish, so it stays off.
   const lookup: LookupObserver | undefined =
@@ -328,7 +328,7 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
   if (isLanExposed(config.host)) {
     console.warn(`Bridge bound to ${config.host} — reachable from the LAN (a deliberate exposure choice).`);
   }
-  console.log(`Gubbins bridge listening on http://${config.host}:${config.port}`);
+  console.log(`itemGubbins bridge listening on http://${config.host}:${config.port}`);
   console.log(
     config.rateLimit
       ? `Rate limit: ${config.rateLimit.capacity} burst, ${config.rateLimit.refillPerSec}/s sustained per client.`
@@ -336,14 +336,14 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
   );
   console.log(
     config.allowedOrigins.wildcard
-      ? 'CORS: any origin (GUBBINS_BRIDGE_ALLOWED_ORIGINS=*) — a permissive choice; a listed allow-list is safer.'
+      ? 'CORS: any origin (ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS=*) — a permissive choice; a listed allow-list is safer.'
       : `CORS: allowed browser origins: ${[...config.allowedOrigins.origins].join(', ')} (plus loopback). ` +
-          'Set GUBBINS_BRIDGE_ALLOWED_ORIGINS to add your app’s origin.',
+          'Set ITEMGUBBINS_BRIDGE_ALLOWED_ORIGINS to add your app’s origin.',
   );
   console.log(`Data source: ${source === 'sqlite' ? 'raw .sqlite export' : 'JSON sync snapshot'}.`);
   if (writesEnabled) {
     console.warn(
-      'Writes ENABLED (GUBBINS_BRIDGE_ALLOW_WRITES=on): POST /api/v1/items/{id}/' +
+      'Writes ENABLED (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on): POST /api/v1/items/{id}/' +
         'adjust-quantity|adjust-gauge|check-out|check-in|transfer-stock can mutate the snapshot. ' +
         'Each write round-trips through the sync merge.',
     );
@@ -353,11 +353,11 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
         'through, so writes would drift. Use a JSON sync snapshot to enable writes. (Read-only.)',
     );
   } else {
-    console.log('Writes: disabled (read-only). Set GUBBINS_BRIDGE_ALLOW_WRITES=on to enable.');
+    console.log('Writes: disabled (read-only). Set ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on to enable.');
   }
   if (pushEnabled) {
     console.warn(
-      'Snapshot push ENABLED (GUBBINS_BRIDGE_ALLOW_PUSH=on): POST /api/v1/snapshot merges a pushed ' +
+      'Snapshot push ENABLED (ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on): POST /api/v1/snapshot merges a pushed ' +
         `snapshot into the served one via the sync reconcile (max ${config.maxPushBytes} bytes), so a ` +
         'concurrent write is not lost. The watcher re-hydrates each push.',
     );
@@ -367,14 +367,14 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
         'push there would not flow into the app. Use a JSON sync snapshot to enable push. (Read-only.)',
     );
   } else {
-    console.log('Snapshot push: disabled. Set GUBBINS_BRIDGE_ALLOW_PUSH=on to enable.');
+    console.log('Snapshot push: disabled. Set ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on to enable.');
   }
   if (config.webhooks) {
     console.warn(
-      `Webhooks ENABLED (GUBBINS_BRIDGE_WEBHOOKS=on): ${webhookConfig.targets.length} target(s) from ` +
+      `Webhooks ENABLED (ITEMGUBBINS_BRIDGE_WEBHOOKS=on): ${webhookConfig.targets.length} target(s) from ` +
         'bridge config, plus any subscriptions configured in the app (read from the hydrated ' +
         'snapshot on each generation, so a new one goes live on the next sync). A signed delivery ' +
-        'carries an HMAC-SHA256 X-Gubbins-Signature; a GET delivery carries none (there is no body ' +
+        'carries an HMAC-SHA256 X-ItemGubbins-Signature; a GET delivery carries none (there is no body ' +
         'to sign).',
     );
     console.log(
@@ -388,21 +388,21 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
     );
     if (config.webhooksAllowPrivate) {
       console.warn(
-        'Webhook SSRF guard DISABLED (GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on): deliveries to ' +
+        'Webhook SSRF guard DISABLED (ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on): deliveries to ' +
           'loopback, link-local, private and cloud-metadata addresses are permitted. Only do this ' +
           'if you trust every webhook URL configured in the app — they arrive over sync.',
       );
     } else {
       console.log(
         'Webhook SSRF guard active: deliveries to loopback/link-local/private/metadata addresses ' +
-          'are refused. Set GUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on to allow them (e.g. to reach ' +
+          'are refused. Set ITEMGUBBINS_BRIDGE_WEBHOOKS_ALLOW_PRIVATE=on to allow them (e.g. to reach ' +
           'Home Assistant on your LAN).',
       );
     }
   }
   if (config.lookupEvents && lookup) {
     console.warn(
-      'Lookup events ENABLED (GUBBINS_BRIDGE_LOOKUP_EVENTS=on): each resolved "where is X?" lookup ' +
+      'Lookup events ENABLED (ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on): each resolved "where is X?" lookup ' +
         `publishes a read-triggered lookup.resolved event (including the search text) to your ` +
         `configured sinks, debounced to one per ${config.lookupEventsDebounceMs}ms.`,
     );
@@ -413,7 +413,7 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
     );
   } else {
     console.log(
-      'Lookup events: disabled. Set GUBBINS_BRIDGE_LOOKUP_EVENTS=on to publish a lookup.resolved ' +
+      'Lookup events: disabled. Set ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS=on to publish a lookup.resolved ' +
         'event when a "where is X?" lookup resolves.',
     );
   }
@@ -421,14 +421,14 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
     console.log('Event stream available at GET /api/v1/events (SSE, read-only, same bearer token).');
   } else if (!config.mqtt) {
     console.log(
-      'Events/webhooks: disabled. Set GUBBINS_BRIDGE_EVENTS=on for the SSE stream, or ' +
-        'GUBBINS_BRIDGE_WEBHOOKS=on for outbound webhooks.',
+      'Events/webhooks: disabled. Set ITEMGUBBINS_BRIDGE_EVENTS=on for the SSE stream, or ' +
+        'ITEMGUBBINS_BRIDGE_WEBHOOKS=on for outbound webhooks.',
     );
   }
   if (ha) {
     // The HA base URL is safe to log (it is a host the operator typed); the TOKEN never is.
     console.log(
-      `Home Assistant reads ENABLED (GUBBINS_BRIDGE_HA=on): "count by weight" can read a scale ` +
+      `Home Assistant reads ENABLED (ITEMGUBBINS_BRIDGE_HA=on): "count by weight" can read a scale ` +
         `entity from ${ha.baseUrl}. Outbound-only and read-only — the bridge cannot ` +
         'call a Home Assistant service.',
     );
@@ -437,23 +437,23 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
     // Opted in, but there is no address to call — discovery was on and found nothing (it already
     // said so), or discovery is off and the URL was never set.
     console.warn(
-      'Home Assistant reads are on but no address is configured: set GUBBINS_BRIDGE_HA_URL in ' +
+      'Home Assistant reads are on but no address is configured: set ITEMGUBBINS_BRIDGE_HA_URL in ' +
         '.env. "count by weight" cannot read a scale entity until it is.',
     );
   } else {
-    console.log('Home Assistant reads: disabled. Set GUBBINS_BRIDGE_HA=on to enable a scale reading.');
+    console.log('Home Assistant reads: disabled. Set ITEMGUBBINS_BRIDGE_HA=on to enable a scale reading.');
   }
   if (mqttEndpoint) {
     // The endpoint label is safe to log (host/port only); the username/password are NEVER logged.
     console.warn(
-      `MQTT ENABLED (GUBBINS_BRIDGE_MQTT=on): publishing state + events to ` +
+      `MQTT ENABLED (ITEMGUBBINS_BRIDGE_MQTT=on): publishing state + events to ` +
         `${endpointLabel(mqttEndpoint)} under "${config.mqttPrefix}/". ` +
         (config.mqttDiscovery
           ? `Home Assistant discovery ON (prefix "${config.mqttDiscoveryPrefix}") — HA will auto-create entities.`
-          : 'Home Assistant discovery off (set GUBBINS_BRIDGE_MQTT_DISCOVERY=on to auto-create HA entities).'),
+          : 'Home Assistant discovery off (set ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY=on to auto-create HA entities).'),
     );
   } else {
-    console.log('MQTT publishing: disabled. Set GUBBINS_BRIDGE_MQTT=on to publish to a broker.');
+    console.log('MQTT publishing: disabled. Set ITEMGUBBINS_BRIDGE_MQTT=on to publish to a broker.');
   }
 
   const mdns = await maybeStartMdns(config, bridgeId.id);
@@ -473,7 +473,7 @@ export async function startBridge(env: Env = process.env): Promise<RunningBridge
 }
 
 /**
- * Resolve the Home Assistant base URL to call: the operator's explicit `GUBBINS_BRIDGE_HA_URL`
+ * Resolve the Home Assistant base URL to call: the operator's explicit `ITEMGUBBINS_BRIDGE_HA_URL`
  * whenever it is set, otherwise — and only when discovery is opted into — the first instance that
  * answers on the LAN (issue #126).
  *
@@ -492,7 +492,7 @@ async function resolveHomeAssistantBaseUrl(
   });
   if (!plan.discover) {
     if (plan.reason === 'configured') {
-      console.log('Home Assistant discovery: skipped — GUBBINS_BRIDGE_HA_URL is set and always wins.');
+      console.log('Home Assistant discovery: skipped — ITEMGUBBINS_BRIDGE_HA_URL is set and always wins.');
     }
     return config.homeAssistantUrl;
   }
@@ -501,7 +501,7 @@ async function resolveHomeAssistantBaseUrl(
   const found = await discoverHomeAssistant();
   if (found === null) {
     console.warn(
-      'Home Assistant discovery: nothing answered on the LAN. Set GUBBINS_BRIDGE_HA_URL in .env ' +
+      'Home Assistant discovery: nothing answered on the LAN. Set ITEMGUBBINS_BRIDGE_HA_URL in .env ' +
         'to point at it directly.',
     );
     return undefined;
@@ -529,12 +529,12 @@ async function probeHomeAssistant(client: HaClient, baseUrl: string): Promise<vo
     const code = err instanceof HaError ? err.code : undefined;
     if (code === 'home_assistant_unauthorised') {
       console.warn(
-        `Home Assistant at ${baseUrl} REJECTED the access token — check GUBBINS_BRIDGE_HA_TOKEN ` +
+        `Home Assistant at ${baseUrl} REJECTED the access token — check ITEMGUBBINS_BRIDGE_HA_TOKEN ` +
           '(Profile → Security → Long-lived access tokens). Reading a scale will fail until it is fixed.',
       );
     } else if (code === 'home_assistant_unreachable') {
       console.warn(
-        `Home Assistant at ${baseUrl} could not be reached — check GUBBINS_BRIDGE_HA_URL and that ` +
+        `Home Assistant at ${baseUrl} could not be reached — check ITEMGUBBINS_BRIDGE_HA_URL and that ` +
           'Home Assistant is running. Reading a scale will fail until it is reachable.',
       );
     } else {
@@ -566,7 +566,7 @@ function createMqttPublisherFromConfig(config: BridgeConfig, endpoint: MqttEndpo
  * the record makes a *removal* reach the broker, and a bridge that cannot keep it must still
  * publish. What it costs when it cannot be written is exactly the old behaviour — a location
  * deleted while the bridge was stopped is not retracted — announced once so the operator can point
- * `GUBBINS_BRIDGE_MQTT_STATE_FILE` somewhere writable.
+ * `ITEMGUBBINS_BRIDGE_MQTT_STATE_FILE` somewhere writable.
  *
  * The write goes to a sibling temp file and is renamed over the target, as the snapshot writes do
  * (`snapshot-io.ts`). A record truncated by a crash or a full disk parses to nothing, and losing the
@@ -603,7 +603,7 @@ function createRetainedLocationsStore(config: BridgeConfig): RetainedLocationsSt
         warned = true;
         console.warn(
           `MQTT: could not save ${filePath}, so a location deleted while this bridge is stopped will ` +
-            'keep its retained topic and Home Assistant entity. Set GUBBINS_BRIDGE_MQTT_STATE_FILE to ' +
+            'keep its retained topic and Home Assistant entity. Set ITEMGUBBINS_BRIDGE_MQTT_STATE_FILE to ' +
             'a writable path.',
         );
       }
@@ -691,7 +691,7 @@ function resolveBridgeIdentity(config: BridgeConfig): ResolvedBridgeId {
 
 /** How each resolution route is described in the startup log. */
 const BRIDGE_ID_SOURCE_LABELS: Readonly<Record<ResolvedBridgeId['source'], string>> = {
-  configured: 'set by GUBBINS_BRIDGE_ID',
+  configured: 'set by ITEMGUBBINS_BRIDGE_ID',
   persisted: 'remembered from a previous start',
   minted: 'newly minted and saved',
   derived: 'derived from this machine — see the warning above',
@@ -704,8 +704,8 @@ interface WebhookFileConfig {
 }
 
 /**
- * Load the operator's webhook config from the inline env JSON (`GUBBINS_BRIDGE_WEBHOOKS_TARGETS`,
- * which wins for targets) and/or the git-ignored file (`GUBBINS_BRIDGE_WEBHOOKS_FILE`, default
+ * Load the operator's webhook config from the inline env JSON (`ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS`,
+ * which wins for targets) and/or the git-ignored file (`ITEMGUBBINS_BRIDGE_WEBHOOKS_FILE`, default
  * `webhooks.json`).
  *
  * Two things come out of it. The **targets** are the EI-1 operator-configured destinations, still
@@ -773,7 +773,7 @@ function loadWebhookConfig(config: BridgeConfig): WebhookFileConfig {
       targets = parseWebhookTargets(JSON.parse(config.webhooksInline));
     } catch (err) {
       console.error(
-        `Failed to parse GUBBINS_BRIDGE_WEBHOOKS_TARGETS: ${errorMessage(err)}. Its targets will not be used.`,
+        `Failed to parse ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS: ${errorMessage(err)}. Its targets will not be used.`,
       );
     }
   }
@@ -782,7 +782,7 @@ function loadWebhookConfig(config: BridgeConfig): WebhookFileConfig {
     try {
       secrets = { ...secrets, ...parseWebhookSecrets(JSON.parse(config.webhooksSecretsInline)) };
     } catch (err) {
-      console.error(`Failed to parse GUBBINS_BRIDGE_WEBHOOKS_SECRETS: ${errorMessage(err)}.`);
+      console.error(`Failed to parse ITEMGUBBINS_BRIDGE_WEBHOOKS_SECRETS: ${errorMessage(err)}.`);
     }
   }
 

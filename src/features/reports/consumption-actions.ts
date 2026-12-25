@@ -10,7 +10,7 @@
  * of them), and turnover reported a brisk turn on stock that never left (issue #571).
  *
  * Which action wrote the row is the only thing that separates the two, so the answer is a
- * vocabulary, kept here in one pure place rather than re-derived in each SQL query. Gubbins treats
+ * vocabulary, kept here in one pure place rather than re-derived in each SQL query. itemGubbins treats
  * lending as first-class, so an inventory used partly as a tool library depends on this line being
  * drawn once and drawn the same way everywhere.
  *

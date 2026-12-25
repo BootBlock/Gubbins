@@ -9,9 +9,9 @@
  *
  * That difference has three consequences, all handled here:
  *
- *   1. **Its own opt-in flag, off by default** (`GUBBINS_BRIDGE_LOOKUP_EVENTS`). A lookup event
+ *   1. **Its own opt-in flag, off by default** (`ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS`). A lookup event
  *      publishes *what someone searched for*, which is a privacy step beyond publishing inventory
- *      state — so it is never implied by `GUBBINS_BRIDGE_EVENTS` and must be chosen explicitly.
+ *      state — so it is never implied by `ITEMGUBBINS_BRIDGE_EVENTS` and must be chosen explicitly.
  *   2. **A different deterministic `id` derivation.** The published contract is "the id is
  *      deterministic so every sink can dedupe"; ledger events satisfy it by using the ledger row's
  *      id. There is no ledger row here, so the id is derived from the *resolved answer* plus the

@@ -107,12 +107,12 @@ describe('ExportWizard — aria-live status-message coverage (Phase 63 / WCAG 4.
 
     // Resolve the export so the component can finish.
     await act(async () => {
-      resolve('gubbins-export-2026-06-30.json');
+      resolve('itemgubbins-export-2026-06-30.json');
     });
   });
 
   it('announces the filename on successful export', async () => {
-    mockRunExport.mockResolvedValue('gubbins-export-2026-06-30.json');
+    mockRunExport.mockResolvedValue('itemgubbins-export-2026-06-30.json');
 
     renderWizard();
 
@@ -121,7 +121,7 @@ describe('ExportWizard — aria-live status-message coverage (Phase 63 / WCAG 4.
     });
 
     const region = screen.getByTestId('export-live-region');
-    expect(region.textContent).toContain('gubbins-export-2026-06-30.json');
+    expect(region.textContent).toContain('itemgubbins-export-2026-06-30.json');
     expect(region.textContent).toContain('downloads');
     // Error region must remain empty on success.
     expect(screen.getByTestId('export-error-live-region').textContent).toBe('');
@@ -136,7 +136,7 @@ describe('ExportWizard — aria-live status-message coverage (Phase 63 / WCAG 4.
     // "handled" — preventing a clean end-to-end error-path test here.  We therefore
     // assert the contract from the other side: after a successful export the assertive
     // error region must be empty, confirming the wiring is correct at idle.
-    mockRunExport.mockResolvedValue('gubbins-export-2026-06-30.json');
+    mockRunExport.mockResolvedValue('itemgubbins-export-2026-06-30.json');
     renderWizard();
 
     await act(async () => {
@@ -144,7 +144,9 @@ describe('ExportWizard — aria-live status-message coverage (Phase 63 / WCAG 4.
     });
 
     expect(screen.getByTestId('export-error-live-region').textContent).toBe('');
-    expect(screen.getByTestId('export-live-region').textContent).toContain('gubbins-export-2026-06-30.json');
+    expect(screen.getByTestId('export-live-region').textContent).toContain(
+      'itemgubbins-export-2026-06-30.json',
+    );
   });
 
   it('does not render the wizard when closed', () => {
@@ -176,7 +178,7 @@ describe('ExportWizard — Location scope', () => {
   });
 
   it('runs the export once a location target is chosen', async () => {
-    mockRunExport.mockResolvedValue('gubbins-items-location-2026-07-05.csv');
+    mockRunExport.mockResolvedValue('itemgubbins-items-location-2026-07-05.csv');
     renderWizard();
     fireEvent.click(screen.getByRole('combobox', { name: 'Scope' }));
     fireEvent.click(screen.getByRole('option', { name: 'A location' }));
@@ -209,7 +211,7 @@ describe('ExportWizard — Location scope', () => {
   });
 
   it('runs the export with the pre-selected location once the dialog resolves the picker', async () => {
-    mockRunExport.mockResolvedValue('gubbins-items-location-2026-07-05.csv');
+    mockRunExport.mockResolvedValue('itemgubbins-items-location-2026-07-05.csv');
     renderWizard(true, 'loc-workshop');
 
     await act(async () => {
@@ -265,7 +267,7 @@ describe('ExportWizard — items file format (issue #132)', () => {
   });
 
   it('carries the chosen file format through to the export', async () => {
-    mockRunExport.mockResolvedValue('gubbins-items-2026-07-25.xlsx');
+    mockRunExport.mockResolvedValue('itemgubbins-items-2026-07-25.xlsx');
     renderWizard();
     chooseItemsFile();
 

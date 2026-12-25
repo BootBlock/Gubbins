@@ -1,17 +1,17 @@
-# Gubbins for Home Assistant
+# itemGubbins for Home Assistant
 
 Ask your Home Assistant voice assistant **"Where are my M3 screws?"** and hear the answer
-from your Gubbins inventory.
+from your itemGubbins inventory.
 
 This folder documents a small **read-only-by-default** Home Assistant custom integration plus a
 no-code YAML fallback. The integration itself lives at the **repository root**
-(`custom_components/gubbins/`) so that HACS can install it directly; this folder holds the
-voice sentences and this guide. Both talk to the **Gubbins
+(`custom_components/itemgubbins/`) so that HACS can install it directly; this folder holds the
+voice sentences and this guide. Both talk to the **itemGubbins
 bridge** — a separate local companion service (see [`../bridge/`](../bridge/README.md))
-that exposes a bearer-token-protected HTTP API over an exported Gubbins snapshot.
+that exposes a bearer-token-protected HTTP API over an exported itemGubbins snapshot.
 
 ```
-Gubbins PWA → gubbins-sync.json (synced folder) → Gubbins bridge (your hardware)
+itemGubbins PWA → itemgubbins-sync.json (synced folder) → itemGubbins bridge (your hardware)
                                                          │  HTTP, token, LAN-local
                                                          ▼
                                               Home Assistant  ── "Where are my M3 screws?"
@@ -25,8 +25,8 @@ data path.
 > **Prerequisite — the bridge must be running first.** Set up and start the bridge as
 > described in [`../bridge/README.md`](../bridge/README.md) ("Run the read-only HTTP
 > server"). You will need the bridge's **host** and **port**, plus an **API token** minted
-> in the Gubbins app (Users → an account → API tokens). If Home Assistant runs on a
-> *different* machine from the bridge, start the bridge with `GUBBINS_BRIDGE_HOST=0.0.0.0`
+> in the itemGubbins app (Users → an account → API tokens). If Home Assistant runs on a
+> *different* machine from the bridge, start the bridge with `ITEMGUBBINS_BRIDGE_HOST=0.0.0.0`
 > so HA can reach it over the LAN.
 
 ---
@@ -35,13 +35,13 @@ data path.
 
 | Piece | Purpose |
 | --- | --- |
-| **Conversation intent** `GubbinsWhereIs` | The voice experience — "where are my {item}", "find my {item}", "how many {item} do I have". Speaks the bridge's ready-made sentence back. |
+| **Conversation intent** `ItemGubbinsWhereIs` | The voice experience — "where are my {item}", "find my {item}", "how many {item} do I have". Speaks the bridge's ready-made sentence back. |
 | **Config flow** (UI setup) | Enter host, port and token in the UI. The token is stored by Home Assistant, never in YAML or this repo. A rotated token prompts you to reconnect, a bridge that changes IP is [followed automatically](#if-the-token-is-rotated-or-the-bridge-moves), and *Reconfigure* moves the entry to a new host/port — none of them needs the entry re-added. |
-| **`gubbins.search` service** | A read-only search you can call from scripts/automations; returns the matched items as response data. |
-| **`gubbins.adjust_quantity` service** | **Opt-in** signed change to a counted item's stock (negative = some went out). Moves a number only — for lending to a named borrower see the loan services below. Only works when the bridge runs with `GUBBINS_BRIDGE_ALLOW_WRITES=on`; the change syncs back to the app conflict-free. |
-| **`gubbins.adjust_gauge` service** | **Opt-in** use / refill of a *measured* consumable — grams of filament, millilitres of resin — by a (possibly fractional) signed amount. Same `GUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in, same conflict-free sync back. |
-| **`gubbins.transfer_stock` service** | **Opt-in** move of units of a *counted* item between two locations, leaving its total alone — the *where*, not the *how much*. All of it moves or none does. Same `GUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in and stock permission as `adjust_quantity`. |
-| **`gubbins.check_out` / `gubbins.check_in` services** | **Opt-in** lending: hand an item to a person, project or place (optionally with a due date) and take it back again. Unlike adjusting a quantity this records *who* has it — which is what the **on loan** and **overdue** sensors report, so an automation can now close the loan it was told about rather than only announcing it. Same `GUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in; the token's account also needs permission to lend. |
+| **`itemgubbins.search` service** | A read-only search you can call from scripts/automations; returns the matched items as response data. |
+| **`itemgubbins.adjust_quantity` service** | **Opt-in** signed change to a counted item's stock (negative = some went out). Moves a number only — for lending to a named borrower see the loan services below. Only works when the bridge runs with `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`; the change syncs back to the app conflict-free. |
+| **`itemgubbins.adjust_gauge` service** | **Opt-in** use / refill of a *measured* consumable — grams of filament, millilitres of resin — by a (possibly fractional) signed amount. Same `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in, same conflict-free sync back. |
+| **`itemgubbins.transfer_stock` service** | **Opt-in** move of units of a *counted* item between two locations, leaving its total alone — the *where*, not the *how much*. All of it moves or none does. Same `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in and stock permission as `adjust_quantity`. |
+| **`itemgubbins.check_out` / `itemgubbins.check_in` services** | **Opt-in** lending: hand an item to a person, project or place (optionally with a due date) and take it back again. Unlike adjusting a quantity this records *who* has it — which is what the **on loan** and **overdue** sensors report, so an automation can now close the loan it was told about rather than only announcing it. Same `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in; the token's account also needs permission to lend. |
 | **Inventory-items sensor** | Optional `/health` sensor (item count + snapshot timestamp) for dashboards and "bridge offline" automations. |
 | **Attention binary sensors** | One per inventory status — low stock, out of stock, on order, expiring, warranty expiring, on loan, overdue, maintenance due — on whenever anything matches, with the exact figure as a `count` attribute. |
 
@@ -61,11 +61,11 @@ below; pick the one that fits your setup.
 > Assistant config-flow and update-coordinator APIs, so older releases cannot load it. Options
 > B and C below are plain Home Assistant configuration and have no such requirement.
 
-**Via HACS (recommended).** The integration lives at the **root** of the Gubbins repository
-(`custom_components/gubbins/`, with `hacs.json` alongside it), which is exactly the layout
+**Via HACS (recommended).** The integration lives at the **root** of the itemGubbins repository
+(`custom_components/itemgubbins/`, with `hacs.json` alongside it), which is exactly the layout
 HACS requires. In HACS, open the menu → **Custom repositories**, add the repository using
-its `owner/repo` form — **`BootBlock/Gubbins`** (or the full `https://github.com/BootBlock/Gubbins`
-URL) — and choose category **Integration**, then install **Gubbins Inventory** from the list.
+its `owner/repo` form — **`BootBlock/itemGubbins`** (or the full `https://github.com/BootBlock/itemGubbins`
+URL) — and choose category **Integration**, then install **itemGubbins Inventory** from the list.
 
 > **Note:** point HACS at the *repository*, not a sub-path. A `…/tree/main/homeassistant/…`
 > URL is **not** a valid custom repository and produces a *"Repository structure … is not
@@ -73,17 +73,17 @@ URL) — and choose category **Integration**, then install **Gubbins Inventory**
 > `custom_components/<domain>/manifest.json`.
 
 > **Updates follow published releases, not every commit.** HACS offers an update when a new
-> Gubbins **release** is published, so you are only prompted for versions that were deployed on
+> itemGubbins **release** is published, so you are only prompted for versions that were deployed on
 > purpose. If HACS instead shows you a seven-character code such as `a1b2c3d` where a version
 > number belongs, it is following the repository's default branch and will report an update after
 > *any* commit — including ones that never touch the integration. Fix it by redownloading
-> **Gubbins Inventory** in HACS and choosing the newest **version**.
+> **itemGubbins Inventory** in HACS and choosing the newest **version**.
 
 **Manual copy (no HACS).** Copy the integration folder from the repository root into your
 Home Assistant configuration directory so you end up with:
 
 ```
-<config>/custom_components/gubbins/      ← copy of custom_components/gubbins/ (repo root)
+<config>/custom_components/itemgubbins/      ← copy of custom_components/itemgubbins/ (repo root)
 ```
 
 Then restart Home Assistant.
@@ -91,34 +91,34 @@ Then restart Home Assistant.
 ### 2. Add it from the UI
 
 > **Auto-discovery (optional).** If you start the bridge with mDNS advertising enabled
-> (`GUBBINS_BRIDGE_MDNS=on`, and LAN-exposed with `GUBBINS_BRIDGE_HOST=0.0.0.0` — see
+> (`ITEMGUBBINS_BRIDGE_MDNS=on`, and LAN-exposed with `ITEMGUBBINS_BRIDGE_HOST=0.0.0.0` — see
 > [`../bridge/README.md`](../bridge/README.md#mdns--zeroconf-discovery)), Home Assistant
-> discovers it automatically: a **Gubbins Inventory** card appears under *Settings → Devices
+> discovers it automatically: an **itemGubbins Inventory** card appears under *Settings → Devices
 > & services* with the host/port already filled in. Click **Configure** and you only need to
 > enter the **token** (the token is never advertised). The manual steps below still work as a
 > fallback — and are required if you keep the bridge on loopback or don't enable mDNS.
 
 1. **Settings → Devices & services → Add integration**.
-2. Search for **Gubbins Inventory**.
+2. Search for **itemGubbins Inventory**.
 3. Enter:
    - **Host** — where the bridge runs, e.g. `127.0.0.1` (same machine as HA) or the
      bridge's LAN IP / hostname, e.g. `homeassistant.local` or `192.0.2.10`.
    - **Port** — the bridge port (default `8787`).
-   - **Access token** — an API token from Gubbins (Users → an account → API tokens). It is
+   - **Access token** — an API token from itemGubbins (Users → an account → API tokens). It is
      shown once when created, so copy it then.
 4. The integration calls `GET /health` to verify the connection and token before saving.
    - *"Could not reach the bridge"* → check host/port and that the bridge is running (and
      that it binds `0.0.0.0` if HA is on another machine).
    - *"The bridge did not recognise the token"* → it was mistyped, or it has been revoked in
-     the Gubbins app. Create a fresh one and paste that; the bridge needs no restart.
+     the itemGubbins app. Create a fresh one and paste that; the bridge needs no restart.
 
 ### If the token is rotated, or the bridge moves
 
 Neither case needs the entry deleted and re-added.
 
 - **Rotated or revoked token.** The bridge starts rejecting the stored token, and Home
-  Assistant raises a **"Reconfigure/reauthenticate"** notification for the Gubbins entry.
-  Mint a fresh API token in Gubbins (Users → an account → API tokens), paste it in, and the
+  Assistant raises a **"Reconfigure/reauthenticate"** notification for the itemGubbins entry.
+  Mint a fresh API token in itemGubbins (Users → an account → API tokens), paste it in, and the
   entry reconnects with its entities and history intact.
 - **Bridge picked up a new IP address.** With mDNS advertising on, nothing to do: the entry is keyed
   on the bridge's own [stable id](../bridge/README.md#the-bridges-stable-identity), not on its
@@ -126,7 +126,7 @@ Neither case needs the entry deleted and re-added.
   history and every automation using them carry on. Home Assistant says *"its existing entry now
   points at the address it answered on"* rather than offering the bridge as a second integration.
 - **Bridge moved to a different host or port** (or mDNS is off). Open *Settings → Devices & services
-  → Gubbins Inventory → ⋮ → **Reconfigure***, and change the host, port and token together.
+  → itemGubbins Inventory → ⋮ → **Reconfigure***, and change the host, port and token together.
   The new details are verified against `GET /health` before they are saved, and the entry
   reloads itself afterwards.
 
@@ -143,12 +143,12 @@ Neither case needs the entry deleted and re-added.
 ### 3. Wire the voice sentences into Assist
 
 Home Assistant's built-in Assist agent needs to know which spoken phrases map to the
-`GubbinsWhereIs` intent. Copy the bundled sentences file into your config:
+`ItemGubbinsWhereIs` intent. Copy the bundled sentences file into your config:
 
 ```
-homeassistant/custom_sentences/en/gubbins.yaml
+homeassistant/custom_sentences/en/itemgubbins.yaml
         ↓ copy to
-<config>/custom_sentences/en/gubbins.yaml
+<config>/custom_sentences/en/itemgubbins.yaml
 ```
 
 Then **restart Home Assistant**. (You can edit that file to add your own phrasings; the
@@ -170,10 +170,10 @@ Assist reads back the bridge's sentence, e.g.
 
 ### 5. (Optional) Use the search service and sensor
 
-**Service** — *Developer Tools → Actions → `gubbins.search`*, or in a script:
+**Service** — *Developer Tools → Actions → `itemgubbins.search`*, or in a script:
 
 ```yaml
-action: gubbins.search
+action: itemgubbins.search
 data:
   query: "ESP32"
   limit: 5
@@ -184,19 +184,19 @@ response_variable: result
 #                            { location_id, location_name, quantity }, ... ] }, ...]
 ```
 
-`location_ids` and `located_matches` are the same shape the `gubbins_item_located` event
+`location_ids` and `located_matches` are the same shape the `itemgubbins_item_located` event
 uses (see step 8), so one template works for both the voice path and a script/dashboard
 path. A bridge that predates location ids still answers — those fields just come back
 empty.
 
-**Sensor** — the integration adds `sensor.gubbins_bridge_inventory_items` (item count), with `ok`
+**Sensor** — the integration adds `sensor.itemgubbins_bridge_inventory_items` (item count), with `ok`
 and `snapshot_generated_at` attributes. Use it on a dashboard, or to alert when the bridge stops
 responding.
 
 > An entry added before the device name dropped the bridge's address keeps the ids it was given
-> (`sensor.gubbins_bridge_<host>_<port>_inventory_items`) — Home Assistant never re-mints an entity
+> (`sensor.itemgubbins_bridge_<host>_<port>_inventory_items`) — Home Assistant never re-mints an entity
 > id, which is what keeps existing automations working. Check *Settings → Devices & services →
-> Gubbins Inventory* for the ids your own install has.
+> itemGubbins Inventory* for the ids your own install has.
 
 **Attention binary sensors** — one per inventory status, alongside the item-count sensor on the
 same device: *Low stock*, *Out of stock*, *On order*, *Expiring soon*, *Warranty expiring*,
@@ -208,7 +208,7 @@ matches, and carries the exact figure as a `count` attribute — so a single ent
 # Notify once more than five things are low.
 triggers:
   - trigger: numeric_state
-    entity_id: binary_sensor.gubbins_bridge_low_stock
+    entity_id: binary_sensor.itemgubbins_bridge_low_stock
     attribute: count
     above: 5
 ```
@@ -217,11 +217,11 @@ The counts are the same ones the app's own inventory filters show. They refresh 
 (they only change when the bridge picks up a new snapshot), and a bridge older than this
 integration simply leaves these entities unavailable — everything else keeps working.
 
-### 6. (Optional) Change stock — `gubbins.adjust_quantity` / `gubbins.adjust_gauge` / `gubbins.transfer_stock`
+### 6. (Optional) Change stock — `itemgubbins.adjust_quantity` / `itemgubbins.adjust_gauge` / `itemgubbins.transfer_stock`
 
 These, and the two loan services in step 7, are the **only** services that *change* inventory, and
 all of them are **off unless you enable writes on the bridge**. Start the bridge with
-`GUBBINS_BRIDGE_ALLOW_WRITES=on` (see
+`ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on` (see
 [`../bridge/README.md`](../bridge/README.md#limited-writes-opt-in)); otherwise they return a clear
 "writes disabled" error and change nothing.
 
@@ -231,16 +231,16 @@ third changes **where** it is.
 
 ```yaml
 # Something counted: check one out of the drawer.
-action: gubbins.adjust_quantity
+action: itemgubbins.adjust_quantity
 data:
-  item_id: "item-esp32"     # the Gubbins record id (find it via gubbins.search)
+  item_id: "item-esp32"     # the itemGubbins record id (find it via itemgubbins.search)
   delta: -1                 # negative = check out, positive = check in
   note: "Taken to the workshop"
 ```
 
 ```yaml
 # Something measured: record 45 g of filament used.
-action: gubbins.adjust_gauge
+action: itemgubbins.adjust_gauge
 data:
   item_id: "item-pla-filament"
   delta: -45                # negative = used, positive = refilled; fractions are fine
@@ -253,7 +253,7 @@ capacity, and refuses the call if the item isn't gauge-tracked.
 
 ```yaml
 # Moving, not changing: five come off the shelf and go into the bin.
-action: gubbins.transfer_stock
+action: itemgubbins.transfer_stock
 data:
   item_id: "item-esp32"
   from_location_id: "loc-shelf-2"   # location ids come from the app, or GET /api/v1/locations
@@ -270,7 +270,7 @@ moves or none of it does; too little at the source is an error rather than a par
 an automation is never left half-done.
 
 The bridge applies any of these through the app's own mutation and writes it back into the synced
-`gubbins-sync.json`, so the PWA merges it conflict-free on its next sync — no bespoke database
+`itemgubbins-sync.json`, so the PWA merges it conflict-free on its next sync — no bespoke database
 write, no drift. (Writes are deliberately **not** wired into the voice intent; a voice
 "check out" automation can call these services explicitly.)
 
@@ -291,13 +291,13 @@ it again is exactly the wrong response.
 # A scale reports what was used. The key is minted ONCE, as a variable...
 - variables:
     attempt_key: "filament-{{ now().timestamp() | int }}"
-- action: gubbins.adjust_gauge
+- action: itemgubbins.adjust_gauge
   data:
     item_id: "item-pla-filament"
     delta: -45
     idempotency_key: "{{ attempt_key }}"    # ...and the same variable is used here...
   continue_on_error: true
-- action: gubbins.adjust_gauge              # ...and again here, by the retry.
+- action: itemgubbins.adjust_gauge              # ...and again here, by the retry.
   data:
     item_id: "item-pla-filament"
     delta: -45
@@ -314,22 +314,22 @@ A write that does time out now reports so plainly, and says the change may alrea
 rather than reading as "could not reach the bridge". A bridge older than this feature ignores the
 key, so passing one is always safe.
 
-### 7. (Optional) Lend and return — `gubbins.check_out` / `gubbins.check_in`
+### 7. (Optional) Lend and return — `itemgubbins.check_out` / `itemgubbins.check_in`
 
 Adjusting a quantity moves a number. A **loan** records *who* has the item and when it is due —
 which is what the **on loan** and **overdue** binary sensors from step 5 are counting, and what
-Gubbins publishes to a calendar. Without these two, an automation could be told a loan was overdue
+itemGubbins publishes to a calendar. Without these two, an automation could be told a loan was overdue
 and had no way to close it; now it can do both ends.
 
-Same `GUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in as step 6. The token's account additionally needs
+Same `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on` opt-in as step 6. The token's account additionally needs
 permission to **lend** (`checkouts:write`) rather than only to adjust stock — the same line the app
 draws between the two.
 
 ```yaml
 # Lend two to a person, due back on a given day.
-action: gubbins.check_out
+action: itemgubbins.check_out
 data:
-  item_id: "item-esp32"        # the Gubbins record id (find it via gubbins.search)
+  item_id: "item-esp32"        # the itemGubbins record id (find it via itemgubbins.search)
   contact_name: "Sam Okafor"   # created if nobody of that name exists yet
   quantity: 2
   due_date: "2026-08-14"       # optional; omit for an open-ended loan
@@ -341,7 +341,7 @@ Supply **exactly one** borrower: `contact_name`, `contact_id`, `project_id` (out
 
 ```yaml
 # It's back. With one loan open, the item id is all you need.
-action: gubbins.check_in
+action: itemgubbins.check_in
 data:
   item_id: "item-esp32"
   note: "Back on the shelf"
@@ -354,7 +354,7 @@ returns the loan (use `response_variable`) if you want to keep its id.
 ```yaml
 # The whole round trip: a button hands the meter to whoever's on shift.
 actions:
-  - action: gubbins.check_out
+  - action: itemgubbins.check_out
     data:
       item_id: "item-multimeter"
       contact_name: "{{ states('input_text.on_shift') }}"
@@ -373,20 +373,20 @@ actions:
 > shifted.
 
 **Chasing an overdue loan.** The **overdue** binary sensor from step 5 is what to trigger on.
-Gubbins also publishes loan due-backs to a
+itemGubbins also publishes loan due-backs to a
 [calendar feed](../bridge/README.md#calendar-subscription), and that event *does* name the loan —
 but only inside its `UID`, and Home Assistant's calendar triggers expose an event's summary,
 description and times, never the `UID`. So neither route hands your automation a loan to close: the
 sensor reports a count and the calendar event a name.
 
 That is usually fine, because `check_in` needs only the `item_id` — which an automation that did
-the lending already holds, and which `gubbins.search` can find otherwise. Trigger on the sensor for
+the lending already holds, and which `itemgubbins.search` can find otherwise. Trigger on the sensor for
 "something is late", and keep the item you care about in the automation itself.
 
-### 8. (Optional) React to a lookup — the `gubbins_item_located` event
+### 8. (Optional) React to a lookup — the `itemgubbins_item_located` event
 
 Every time a voice lookup **resolves to at least one item**, the integration fires
-`gubbins_item_located` on the Home Assistant event bus, in addition to speaking the answer.
+`itemgubbins_item_located` on the Home Assistant event bus, in addition to speaking the answer.
 An automation can then use a plain **event trigger** to do something physical — the usual
 example being to flash the light above the bin the item is in.
 
@@ -400,7 +400,7 @@ answer is unaffected.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `query` | string | What the user asked for (the `{item}` slot, verbatim). |
-| `item_ids` | list of string | Gubbins record id of every matched item. |
+| `item_ids` | list of string | itemGubbins record id of every matched item. |
 | `location_ids` | list of string | Every resolved location id, flattened and deduped. |
 | `matches` | list | One entry per item: `item_id`, `item_name`, and `placements`. |
 | `matches[].placements` | list | `location_id`, `location_name`, `quantity` per place the item sits. |
@@ -430,18 +430,18 @@ matches:
 
 **Worked example — flash the light above the bin**
 
-Keep one plain YAML dictionary mapping a Gubbins location id to the light entity above it,
+Keep one plain YAML dictionary mapping an itemGubbins location id to the light entity above it,
 then flash whichever lights the lookup resolved to. To extend it, add a line to `bin_lights`
 — nothing else changes. (All ids and entities below are made up; use your own.)
 
 ```yaml
-alias: "Gubbins — flash the bin a located item is in"
+alias: "itemGubbins — flash the bin a located item is in"
 mode: restart
 triggers:
   - trigger: event
-    event_type: gubbins_item_located
+    event_type: itemgubbins_item_located
 variables:
-  # Gubbins location id → the light entity above that location.
+  # itemGubbins location id → the light entity above that location.
   bin_lights:
     loc-bin-42: light.bin_42
     loc-shelf-2: light.shelf_2
@@ -489,7 +489,7 @@ Developer Tools, with a picker listing the bridges you have set up.
 
 ```yaml
 # Take one off the workshop shelf, not the household one.
-action: gubbins.adjust_quantity
+action: itemgubbins.adjust_quantity
 data:
   config_entry_id: "01JABCDEF0123456789ABCDEFG"   # the workshop bridge
   item_id: "item-esp32"
@@ -513,7 +513,7 @@ The rules:
 In *Developer Tools → Actions* you pick the bridge by name; switch that call to YAML and you can
 read off the id it filled in, ready to paste into an automation. (It also appears as the
 `config_entry=` parameter in the address bar when you open a bridge's devices from
-*Settings → Devices & services → Gubbins Inventory*.)
+*Settings → Devices & services → itemGubbins Inventory*.)
 
 **Voice lookups have no such field** — nobody says *"where are my drill bits, on the workshop
 bridge"* — so they ask **every** bridge at once and answer from wherever the item actually is:
@@ -523,7 +523,7 @@ bridge"* — so they ask **every** bridge at once and answer from wherever the i
 - Found on neither → the same "couldn't find it" answer as before. A bridge that is unreachable
   doesn't drown out a bridge that answered.
 
-The `gubbins_item_located` event (step 8) is fired **once per bridge that matched**, each carrying
+The `itemgubbins_item_located` event (step 8) is fired **once per bridge that matched**, each carrying
 its own `config_entry_id`, so an automation that flashes a bin's light knows whose bin it is.
 
 ---
@@ -538,24 +538,24 @@ your (private, never-committed) `secrets.yaml`.
 whole header value so the word `Bearer` stays out of `configuration.yaml`:
 
 ```yaml
-gubbins_bridge_token_header: "Bearer <YOUR_TOKEN>"
+itemgubbins_bridge_token_header: "Bearer <YOUR_TOKEN>"
 ```
 
 **2. `configuration.yaml`:**
 
 ```yaml
 rest_command:
-  gubbins_where_is:
+  itemgubbins_where_is:
     url: "http://127.0.0.1:8787/where?q={{ item | urlencode }}"
     method: GET
     headers:
-      Authorization: !secret gubbins_bridge_token_header
+      Authorization: !secret itemgubbins_bridge_token_header
     timeout: 10
 
 intent_script:
-  GubbinsWhereIs:
+  ItemGubbinsWhereIs:
     action:
-      - service: rest_command.gubbins_where_is
+      - service: rest_command.itemgubbins_where_is
         data:
           item: "{{ item }}"
         response_variable: action_response
@@ -565,12 +565,12 @@ intent_script:
               and action_response.content.spoken is defined %}
           {{ action_response.content.spoken }}
         {% else %}
-          Sorry, I couldn't reach the Gubbins inventory bridge just now.
+          Sorry, I couldn't reach the itemGubbins inventory bridge just now.
         {% endif %}
 ```
 
-**3. Sentences** — copy `custom_sentences/en/gubbins.yaml` to
-`<config>/custom_sentences/en/gubbins.yaml` exactly as in Option A, step 3, then restart.
+**3. Sentences** — copy `custom_sentences/en/itemgubbins.yaml` to
+`<config>/custom_sentences/en/itemgubbins.yaml` exactly as in Option A, step 3, then restart.
 
 The custom integration (Option A) is recommended because it keeps the token in HA's
 encrypted entry store (out of YAML entirely), adds graceful typed error handling, and gives
@@ -582,7 +582,7 @@ you the service and sensor too.
 
 If you already run an MQTT broker with Home Assistant (the Mosquitto add-on is the common
 setup), the bridge can publish straight to it and let HA **auto-create the entities** — **no
-`custom_components/gubbins` at all**. This is an *alternative* to Option A, not an addition:
+`custom_components/itemgubbins` at all**. This is an *alternative* to Option A, not an addition:
 pick one. Option A gives you the **voice intent** and the read/write **services**; Option C
 gives you **auto-discovered dashboard sensors** with zero HA-side YAML. (You can run both if
 you want the voice experience *and* the MQTT sensors, but you don't need to.)
@@ -591,24 +591,24 @@ you want the voice experience *and* the MQTT sensors, but you don't need to.)
 [`bridge/README.md` → MQTT publishing](../bridge/README.md#mqtt-publishing-opt-in)):
 
 ```bash
-GUBBINS_BRIDGE_MQTT=on
-GUBBINS_BRIDGE_MQTT_URL=mqtt://127.0.0.1:1883        # your broker
-GUBBINS_BRIDGE_MQTT_USERNAME=<YOUR_MQTT_USERNAME>    # optional
-GUBBINS_BRIDGE_MQTT_PASSWORD=<YOUR_MQTT_PASSWORD>    # optional; .env only
-GUBBINS_BRIDGE_MQTT_DISCOVERY=on                     # publish HA discovery configs
+ITEMGUBBINS_BRIDGE_MQTT=on
+ITEMGUBBINS_BRIDGE_MQTT_URL=mqtt://127.0.0.1:1883        # your broker
+ITEMGUBBINS_BRIDGE_MQTT_USERNAME=<YOUR_MQTT_USERNAME>    # optional
+ITEMGUBBINS_BRIDGE_MQTT_PASSWORD=<YOUR_MQTT_PASSWORD>    # optional; .env only
+ITEMGUBBINS_BRIDGE_MQTT_DISCOVERY=on                     # publish HA discovery configs
 ```
 
-**2. Restart the bridge.** With the MQTT integration configured in Home Assistant, a
-"**Gubbins**" device appears automatically under *Settings → Devices & services → MQTT*, with:
+**2. Restart the bridge.** With the MQTT integration configured in Home Assistant, an
+"**itemGubbins**" device appears automatically under *Settings → Devices & services → MQTT*, with:
 
-- `sensor.gubbins_items_total`, `sensor.gubbins_low_stock_items`,
-  `sensor.gubbins_out_of_stock_items`, `sensor.gubbins_locations_total`;
-- `binary_sensor.gubbins_low_stock` (problem class — `on` whenever anything is low);
-- one `sensor.gubbins_location_<id>` per user location (its live item count).
+- `sensor.itemgubbins_items_total`, `sensor.itemgubbins_low_stock_items`,
+  `sensor.itemgubbins_out_of_stock_items`, `sensor.itemgubbins_locations_total`;
+- `binary_sensor.itemgubbins_low_stock` (problem class — `on` whenever anything is low);
+- one `sensor.itemgubbins_location_<id>` per user location (its live item count).
 
 All of these track the bridge's retained state topics and go **unavailable** if the bridge
-stops (an MQTT Last-Will flips `gubbins/status` to `offline`). The exact topics/payloads and
-the `GUBBINS_BRIDGE_MQTT_*` variables are documented in
+stops (an MQTT Last-Will flips `itemgubbins/status` to `offline`). The exact topics/payloads and
+the `ITEMGUBBINS_BRIDGE_MQTT_*` variables are documented in
 [`bridge/README.md`](../bridge/README.md#mqtt-publishing-opt-in). Nothing here needs the bridge's
 bearer token — MQTT auth is your broker's username/password, kept in the bridge `.env` only.
 
@@ -623,10 +623,10 @@ is installed:
 # configuration.yaml
 sensor:
   - platform: rest
-    name: Gubbins inventory items
+    name: itemGubbins inventory items
     resource: "http://127.0.0.1:8787/health"
     headers:
-      Authorization: !secret gubbins_bridge_token_header
+      Authorization: !secret itemgubbins_bridge_token_header
     value_template: "{{ value_json.itemCount }}"
     json_attributes:
       - snapshotGeneratedAt
@@ -650,7 +650,7 @@ verify end-to-end against a snapshot of your own:
 
    ```bash
    # from the repo root
-   GUBBINS_SNAPSHOT_PATH=/path/to/your/gubbins-sync.json \
+   ITEMGUBBINS_SNAPSHOT_PATH=/path/to/your/itemgubbins-sync.json \
    node bridge/serve.mjs
    ```
 
@@ -667,51 +667,51 @@ verify end-to-end against a snapshot of your own:
 3. **Configure the integration** (Option A) with host `127.0.0.1`, port `8787`, and the token
    you created. The form should save without error (this exercises `/health` + auth).
 
-4. **Wire the sentences** (copy `custom_sentences/en/gubbins.yaml`, restart HA).
+4. **Wire the sentences** (copy `custom_sentences/en/itemgubbins.yaml`, restart HA).
 
 5. **Ask Assist** *"Where are my …?"* for something in your inventory — you should hear the
    bridge's sentence back, e.g. *"Your M3 x 10 Hex Bolt is in Drawer A — 42 in stock."* Ask
    about an item stocked in two places for the multi-location phrasing.
 
 6. **Failure paths** (should speak a friendly line, never a stack trace):
-   - Stop the bridge, ask again → *"Sorry, I couldn't reach the Gubbins inventory bridge
+   - Stop the bridge, ask again → *"Sorry, I couldn't reach the itemGubbins inventory bridge
      just now."*
-   - Revoke the token in Gubbins (Users → the account → API tokens), let it sync, and ask
-     again → *"Sorry, the Gubbins inventory bridge rejected my access token…"*
+   - Revoke the token in itemGubbins (Users → the account → API tokens), let it sync, and ask
+     again → *"Sorry, the itemGubbins inventory bridge rejected my access token…"*
 
-7. **(Optional) Writes — `gubbins.adjust_quantity` / `gubbins.adjust_gauge`.** Copy the snapshot
+7. **(Optional) Writes — `itemgubbins.adjust_quantity` / `itemgubbins.adjust_gauge`.** Copy the snapshot
    somewhere writable and restart the bridge with writes enabled (so the original stays
    unmodified):
 
    ```bash
-   cp /path/to/your/gubbins-sync.json /tmp/gubbins-sync.json
-   GUBBINS_SNAPSHOT_PATH=/tmp/gubbins-sync.json \
-   GUBBINS_BRIDGE_ALLOW_WRITES=on \
+   cp /path/to/your/itemgubbins-sync.json /tmp/itemgubbins-sync.json
+   ITEMGUBBINS_SNAPSHOT_PATH=/tmp/itemgubbins-sync.json \
+   ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on \
    node bridge/serve.mjs
    ```
 
-   Then call *Developer Tools → Actions → `gubbins.adjust_quantity`* with the `item_id` of a
+   Then call *Developer Tools → Actions → `itemgubbins.adjust_quantity`* with the `item_id` of a
    discrete item and `delta: -2`. Its quantity drops by two (re-run the `where` curl to
-   confirm), `/tmp/gubbins-sync.json` gains a `QUANTITY_CHANGE` activity-log entry, and that
+   confirm), `/tmp/itemgubbins-sync.json` gains a `QUANTITY_CHANGE` activity-log entry, and that
    entry is attributed to **the account whose token you used**. Repeat with
-   `gubbins.adjust_gauge` against a measured consumable — its gauge drops by the amount you
+   `itemgubbins.adjust_gauge` against a measured consumable — its gauge drops by the amount you
    send, and calling it against a *counted* item is refused with a clear message rather than
    silently doing something else. With writes **off** (the default), both services error with
-   *"The Gubbins bridge has writes disabled…"* and nothing changes.
+   *"The itemGubbins bridge has writes disabled…"* and nothing changes.
 
-8. **(Optional) Loans — `gubbins.check_out` / `gubbins.check_in`.** With the same
-   writes-enabled bridge running, call *Developer Tools → Actions → `gubbins.check_out`* with a
+8. **(Optional) Loans — `itemgubbins.check_out` / `itemgubbins.check_in`.** With the same
+   writes-enabled bridge running, call *Developer Tools → Actions → `itemgubbins.check_out`* with a
    discrete `item_id`, `contact_name: Test Borrower` and `quantity: 1`. The item's quantity drops
    by one, the **on loan** binary sensor turns on at its next refresh, and the response (tick
-   *"Return response data"*) carries the loan with its id. Call `gubbins.check_in` with just the
+   *"Return response data"*) carries the loan with its id. Call `itemgubbins.check_in` with just the
    same `item_id` — the quantity comes back and the loan closes. Calling `check_in` again is
    refused with *"This item is not currently checked out."*, and a `check_out` with no borrower
    at all is refused with *"A checkout needs a borrower…"* — both the app's own wording, so the
-   reason is the same one you would see in Gubbins itself.
+   reason is the same one you would see in itemGubbins itself.
 
-9. **(Optional) Moving stock — `gubbins.transfer_stock`.** Pick an item that sits in two places
+9. **(Optional) Moving stock — `itemgubbins.transfer_stock`.** Pick an item that sits in two places
    (its `placements` in `GET /api/v1/items/<id>` show the split) and call
-   *Developer Tools → Actions → `gubbins.transfer_stock`* with both location ids and a quantity
+   *Developer Tools → Actions → `itemgubbins.transfer_stock`* with both location ids and a quantity
    the source actually holds. The response's `placements` show the units on the other side and the
    item's total unchanged. Ask for more than the source holds and it is refused with *"Not enough
    stock at the source location to transfer…"* — and nothing moves, so a failed transfer never
@@ -729,35 +729,35 @@ To exercise the mDNS / zeroconf path end-to-end (HA isn't unit-testable here):
    subnet — mDNS is link-local and does not cross routed networks):
 
    ```bash
-   GUBBINS_SNAPSHOT_PATH=bridge/src/fixtures/synthetic-snapshot.json \
-   GUBBINS_BRIDGE_HOST=0.0.0.0 \
-   GUBBINS_BRIDGE_MDNS=on \
+   ITEMGUBBINS_SNAPSHOT_PATH=bridge/src/fixtures/synthetic-snapshot.json \
+   ITEMGUBBINS_BRIDGE_HOST=0.0.0.0 \
+   ITEMGUBBINS_BRIDGE_MDNS=on \
    node bridge/serve.mjs
-   # logs: mDNS advertising "Gubbins Bridge" on 224.0.0.251:5353.
+   # logs: mDNS advertising "itemGubbins Bridge" on 224.0.0.251:5353.
    ```
 
 2. *(Optional)* confirm the advertisement from another machine on the LAN — e.g.
-   `avahi-browse -r _gubbins._tcp` (Linux) or `dns-sd -B _gubbins._tcp` (macOS). You should
-   see the `Gubbins Bridge` instance with a TXT record of `path=/api/v1`, `api=v1`,
+   `avahi-browse -r _itemgubbins._tcp` (Linux) or `dns-sd -B _itemgubbins._tcp` (macOS). You should
+   see the `itemGubbins Bridge` instance with a TXT record of `path=/api/v1`, `api=v1`,
    `version=…`, `id=…` (the bridge's
    [stable id](../bridge/README.md#the-bridges-stable-identity)) — and **no token**.
 
-3. In Home Assistant, open **Settings → Devices & services**. Within a minute a **Gubbins
+3. In Home Assistant, open **Settings → Devices & services**. Within a minute an **itemGubbins
    Inventory** discovered card should appear. Click **Configure**; the host/port are
-   pre-filled — enter the token you minted in Gubbins to finish.
+   pre-filled — enter the token you minted in itemGubbins to finish.
 
 > If no card appears, mDNS is likely blocked between the two hosts (VLAN, Wi-Fi client
 > isolation, or HA OS without the discovery add-on). Fall back to **Add integration →
-> Gubbins Inventory** and type the host/port manually — the result is identical.
+> itemGubbins Inventory** and type the host/port manually — the result is identical.
 
 ---
 
 ## Security & privacy
 
 - **Read-only by default; five opt-in writes.** The integration issues `GET` requests for every
-  read. The only exceptions are `gubbins.adjust_quantity`, `gubbins.adjust_gauge`,
-  `gubbins.transfer_stock`, `gubbins.check_out` and `gubbins.check_in`, which work only when *you*
-  start the bridge with `GUBBINS_BRIDGE_ALLOW_WRITES=on`; even then the bridge applies the change
+  read. The only exceptions are `itemgubbins.adjust_quantity`, `itemgubbins.adjust_gauge`,
+  `itemgubbins.transfer_stock`, `itemgubbins.check_out` and `itemgubbins.check_in`, which work only when *you*
+  start the bridge with `ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on`; even then the bridge applies the change
   through the app's own mutation and syncs it back conflict-free — no SQL is string-built. With
   writes off (the default) all five error and change nothing. Nothing can be renamed or deleted through any of them; the
   one thing they can *create* is a contact, when you lend to a name that matches nobody — exactly
@@ -782,29 +782,29 @@ there; the voice sentences and this guide stay under `homeassistant/`.
 target. JSON carries no comments, so the reason is recorded here: HACS tracks a repository by its
 published releases *or*, failing that, by the head of its default branch. A download pinned to
 the branch reports an update after every commit — including the many that never touch
-`custom_components/gubbins/`. Every deploy publishes a release (see
+`custom_components/itemgubbins/`. Every deploy publishes a release (see
 [`../.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)), so a version is always
 there to pick instead.
 
 ```
 (repository root)
   hacs.json                                  # HACS metadata (must be at the repo root)
-  custom_components/gubbins/                 # the integration (must be at the repo root)
+  custom_components/itemgubbins/                 # the integration (must be at the repo root)
     manifest.json                            # integration metadata (HACS-compatible)
     const.py                                 # domain + config keys
     api.py                                   # thin HTTP client (reads + the opt-in writes)
     bridge_id.py                             # how a bridge is identified: its stable id, never its address
-    __init__.py                              # setup: client, coordinators, intent, gubbins.search + the write services
+    __init__.py                              # setup: client, coordinators, intent, itemgubbins.search + the write services
     coordinator.py                           # /health and /api/v1/status polling coordinators (health drives reauth when the token is rejected)
     config_flow.py                           # UI config flow: manual host/port/token, zeroconf discovery, reauth + reconfigure (all verify /health)
-    intent.py                                # GubbinsWhereIs conversation intent handler
+    intent.py                                # ItemGubbinsWhereIs conversation intent handler
     entity.py                                # the shared device descriptor every entity belongs to
     sensor.py                                # optional /health item-count sensor
     binary_sensor.py                         # one attention binary sensor per inventory status
-    services.yaml                            # schemas for gubbins.search and the five write services
+    services.yaml                            # schemas for itemgubbins.search and the five write services
     strings.json / translations/en.json      # UI text
 
 homeassistant/
-  custom_sentences/en/gubbins.yaml           # voice sentences → copy to <config>/custom_sentences/en/
+  custom_sentences/en/itemgubbins.yaml           # voice sentences → copy to <config>/custom_sentences/en/
   README.md                                  # this file
 ```

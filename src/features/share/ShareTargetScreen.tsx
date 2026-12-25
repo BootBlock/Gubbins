@@ -13,7 +13,7 @@ import { readShare, clearShare } from './share-inbox';
 
 /**
  * Web Share Target landing screen (plan EI-4). Reached after the service worker
- * ({@link ../../sw}) captured a "Share to Gubbins" POST, stashed it, and redirected here with a
+ * ({@link ../../sw}) captured a "Share to itemGubbins" POST, stashed it, and redirected here with a
  * one-shot `share` id. It reads the stash back, maps it to add-item draft seed values with the
  * pure {@link ./share-draft} mapping, and opens the **reviewable** add-item dialog pre-filled — the
  * user always confirms, so a share is never auto-committed. Opened without a valid id (or after the
@@ -48,7 +48,7 @@ export function ShareTargetScreen({ shareId }: { shareId?: string }) {
   return (
     <LandingScaffold
       icon={<PackageIcon />}
-      title="Add to Gubbins"
+      title="Add to itemGubbins"
       message={
         ready ? 'Review the shared details and confirm to add the item.' : 'Preparing your shared item…'
       }

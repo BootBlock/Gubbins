@@ -3,7 +3,7 @@
  * server, over the SYNTHETIC fixture (invented parts and locations, no real or personal data).
  *
  * The point of these is the *posture*: with the capability not wired — which is what
- * `GUBBINS_BRIDGE_LOOKUP_EVENTS` unset produces, including when `GUBBINS_BRIDGE_EVENTS=on` has
+ * `ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS` unset produces, including when `ITEMGUBBINS_BRIDGE_EVENTS=on` has
  * lit up the rest of the event machinery — a lookup must publish **nothing at all**.
  */
 import { readFile } from 'node:fs/promises';
@@ -38,7 +38,7 @@ afterAll(async () => {
 async function startServer(lookup?: LookupObserver) {
   const server = createBridgeServer({
     getState: () => state,
-    // The SSE capability is deliberately ON here: it is the "GUBBINS_BRIDGE_EVENTS=on" posture,
+    // The SSE capability is deliberately ON here: it is the "ITEMGUBBINS_BRIDGE_EVENTS=on" posture,
     // and lookup events must still be absent unless their own observer is wired.
     events: createSseHub({ heartbeatMs: 0 }),
     lookup,
@@ -60,7 +60,7 @@ function get(baseUrl: string, path: string): Promise<Response> {
 describe('lookup.resolved — default off', () => {
   it('emits nothing for /where or /api/v1/where when no observer is wired', async () => {
     const events: LookupEvent[] = [];
-    // No `lookup` passed — exactly what an unset GUBBINS_BRIDGE_LOOKUP_EVENTS produces, even with
+    // No `lookup` passed — exactly what an unset ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS produces, even with
     // the event stream itself enabled above.
     const { baseUrl, stop } = await startServer();
     try {

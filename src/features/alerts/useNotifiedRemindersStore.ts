@@ -9,7 +9,7 @@
  * notifies again) and the set stays bounded — then hands back the reconciled set to `replace`.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 interface NotifiedRemindersStore {
@@ -34,7 +34,7 @@ export const useNotifiedRemindersStore = create<NotifiedRemindersStore>()(
       clear: () => set({ notifiedIds: new Set<string>() }),
     }),
     {
-      name: 'gubbins:notified-reminders',
+      name: 'itemgubbins:notified-reminders',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -1,7 +1,7 @@
 # Security policy
 
-Gubbins is a local-first application: your inventory data lives in your own browser — or on
-your own machine when you run the optional bridge — and there is no Gubbins-operated server
+itemGubbins is a local-first application: your inventory data lives in your own browser — or on
+your own machine when you run the optional bridge — and there is no itemGubbins-operated server
 holding your data. Even so, security reports are very welcome.
 
 ## Reporting a vulnerability
@@ -10,7 +10,7 @@ holding your data. Even so, security reports are very welcome.
 
 Use GitHub's private vulnerability reporting:
 
-1. Open the [Security tab](https://github.com/BootBlock/Gubbins/security) of this repository.
+1. Open the [Security tab](https://github.com/BootBlock/itemGubbins/security) of this repository.
 2. Click **Report a vulnerability**.
 3. Describe the issue, its impact, and the steps to reproduce it.
 

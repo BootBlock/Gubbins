@@ -147,7 +147,7 @@ export function RelationsEditor({ item }: { item: Item }) {
               '- **Is an accessory for** / **Has accessory** — an add-on and the thing it fits.\n' +
               '- **Is a spare for** / **Has spare** — a replacement part and what it replaces.\n\n' +
               'Relationships are **reciprocal** — the link also shows on the other item. ' +
-              '**Requires** is the only one Gubbins acts on: checking the item out or adding it ' +
+              '**Requires** is the only one itemGubbins acts on: checking the item out or adding it ' +
               'to a project offers to bring its prerequisites along.'
             }
           />

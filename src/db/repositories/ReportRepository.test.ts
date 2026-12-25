@@ -160,7 +160,7 @@ describe('ReportRepository', () => {
     });
 
     it('refuses a preferred supplier cost quoted in another currency (issue #284)', async () => {
-      // Gubbins holds no exchange rates, so ¥9,800 cannot become a £ figure. Adding it as
+      // itemGubbins holds no exchange rates, so ¥9,800 cannot become a £ figure. Adding it as
       // "9800" would overstate this line by ~£9,750 — the report must leave it out instead.
       const gbp = new ReportRepository(driver, { resolveBaseCurrency: () => 'GBP' });
       const shelf = await locations.create({ name: 'Shelf A' });
@@ -2226,7 +2226,7 @@ describe('ReportRepository', () => {
     });
 
     it('excludes a purchase order priced in another currency, and reports the count (issue #285)', async () => {
-      // Gubbins holds no exchange rates, so a $500 order and a £500 order are not £1,000 —
+      // itemGubbins holds no exchange rates, so a $500 order and a £500 order are not £1,000 —
       // in the headline, nor in the by-supplier and by-category totals that recompose it.
       const gbp = new ReportRepository(driver, { resolveBaseCurrency: () => 'GBP' });
       await driver.execute("INSERT INTO categories (id, name) VALUES ('cat-r', 'Resistors');");

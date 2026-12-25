@@ -1,4 +1,4 @@
-# Gubbins — working conventions
+# itemGubbins — working conventions
 
 These rules apply to every agent and every change. Where a rule names a *memory note*, open that
 note before you do that kind of work: it holds the detail this file leaves out.
@@ -120,7 +120,7 @@ commit the lockfile it writes. Never hand-edit the lockfile or commit one from a
 
 ## Actioning a GitHub issue
 
-A Gubbins issue URL, `#<id>` or "issue <id>" with no other instruction asks you to action that
+An itemGubbins issue URL, `#<id>` or "issue <id>" with no other instruction asks you to action that
 issue end to end, landing and closing it with no pause for approval. Read the memory note
 *Actioning a Gubbins issue end to end* first. If the message only asks for discussion, answer.
 

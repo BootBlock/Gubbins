@@ -46,7 +46,7 @@ function normaliseToken(value: string): string {
 /**
  * The normalised path segments of the attempted path, most-specific (deepest) first — every
  * part that could name the intended page. Strips the app's base path, then splits on `/`
- * (`/Gubbins/foo/bar` → `['bar', 'foo']`), dropping empties. Ordered deepest-first because the
+ * (`/itemGubbins/foo/bar` → `['bar', 'foo']`), dropping empties. Ordered deepest-first because the
  * leaf is the likeliest target, but every segment is kept so a mistyped *nested* path
  * (`/inventory/99999`) can still match on the real page named earlier in it. Empty when the
  * path carries no segment (e.g. the bare base path).

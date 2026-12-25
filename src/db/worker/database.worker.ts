@@ -14,9 +14,17 @@
  */
 import { createLocalDriver } from './local-driver';
 import { executeTransaction, type TransactionConnection } from './transaction';
-import { bootstrapDatabase, readDiagnostics, type BootstrapResult } from './sqlite-bootstrap';
+import {
+  bootstrapDatabase,
+  checkLegacyAdoption,
+  locateDatabaseHere,
+  openFormerCopy,
+  readDiagnostics,
+  type BootstrapResult,
+} from './sqlite-bootstrap';
 import { readDatabaseFile, wipeDatabaseFiles, writeDatabaseFile } from './db-file-store';
 import { verifySqliteBinary } from './verify-binary';
+import { buildOf, type StartPlan } from '../db-storage';
 import { DbError } from '../errors';
 import { runSnapshotMerge, type SnapshotMergeRequest, type SnapshotMergeResult } from '@/features/sync/merge';
 import type { BindingSpec } from '@sqlite.org/sqlite-wasm';
@@ -27,6 +35,8 @@ const scope = globalThis as unknown as DedicatedWorkerGlobalScope;
 
 let boot: BootstrapResult | null = null;
 let bootPromise: Promise<BootstrapResult> | null = null;
+/** Stands in for {@link boot} while the database is still the former build's: see {@link openFor}. */
+let formerCopy: BootstrapResult | null = null;
 
 /** Strictly ordered processing chain (spec §2.2.4). */
 let queue: Promise<void> = Promise.resolve();
@@ -67,6 +77,12 @@ async function dispatch(request: DbRequest): Promise<unknown> {
   if (request.kind === 'readDatabaseFile') {
     return readDatabaseFile();
   }
+  if (request.kind === 'checkLegacyAdoption') {
+    return checkLegacyAdoption(request.hadDatabase);
+  }
+  if (request.kind === 'findDatabaseBuild') {
+    return buildOf(await locateDatabaseHere());
+  }
   if (request.kind === 'writeDatabaseFile') {
     closeConnection();
     return writeDatabaseFile(request.bytes);
@@ -77,7 +93,7 @@ async function dispatch(request: DbRequest): Promise<unknown> {
     return null;
   }
 
-  const active = await ensureBoot();
+  const active = await openFor(request);
 
   switch (request.kind) {
     case 'init':
@@ -104,19 +120,37 @@ async function dispatch(request: DbRequest): Promise<unknown> {
  * whether the database ever opened.
  */
 function closeConnection(): void {
-  const open = boot;
+  const open = [boot, formerCopy];
   // Cleared unconditionally, not just when a connection existed: a *failed* boot latches its
   // rejection in `bootPromise`, and replacing the database file is exactly the fix that should
   // let the next request try again.
   boot = null;
   bootPromise = null;
-  open?.db.close();
+  formerCopy = null;
+  for (const each of open) each?.db.close();
 }
 
-function ensureBoot(): Promise<BootstrapResult> {
+/**
+ * The connection for a request. **Only `init` adopts a database** from before the rename, because the
+ * photos must move first (see `useDatabaseBoot`). Anything else that comes while there is one to adopt
+ * is a rescue after the start refused it, and reads a copy.
+ */
+async function openFor(request: DbRequest): Promise<BootstrapResult> {
+  if (boot) return boot;
+  if (request.kind === 'init') {
+    formerCopy?.db.close();
+    formerCopy = null;
+    return ensureBoot(request.expected);
+  }
+  formerCopy ??= await openFormerCopy();
+  return formerCopy ?? ensureBoot();
+}
+
+/** Without `expected`, which only `init` has, no database is adopted. */
+function ensureBoot(expected?: StartPlan): Promise<BootstrapResult> {
   if (boot) return Promise.resolve(boot);
   if (!bootPromise) {
-    bootPromise = bootstrapDatabase().then((result) => {
+    bootPromise = bootstrapDatabase(expected).then((result) => {
       boot = result;
       return result;
     });

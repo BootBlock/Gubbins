@@ -2,7 +2,7 @@
  * Permission registry — the single source of truth for what may be permitted
  * (issue #79, plan §2.3).
  *
- * Every permission key in Gubbins is declared here, once, as a `<subject>:<action>` pair.
+ * Every permission key in itemGubbins is declared here, once, as a `<subject>:<action>` pair.
  * The pure engine (`permissions.ts`), the built-in roles (`builtin-roles.ts`), the
  * repository guards and the phase-4 admin UI all hang off this list — the same "one SSOT
  * record + pure maths over it" seam as `feature-registry.ts` and `nav-destinations.ts`.
@@ -137,7 +137,7 @@ const PERMISSION_KEY_SET: ReadonlySet<string> = new Set<string>(PERMISSION_KEYS)
  * A **grant** is what a role actually stores, and is broader than a single key so that a
  * role does not silently fall behind the registry:
  *
- * - `'*'` — everything, including subjects added by a later version of Gubbins.
+ * - `'*'` — everything, including subjects added by a later version of itemGubbins.
  * - `'<subject>:*'` — every action on one subject, present and future.
  * - a plain {@link PermissionKey}.
  *
@@ -160,7 +160,7 @@ export function isPermissionKey(value: string): value is PermissionKey {
  * global wildcard.
  *
  * A grant read back from `roles.permissions` may legitimately be *unrecognised*: a peer
- * running a newer Gubbins can sync a role holding a key this build has never heard of.
+ * running a newer itemGubbins can sync a role holding a key this build has never heard of.
  * Unrecognised grants are preserved on write and simply never match on read, so
  * round-tripping a role through an older device does not quietly strip permissions from it.
  */

@@ -26,7 +26,7 @@ import { ScannerViewfinder } from './ScannerViewfinder';
  * {@link ScannerOverlay}: instead of resolving the code to an inventory item and offering
  * scan→act, a decoded barcode is simply returned to the caller and the dialog closes.
  *
- * A scanned Gubbins QR label (an item/location deep-link) is politely rejected — it is not
+ * A scanned itemGubbins QR label (an item/location deep-link) is politely rejected — it is not
  * a product barcode. A manual-entry box is always available as the graceful fallback for
  * browsers without a live-scan engine (§6.6), exactly as the overlay provides.
  */
@@ -106,16 +106,16 @@ function BarcodeScanDialogInner({
     (raw: string) => {
       if (capturedRef.current) return;
       const code = parseScannedCode(raw);
-      // A Gubbins item/location QR label is not a product barcode — say so rather than
+      // An itemGubbins item/location QR label is not a product barcode — say so rather than
       // dropping its deep-link URL into the barcode field.
       if (code?.kind === 'item' || code?.kind === 'location') {
-        setNotice('That’s a Gubbins label — scan the product’s own barcode instead.');
+        setNotice('That’s an itemGubbins label — scan the product’s own barcode instead.');
         return;
       }
       // A marketing QR / website link (a `wa.me/…` code, a contact card, …) is not a product
       // barcode (issue #59). Never capture its URL into the field. An openable http(s) link
       // pauses the view and offers to open it; any other structured payload just says plainly it
-      // isn't a barcode (like the Gubbins-label branch — the live view keeps scanning).
+      // isn't a barcode (like the itemGubbins-label branch — the live view keeps scanning).
       if (!code && isStructuredQrPayload(raw)) {
         const link = asOpenableLink(raw);
         if (link) {

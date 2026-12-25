@@ -1,6 +1,6 @@
-# Review rules: Gubbins
+# Review rules: itemGubbins
 
-The global `auto-review` skill reads this file at its step 2. It holds only what is Gubbins's own:
+The global `auto-review` skill reads this file at its step 2. It holds only what is itemGubbins's own:
 the documents to collect, the compliance checklist, lane 8's brief, the known instances of checks A
 to H, where definitions hide, and this project's false positives. The lanes, levels, steps and the
 general checks are the skill's.
@@ -45,7 +45,7 @@ Quote the `CLAUDE.md` rule broken. The rules most worth checking:
 
 ## Lane 8: the project's failure mode
 
-Not required below `ultra`. Gubbins is a **public** repository holding a user's **only** copy of
+Not required below `ultra`. itemGubbins is a **public** repository holding a user's **only** copy of
 their inventory, so it can least afford a leak and lost data. Build a concrete scenario against
 the diff and check it against the code:
 
@@ -62,7 +62,7 @@ Report with category `data-leak` or `data-loss`.
 ## Known instances of checks A to H
 
 - **A. Phantom surface:** an unknown Tailwind utility emits no CSS and no error; a `t('key')`
-  absent from `en.json`; a `gubbins:` storage key not in `src/lib/storage-keys.ts`; a Lucide glyph
+  absent from `en.json`; an `itemgubbins:` storage key not in `src/lib/storage-keys.ts`; a Lucide glyph
   name that is not exported; an npm script, route or bridge endpoint (`bridge/openapi.yaml`) that
   does not exist.
 - **B. Half-applied parallel edit:** a key in `en.json` but not `de.json`; an accent added to
@@ -97,7 +97,7 @@ string-keyed lookups (i18n keys, storage keys, registries), dynamic `import()`, 
 (`custom_components/`, `homeassistant/`), and the tokens in `src/styles/index.css` that Tailwind
 turns into utilities.
 
-## False positives specific to Gubbins
+## False positives specific to itemGubbins
 
 - Type suppressions and loose types in test files, mocks and fixtures, where they are idiomatic.
 - Google Drive sync on the OAuth implicit flow: deliberate (*Google drive OAuth implicit flow*).

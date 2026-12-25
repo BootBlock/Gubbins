@@ -24,7 +24,7 @@ export interface ReorderSupplierPart {
   /**
    * The ISO-4217 code this supplier quotes the part in; `null`/absent means the base currency
    * (the `supplier_parts.currency` convention). Carried because {@link unitCost} is a bare
-   * number that means nothing without it — Gubbins holds no exchange rates, so a foreign quote
+   * number that means nothing without it — itemGubbins holds no exchange rates, so a foreign quote
    * is labelled and kept apart rather than added to a base-currency figure (issue #569).
    */
   readonly currency?: string | null;

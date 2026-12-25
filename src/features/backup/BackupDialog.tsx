@@ -28,6 +28,8 @@ import { estimateStorage } from '@/features/storage/storage-api';
 import { useConfirmSaved } from '@/components/useConfirmSaved';
 import { prepareSave } from '@/lib/save-file';
 import { useT } from '@/features/i18n';
+import { describeMissedParts, isPartial } from '@/app/error/restore-shortfall';
+import { requireReload } from '@/app/error/useRestoredStore';
 import { can } from '@/features/users/permissions';
 import { useSessionStore } from '@/state/stores/useSessionStore';
 import { BACKUP_FILE_KIND, backupFilename, createBackup, type BackupResult } from './build-backup';
@@ -363,6 +365,7 @@ function RestorePanel({
    */
   readonly mayReplace: boolean;
 }) {
+  const t = useT();
   const fmt = useFormatters();
   const fileRef = useRef<HTMLInputElement>(null);
   const modeName = useId();
@@ -465,7 +468,7 @@ function RestorePanel({
       if (mode === 'replace') {
         // Reserved here, inside the click: the picker that can confirm a save needs the user
         // gesture, and building the zip below takes far longer than that gesture survives.
-        const saver = await prepareSave(backupFilename('gubbins-restore-point'), BACKUP_FILE_KIND);
+        const saver = await prepareSave(backupFilename('itemgubbins-restore-point'), BACKUP_FILE_KIND);
         if (!saver) {
           // The user closed the save dialog. That is an answer — nothing is restored.
           setBusy(false);
@@ -499,17 +502,21 @@ function RestorePanel({
       }
 
       const outcome = await restoreBackup(parsed, mode, settingGroups);
-      // A restore that could not write every image still *happened*: the data has committed and
+      // A restore that could not write every image or setting still *happened*: the data has committed and
       // the old data is gone, so this is a partial success said in a warning voice — never an
       // error, which would send the user looking for records that are no longer there (#639).
       const notice: RestoreNotice = {
-        message: outcome.message,
-        tone: outcome.imagesMissed > 0 ? 'warning' : 'info',
+        message: [outcome.message, ...describeMissedParts(t, outcome)].join(' '),
+        tone: isPartial(outcome) ? 'warning' : 'info',
       };
       if (outcome.reloadRequired) {
         rememberRestoreNotice(notice); // survives the reload, shown on the Sync screen
-        location.reload();
-        return; // page navigates away
+        if (outcome.unfinished) {
+          requireReload(outcome); // the reload page takes the place of the app
+        } else {
+          location.reload();
+        }
+        return;
       }
       onRestored?.(notice);
       onClose();
@@ -534,7 +541,7 @@ function RestorePanel({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Restore from a Gubbins backup (<code className="rounded bg-secondary/60 px-1">.zip</code>).
+        Restore from an itemGubbins backup (<code className="rounded bg-secondary/60 px-1">.zip</code>).
       </p>
 
       <input
@@ -560,7 +567,7 @@ function RestorePanel({
             <p className="font-medium text-foreground">{file?.name}</p>
             <p className="text-muted-foreground">
               {parsed.manifest
-                ? `Created ${new Date(parsed.manifest.createdAt).toLocaleString()} · Gubbins ${parsed.manifest.appVersion}`
+                ? `Created ${new Date(parsed.manifest.createdAt).toLocaleString()} · itemGubbins ${parsed.manifest.appVersion}`
                 : 'Backup (data only).'}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -584,8 +591,8 @@ function RestorePanel({
               value="merge"
               checked={mode === 'merge'}
               onChange={() => resetMode('merge')}
-              label="Merge into current data"
-              hint="Add and update records from the backup; keep anything you've added since. Non-destructive."
+              label={t('backup.merge.label')}
+              hint={t('backup.merge.hint')}
               disabled={busy}
             />
             {mayReplace ? (
@@ -667,7 +674,7 @@ function RestorePanel({
                   </>
                 ) : (
                   <>
-                    <p>This adds and updates records from the backup.</p>
+                    <p>{t('backup.merge.confirm')}</p>
                     {quota && !quota.willFit ? (
                       <p className="font-medium" data-testid="restore-quota-warning">
                         This backup (~{fmt.bytes(quota.incomingBytes)}) may not fit in the storage still

@@ -288,7 +288,7 @@ describe('an observed out-of-space failure', () => {
     expect(useStorageStore.getState().tier).toBe('warning');
   });
 
-  it('is released once headroom measurably returns — space freed outside Gubbins', async () => {
+  it('is released once headroom measurably returns — space freed outside itemGubbins', async () => {
     // Nothing inside the app can write while the Hard Stop holds, so without this the user who
     // clears space on the *device* — where the padded estimate never showed pressure in the first
     // place — would have no way out of it.

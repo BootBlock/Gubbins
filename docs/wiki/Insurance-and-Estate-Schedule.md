@@ -1,7 +1,7 @@
 # Insurance & estate schedule
 
 When you need a formal record of what you own and what it's worth — for an **insurer**, a
-**claim**, or an **estate** — Gubbins produces a printable, room-by-room **schedule** with
+**claim**, or an **estate** — itemGubbins produces a printable, room-by-room **schedule** with
 replacement values and totals.
 
 **Where to find it:** the **Reports** screen.
@@ -39,7 +39,7 @@ mistaken for the whole room. The room's own subtotal is always its full subtotal
 
 ## Values reflect today's worth
 
-Each line is valued through Gubbins' valuation logic: an item with a manual
+Each line is valued through itemGubbins' valuation logic: an item with a manual
 **[[current value|Current-Value-and-Revaluation]]** is scheduled at *today's* worth, and the rest
 fall back to a unit cost, then a base-currency supplier price, then purchase price less
 [[depreciation|Warranty-and-Depreciation]]. So an appreciating collectible is listed at its real
@@ -47,7 +47,7 @@ replacement cost, not an out-of-date purchase figure, and an old tool priced onl
 years ago is listed at its book value rather than left at nothing.
 
 > **⚠️ Heads-up**
-> The grand total is in your **base currency**, and Gubbins never converts between currencies. If
+> The grand total is in your **base currency**, and itemGubbins never converts between currencies. If
 > an item's only price comes from a supplier who quotes in a different currency, it can't be added
 > to the total, so it is **left out** — and a notice at the top of the schedule says how many items
 > that applies to. The notice prints with the document, so an insurer or executor can see it too.
@@ -72,7 +72,7 @@ a time, the button first loads *every* remaining page — you'll see its progres
 the complete schedule. That is what makes the printed document trustworthy: what comes out is always
 the whole schedule, never the page you happened to be on.
 
-If you print straight from your browser instead (Ctrl+P, or the browser's own menu), Gubbins prints
+If you print straight from your browser instead (Ctrl+P, or the browser's own menu), itemGubbins prints
 a **summary** — one line per room with its item count and subtotal, plus the grand total — headed
 *"Summary — room subtotals only"*. It's a useful short document in its own right, and it can never
 be mistaken for the full schedule.
@@ -80,12 +80,12 @@ be mistaken for the full schedule.
 > **ℹ️ Note**
 > Whichever you print, the document says at the top which one it is. A printed schedule never shows
 > only part of your inventory while looking complete — an insurer or executor has no way to tell the
-> difference, so Gubbins doesn't allow it.
+> difference, so itemGubbins doesn't allow it.
 
 ### Very large schedules
 
 Printing has a size limit, because a very large schedule runs to thousands of pages. Above roughly
-**20,000 items** (or **2,000** with photos on), the Print button is switched off and Gubbins suggests
+**20,000 items** (or **2,000** with photos on), the Print button is switched off and itemGubbins suggests
 **exporting** the schedule as a file instead. A file is more useful at that size anyway — it can be
 searched and re-totalled, and you can print any part of it. Turning photos off raises the limit.
 

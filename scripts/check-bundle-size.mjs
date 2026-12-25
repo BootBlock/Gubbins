@@ -2,7 +2,7 @@
  * Bundle-size reporter (informational only).
  *
  * Prints the built `dist/` precache total so a size change is *visible* in the
- * build log. There is deliberately **no budget** — Gubbins is native-first (§2.4.3)
+ * build log. There is deliberately **no budget** — itemGubbins is native-first (§2.4.3)
  * but the precache size is not a gate: a useful feature is never blocked or warned
  * against on size grounds. This script only reports; it never warns and never fails.
  *

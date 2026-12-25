@@ -1,7 +1,7 @@
 /**
  * Opt-in **snapshot ingest** — the PWA "push to bridge" (Deferred-work: PWA push to bridge).
  *
- * The bridge normally *reads* `gubbins-sync.json` from a shared folder (the Phase 7 FS-Access
+ * The bridge normally *reads* `itemgubbins-sync.json` from a shared folder (the Phase 7 FS-Access
  * sync). For a user who does **not** use FS-Access sync — no shared drive, no NAS mount — this
  * endpoint lets the PWA hand the snapshot straight to the bridge over HTTP: the PWA serialises its
  * whole dataset with the *same* `snapshotToBackupJson(buildLocalSnapshot(...))` it would write to a
@@ -22,7 +22,7 @@
  * This shares the merge machinery with the §7.3 limited writes (`write.ts`) and the same shared
  * single-flight ({@link import('./snapshot-io.ts').SnapshotMutex}), so a push and a write can never
  * read the same pre-change state and clobber one another. They remain independent opt-ins
- * (`GUBBINS_BRIDGE_ALLOW_PUSH` vs `GUBBINS_BRIDGE_ALLOW_WRITES`). Because that single-flight
+ * (`ITEMGUBBINS_BRIDGE_ALLOW_PUSH` vs `ITEMGUBBINS_BRIDGE_ALLOW_WRITES`). Because that single-flight
  * reaches no further than this process — the MCP server is a second one, and under folder sync the
  * PWA writes the file itself — the publish additionally requires the snapshot to still be the one
  * that was merged into, and a push that loses that race re-merges rather than overwriting
@@ -99,7 +99,7 @@ function parseIncomingSnapshot(text: string): SyncSnapshot {
     const message = err instanceof Error ? err.message : 'The snapshot could not be read.';
     // parseBackupJson is the single source of the version-guard message (backup.ts); a snapshot
     // from a newer build is well-formed but unprocessable (422) — anything else is a bad request.
-    const isFutureVersion = message.includes('newer version of Gubbins');
+    const isFutureVersion = message.includes('newer version of itemGubbins');
     throw new PushError(
       isFutureVersion ? 422 : 400,
       isFutureVersion ? 'unprocessable' : 'bad_request',

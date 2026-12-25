@@ -2,7 +2,7 @@
  * Reduced-motion preference detection (spec §3 premium-but-accessible UI; WCAG 2.3.3
  * Animation from Interactions / vestibular safety).
  *
- * Gubbins is deliberately animation-rich (§3 "fluid CSS transitions", "colour pulsing
+ * itemGubbins is deliberately animation-rich (§3 "fluid CSS transitions", "colour pulsing
  * on success states", "smooth expand/collapse animations"). A user who has asked their
  * OS to minimise non-essential motion must have that honoured. The CSS `@media
  * (prefers-reduced-motion: reduce)` block in `styles/index.css` is the global catch-all;

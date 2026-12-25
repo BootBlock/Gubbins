@@ -3,6 +3,8 @@ import { createMemoryDriver, type MemoryDriver } from '@/test/drivers/memory-dri
 import { runMigrations } from '@/db/migrations/engine';
 import { migrations } from '@/db/migrations';
 import { ImageRepository } from './ImageRepository';
+import { LocationPhotoRepository } from './LocationPhotoRepository';
+import { LocationRepository } from './LocationRepository';
 import { ItemRepository } from './ItemRepository';
 
 describe('ImageRepository', () => {
@@ -34,6 +36,30 @@ describe('ImageRepository', () => {
 
     const list = await images.listForItem(item.id);
     expect(list).toHaveLength(1);
+  });
+
+  it('names the items and locations that own the photos at the given paths', async () => {
+    const photos = new LocationPhotoRepository(driver);
+    const place = await new LocationRepository(driver).create({ name: 'Attic' });
+    for (const [name, file] of [
+      ['Wrench', 'a'],
+      ['drill', 'b'],
+      ['Lamp', 'other'],
+    ]) {
+      const item = await items.create({ name });
+      await images.add({ itemId: item.id, thumbnailBlob: null, fullResOpfsPath: `images/${file}.webp` });
+    }
+    await photos.addPhoto({
+      locationId: place.id,
+      thumbnailBlob: null,
+      fullResOpfsPath: 'images/c.webp',
+      naturalWidth: 1,
+      naturalHeight: 1,
+    });
+
+    const paths = ['images/a.webp', 'images/b.webp', 'images/c.webp', 'images/no-owner.webp'];
+    expect(await images.listOwnerNames(paths)).toEqual(['Attic', 'drill', 'Wrench']);
+    expect(await images.listOwnerNames([])).toEqual([]);
   });
 
   it('records an image created without its full-resolution file as already downgraded', async () => {

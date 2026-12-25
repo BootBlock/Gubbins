@@ -3,7 +3,7 @@
  * and is *waiting* to take over, so the app can offer a "Reload now" affordance
  * (spec §2 installable/offline-first PWA).
  *
- * Gubbins ships with `registerType: 'prompt'` (see vite.config.ts): a new service
+ * itemGubbins ships with `registerType: 'prompt'` (see vite.config.ts): a new service
  * worker installs but never activates on its own, so a deploy can't reload the page
  * mid-session and discard the user's unsaved, in-flight work. This hook exposes that
  * "a new version is ready" signal (`needRefresh`) plus an `update()` that hands control

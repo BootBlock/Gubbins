@@ -48,9 +48,11 @@ import {
   type DbRequest,
   type DbRequestKind,
   type RpcRequestEnvelope,
+  type StoredDatabase,
   type VerifyBinaryResult,
   type WriteDatabaseFileResult,
 } from './protocol';
+import type { DatabaseBuild, StartPlan } from '../db-storage';
 import type { IDatabaseDriver, SqlExecuteResult, SqlParams, SqlRow, SqlStatement } from './driver';
 import type { SnapshotMergeRequest, SnapshotMergeResult } from '@/features/sync/merge';
 
@@ -80,6 +82,8 @@ export const RPC_TIMEOUT_MS: Readonly<Record<DbRequest['kind'], number>> = {
   verifyBinary: 300_000,
   // Whole-database file operations (#255), so budgeted alongside them.
   readDatabaseFile: 300_000,
+  checkLegacyAdoption: 300_000,
+  findDatabaseBuild: 30_000,
   writeDatabaseFile: 300_000,
   // Budgeted like `close`, and for the same reason: it only blanks the VFS's handful of file
   // slots, and it is awaited by the Safe Mode purge — which a user reaches for precisely when
@@ -170,7 +174,7 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
     // statically detects to bundle the worker (and its SQLite WASM import).
     this.#worker = new Worker(new URL('../worker/database.worker.ts', import.meta.url), {
       type: 'module',
-      name: 'gubbins-db',
+      name: 'itemgubbins-db',
     });
     this.#worker.addEventListener('message', this.#handleMessage);
     this.#worker.addEventListener('error', this.#handleWorkerFailure);
@@ -183,8 +187,8 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
   }
 
   /** Open the OPFS database, verify FTS5, and return a diagnostics snapshot. */
-  init(): Promise<DbDiagnostics> {
-    return this.#send<DbDiagnostics>({ kind: 'init' });
+  init(expected: StartPlan): Promise<DbDiagnostics> {
+    return this.#send<DbDiagnostics>({ kind: 'init', expected });
   }
 
   diagnostics(): Promise<DbDiagnostics> {
@@ -211,8 +215,18 @@ export class WorkerDatabaseDriver implements IDatabaseDriver {
    * fallback VFS, whose files no directory handle can resolve. Resolves to `null` when this
    * origin has no database at all.
    */
-  readDatabaseFile(): Promise<Uint8Array | null> {
-    return this.#send<Uint8Array | null>({ kind: 'readDatabaseFile' });
+  readDatabaseFile(): Promise<StoredDatabase | null> {
+    return this.#send<StoredDatabase | null>({ kind: 'readDatabaseFile' });
+  }
+
+  /** Reject if a database from before the rename is here and cannot be adopted. Changes nothing. */
+  checkLegacyAdoption(hadDatabase: boolean): Promise<StartPlan> {
+    return this.#send<StartPlan>({ kind: 'checkLegacyAdoption', hadDatabase });
+  }
+
+  /** Which build has the database now, or `null` when there is none. */
+  findDatabaseBuild(): Promise<DatabaseBuild | null> {
+    return this.#send<DatabaseBuild | null>({ kind: 'findDatabaseBuild' });
   }
 
   /**

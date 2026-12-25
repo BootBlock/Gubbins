@@ -18,7 +18,7 @@
  * Refreshing lives in `features/users/authority-refresh.ts`, which may import both.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import { normaliseSession, type Session } from '@/features/users/session';
 import { UNRESTRICTED_AUTHORITY, type Authority } from '@/features/users/permissions';
@@ -27,7 +27,7 @@ import { ADMIN_USER_ID } from '@/db/repositories/constants';
 interface SessionStore {
   readonly session: Session | null;
   /**
-   * What the current session may do. Defaults to unrestricted — the state Gubbins ships in,
+   * What the current session may do. Defaults to unrestricted — the state itemGubbins ships in,
    * where the users module is off and every action is permitted (plan §3).
    */
   readonly authority: Authority;
@@ -58,7 +58,7 @@ export const useSessionStore = create<SessionStore>()(
       setResolved: (authority, actorId) => set({ authority, actorId }),
     }),
     {
-      name: 'gubbins:session',
+      name: 'itemgubbins:session',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       // The pass-through `migrate` ships with it deliberately: zustand discards persisted state
       // when a declared version has no `migrate` (see `adoptUnversioned`).

@@ -423,12 +423,12 @@ function errorResponsesIn(errorRef: string, codes: readonly number[]): JsonValue
       errorRef,
     ),
     413: response(
-      'The pushed snapshot exceeded the configured maximum size (GUBBINS_BRIDGE_MAX_PUSH_BYTES).',
+      'The pushed snapshot exceeded the configured maximum size (ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES).',
       errorRef,
     ),
     415: response('The request body was not declared as application/json.', errorRef),
     422: response(
-      'The request was well-formed but rejected (e.g. quantity below zero, the wrong tracking mode, or a snapshot from a newer Gubbins build).',
+      'The request was well-formed but rejected (e.g. quantity below zero, the wrong tracking mode, or a snapshot from a newer itemGubbins build).',
       errorRef,
     ),
     429: {
@@ -965,10 +965,10 @@ function itemProps(names: readonly string[]): JsonValue {
 export const openapiDocument: JsonValue = {
   openapi: '3.0.3',
   info: {
-    title: 'Gubbins Bridge API',
+    title: 'itemGubbins Bridge API',
     version: '1.0.0',
     description:
-      'Read-only HTTP API over a Gubbins inventory snapshot, served by the local companion ' +
+      'Read-only HTTP API over an itemGubbins inventory snapshot, served by the local companion ' +
       'bridge. Every endpoint is a read and requires a bearer token; each accepts HEAD as well ' +
       'as GET (same status and headers, no body), so a calendar or feed client can probe a URL ' +
       'before subscribing to it. The one exception is /api/v1/events: a HEAD there reports the ' +
@@ -988,7 +988,7 @@ export const openapiDocument: JsonValue = {
     {
       name: 'calendar',
       description:
-        'A read-only iCalendar (.ics) subscription feed of Gubbins’ time-bearing facts — loan ' +
+        'A read-only iCalendar (.ics) subscription feed of itemGubbins’ time-bearing facts — loan ' +
         'due-backs, asset bookings, maintenance/service dates, and warranty expiries — that any ' +
         'calendar app can subscribe to by URL.',
     },
@@ -1023,7 +1023,7 @@ export const openapiDocument: JsonValue = {
       name: 'writes',
       description:
         'Opt-in stock and loan mutations (off by default; enabled with ' +
-        'GUBBINS_BRIDGE_ALLOW_WRITES=on). Each write round-trips through the same sync merge the ' +
+        'ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on). Each write round-trips through the same sync merge the ' +
         'PWA uses, so it is applied without drift on the next sync. When writes are disabled ' +
         'these paths return 404.',
     },
@@ -1031,7 +1031,7 @@ export const openapiDocument: JsonValue = {
       name: 'push',
       description:
         'Opt-in snapshot ingest — the PWA "push to bridge" (off by default; enabled with ' +
-        'GUBBINS_BRIDGE_ALLOW_PUSH=on, and only for a JSON snapshot source). A separate opt-in ' +
+        'ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on, and only for a JSON snapshot source). A separate opt-in ' +
         'from writes, but a wider privilege: it merges caller-supplied content into the whole ' +
         'served dataset, not a single bounded stock delta. Accepts the same versioned backup JSON ' +
         'the bridge reads from a synced folder, merges it into the served snapshot and writes the ' +
@@ -1040,16 +1040,16 @@ export const openapiDocument: JsonValue = {
     {
       name: 'events',
       description:
-        'Opt-in read-only event stream (off by default; enabled with GUBBINS_BRIDGE_EVENTS=on, or ' +
-        'implied by GUBBINS_BRIDGE_WEBHOOKS=on). A Server-Sent Events feed of typed inventory-change ' +
+        'Opt-in read-only event stream (off by default; enabled with ITEMGUBBINS_BRIDGE_EVENTS=on, or ' +
+        'implied by ITEMGUBBINS_BRIDGE_WEBHOOKS=on). A Server-Sent Events feed of typed inventory-change ' +
         'events, the same events delivered to outbound webhooks. When disabled this path returns 404.',
     },
     {
       name: 'webhooks',
       description:
-        'Opt-in outbound webhooks (off by default; enabled with GUBBINS_BRIDGE_WEBHOOKS=on). The ' +
+        'Opt-in outbound webhooks (off by default; enabled with ITEMGUBBINS_BRIDGE_WEBHOOKS=on). The ' +
         'bridge is the sole deliverer: subscriptions are configured in the app and arrive over the ' +
-        'existing sync, and the operator’s webhooks.json / GUBBINS_BRIDGE_WEBHOOKS_TARGETS entries ' +
+        'existing sync, and the operator’s webhooks.json / ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS entries ' +
         'are merged alongside them. Delivery outcomes cannot be written back into the snapshot (it ' +
         'is swapped wholesale on every hydration), so the bridge keeps an in-memory delivery log ' +
         'and exposes it here for the app to poll. When disabled this path returns 404.',
@@ -1057,7 +1057,7 @@ export const openapiDocument: JsonValue = {
     {
       name: 'scale',
       description:
-        'Opt-in Home Assistant reads (off by default; enabled with GUBBINS_BRIDGE_HA=on) — the ' +
+        'Opt-in Home Assistant reads (off by default; enabled with ITEMGUBBINS_BRIDGE_HA=on) — the ' +
         'inbound path behind "count by weight". Lets the app read a live weight off a Home ' +
         'Assistant scale entity, reconciled to canonical grams. Outbound-only and read-only: the ' +
         'bridge calls Home Assistant and cannot invoke a service. When disabled these return 404.',
@@ -1476,7 +1476,7 @@ export const openapiDocument: JsonValue = {
         tags: ['calendar'],
         summary: 'Subscribe to the read-only iCalendar feed',
         description:
-          'A text/calendar (RFC 5545) VCALENDAR of Gubbins’ time-bearing facts, as VEVENTs with a ' +
+          'A text/calendar (RFC 5545) VCALENDAR of itemGubbins’ time-bearing facts, as VEVENTs with a ' +
           'stable per-source UID so a subscriber updates each event in place rather than ' +
           'duplicating it on refetch. Sources: loan due-backs (open checkouts with a due date), ' +
           'asset bookings (upcoming, not-yet-passed), maintenance/service due dates (time-based ' +
@@ -1517,11 +1517,11 @@ export const openapiDocument: JsonValue = {
               'text/calendar': {
                 schema: { type: 'string' },
                 example:
-                  'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Gubbins//Bridge Calendar//EN\r\n' +
-                  'CALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Gubbins\r\nBEGIN:VEVENT\r\n' +
-                  'UID:warranty-item-esp32@gubbins.invalid\r\nDTSTAMP:20250627T045320Z\r\n' +
+                  'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//itemGubbins//Bridge Calendar//EN\r\n' +
+                  'CALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:itemGubbins\r\nBEGIN:VEVENT\r\n' +
+                  'UID:warranty-item-esp32@itemgubbins.invalid\r\nDTSTAMP:20250627T045320Z\r\n' +
                   'DTSTART;VALUE=DATE:20270615\r\nDTEND;VALUE=DATE:20270616\r\n' +
-                  'SUMMARY:Warranty expires: ESP32 Dev Board\r\nCATEGORIES:Gubbins,Warranty\r\n' +
+                  'SUMMARY:Warranty expires: ESP32 Dev Board\r\nCATEGORIES:itemGubbins,Warranty\r\n' +
                   'END:VEVENT\r\nEND:VCALENDAR\r\n',
               },
             },
@@ -1535,21 +1535,21 @@ export const openapiDocument: JsonValue = {
       'Subscribe to the recent-activity feed (RSS 2.0)',
       'application/rss+xml',
       '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n' +
-        '    <title>Gubbins activity</title>\n    <item>\n      <title>ESP32 Dev Board — Quantity changed</title>\n' +
-        '      <guid isPermaLink="false">urn:gubbins:activity:hist-0007</guid>\n    </item>\n  </channel>\n</rss>\n',
+        '    <title>itemGubbins activity</title>\n    <item>\n      <title>ESP32 Dev Board — Quantity changed</title>\n' +
+        '      <guid isPermaLink="false">urn:itemgubbins:activity:hist-0007</guid>\n    </item>\n  </channel>\n</rss>\n',
     ),
     '/api/v1/activity.atom': feedOperation(
       'Subscribe to the recent-activity feed (Atom 1.0)',
       'application/atom+xml',
       '<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">\n' +
-        '  <title>Gubbins activity</title>\n  <entry>\n    <title>ESP32 Dev Board — Quantity changed</title>\n' +
-        '    <id>urn:gubbins:activity:hist-0007</id>\n  </entry>\n</feed>\n',
+        '  <title>itemGubbins activity</title>\n  <entry>\n    <title>ESP32 Dev Board — Quantity changed</title>\n' +
+        '    <id>urn:itemgubbins:activity:hist-0007</id>\n  </entry>\n</feed>\n',
     ),
     '/api/v1/activity.json': feedOperation(
       'Subscribe to the recent-activity feed (JSON Feed 1.1)',
       'application/feed+json',
-      '{\n  "version": "https://jsonfeed.org/version/1.1",\n  "title": "Gubbins activity",\n' +
-        '  "items": [\n    { "id": "urn:gubbins:activity:hist-0007", "title": "ESP32 Dev Board — Quantity changed" }\n  ]\n}\n',
+      '{\n  "version": "https://jsonfeed.org/version/1.1",\n  "title": "itemGubbins activity",\n' +
+        '  "items": [\n    { "id": "urn:itemgubbins:activity:hist-0007", "title": "ESP32 Dev Board — Quantity changed" }\n  ]\n}\n',
     ),
     '/metrics': {
       get: {
@@ -1558,9 +1558,9 @@ export const openapiDocument: JsonValue = {
         description:
           'A text/plain (version=0.0.4) Prometheus exposition a scrape accepts directly, at the ' +
           'root /metrics path (the scrape convention) rather than under /api/v1. Gauges: ' +
-          'gubbins_items_total, gubbins_low_stock_items, gubbins_out_of_stock_items, ' +
-          'gubbins_locations_total, and the per-location gubbins_location_items / ' +
-          'gubbins_location_capacity / gubbins_location_fullness_ratio (labelled by location). The ' +
+          'itemgubbins_items_total, itemgubbins_low_stock_items, itemgubbins_out_of_stock_items, ' +
+          'itemgubbins_locations_total, and the per-location itemgubbins_location_items / ' +
+          'itemgubbins_location_capacity / itemgubbins_location_fullness_ratio (labelled by location). The ' +
           'low/out-of-stock counts reuse the same seams as the event stream and MQTT, so they never ' +
           'drift. Auth is header-only here (no ?token=); a scrape config sends the bearer token. ' +
           'A client that revalidates with the previous ETag is answered 304 Not Modified while the ' +
@@ -1574,10 +1574,10 @@ export const openapiDocument: JsonValue = {
               'text/plain': {
                 schema: { type: 'string' },
                 example:
-                  '# HELP gubbins_items_total Total active items in the inventory.\n' +
-                  '# TYPE gubbins_items_total gauge\ngubbins_items_total 4\n' +
-                  '# HELP gubbins_low_stock_items Active items at or below their low-stock threshold.\n' +
-                  '# TYPE gubbins_low_stock_items gauge\ngubbins_low_stock_items 1\n',
+                  '# HELP itemgubbins_items_total Total active items in the inventory.\n' +
+                  '# TYPE itemgubbins_items_total gauge\nitemgubbins_items_total 4\n' +
+                  '# HELP itemgubbins_low_stock_items Active items at or below their low-stock threshold.\n' +
+                  '# TYPE itemgubbins_low_stock_items gauge\nitemgubbins_low_stock_items 1\n',
               },
             },
           },
@@ -1611,7 +1611,7 @@ export const openapiDocument: JsonValue = {
         tags: ['writes'],
         summary: 'Adjust a DISCRETE item’s quantity by a signed delta',
         description:
-          'Opt-in (GUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Applies ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Applies ' +
           'a signed delta to the item’s home-location stock and logs it, exactly as the app does, ' +
           'then writes the merged snapshot back so the PWA reconciles it (LWW) on its next sync. ' +
           'This is stock going in or out, not a loan — to lend an item to someone and get it back, ' +
@@ -1629,7 +1629,7 @@ export const openapiDocument: JsonValue = {
         tags: ['writes'],
         summary: 'Adjust a CONSUMABLE_GAUGE item’s net value by a signed delta',
         description:
-          'Opt-in (GUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Applies a ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Applies a ' +
           'signed delta to the gauge’s current net value (clamped to [0, capacity]) and records it ' +
           'as a net-value delta, which the PWA replays through the §7.3 Delta-CRDT on its next sync.',
         parameters: [idParam('item'), idempotencyKeyParam],
@@ -1645,12 +1645,12 @@ export const openapiDocument: JsonValue = {
         tags: ['writes'],
         summary: 'Lend an item out to a contact, project or location',
         description:
-          'Opt-in (GUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Opens a ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Opens a ' +
           'loan exactly as the app does — a discrete item’s stock is drawn down from the source ' +
           'placement while the loan is open, a serialised item goes out as a whole and cannot be ' +
           'lent twice. Supply exactly one borrower; naming a contact that does not exist creates ' +
           'it, as the app does. The response carries the loan, whose id names it at check-in and ' +
-          'is the id the calendar feed embeds in that loan’s UID (loan-<id>@gubbins.invalid). ' +
+          'is the id the calendar feed embeds in that loan’s UID (loan-<id>@itemgubbins.invalid). ' +
           'Needs checkouts:write (not stock:write).',
         parameters: [idParam('item'), idempotencyKeyParam],
         requestBody: {
@@ -1720,7 +1720,7 @@ export const openapiDocument: JsonValue = {
         tags: ['writes'],
         summary: 'Return a lent item, in whole or in part',
         description:
-          'Opt-in (GUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Restores ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Restores ' +
           'the units to the placement (and lot) they were lent from, exactly as the app does, and ' +
           'stamps the loan returned once nothing is left out. `quantity` is optional and hands ' +
           'back everything still out when absent; a smaller value returns part of the loan and ' +
@@ -1774,7 +1774,7 @@ export const openapiDocument: JsonValue = {
         tags: ['writes'],
         summary: 'Move units of a DISCRETE item between two locations',
         description:
-          'Opt-in (GUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Moves ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_ALLOW_WRITES=on); returns 404 when writes are disabled. Moves ' +
           'stock between placements in the per-location ledger, leaving the item’s total ' +
           'unchanged — what adjust-quantity cannot do, since it only ever touches the item’s home ' +
           'location. Each moved lot keeps its batch and expiry at the destination. The whole ' +
@@ -1813,7 +1813,7 @@ export const openapiDocument: JsonValue = {
         tags: ['push'],
         summary: 'Merge a pushed snapshot into the served one (the PWA "push to bridge")',
         description:
-          'Opt-in (GUBBINS_BRIDGE_ALLOW_PUSH=on, JSON source only); returns 404 when push is ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on, JSON source only); returns 404 when push is ' +
           'disabled or the source is a raw .sqlite. A separate opt-in from writes but a wider ' +
           'privilege — it merges caller-supplied content into the whole served dataset, not a ' +
           'single bounded stock delta. Accepts the same versioned backup JSON the PWA writes to a ' +
@@ -1821,7 +1821,7 @@ export const openapiDocument: JsonValue = {
           'snapshot (placed verbatim only when there is nothing to merge into) and writes the ' +
           'result atomically. The watcher then re-hydrates it through the normal path, so ' +
           'subsequent reads reflect the pushed data. The body is capped at ' +
-          'GUBBINS_BRIDGE_MAX_PUSH_BYTES (default 64 MiB).',
+          'ITEMGUBBINS_BRIDGE_MAX_PUSH_BYTES (default 64 MiB).',
         requestBody: {
           required: true,
           content: {
@@ -1829,7 +1829,7 @@ export const openapiDocument: JsonValue = {
               schema: {
                 type: 'object',
                 description:
-                  'A Gubbins versioned backup/sync snapshot (the bytes produced by the PWA’s ' +
+                  'An itemGubbins versioned backup/sync snapshot (the bytes produced by the PWA’s ' +
                   'snapshotToBackupJson). At minimum it carries a numeric formatVersion.',
                 required: ['formatVersion'],
                 properties: {
@@ -1937,7 +1937,7 @@ export const openapiDocument: JsonValue = {
         tags: ['events'],
         summary: 'Subscribe to the read-only Server-Sent Events stream',
         description:
-          'Opt-in (GUBBINS_BRIDGE_EVENTS=on, or implied by GUBBINS_BRIDGE_WEBHOOKS=on); returns 404 ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_EVENTS=on, or implied by ITEMGUBBINS_BRIDGE_WEBHOOKS=on); returns 404 ' +
           'when disabled. Holds the connection open and writes one "data: <BridgeEvent JSON>" frame ' +
           'per inventory change, each preceded by an SSE "id:" line for Last-Event-ID resumption, ' +
           'plus periodic ": heartbeat" comment frames. The first generation after a (re)start emits ' +
@@ -1979,7 +1979,7 @@ export const openapiDocument: JsonValue = {
         tags: ['webhooks'],
         summary: 'Read the bridge’s recent webhook delivery outcomes',
         description:
-          'Opt-in (GUBBINS_BRIDGE_WEBHOOKS=on); returns 404 when disabled. The bridge is read-only ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_WEBHOOKS=on); returns 404 when disabled. The bridge is read-only ' +
           'over a snapshot that is swapped wholesale on every hydration, so it cannot record a ' +
           'delivery outcome back into the database — anything it wrote would be discarded on the ' +
           'next hydrate. It therefore keeps a bounded in-memory log, which the app polls while its ' +
@@ -2069,7 +2069,7 @@ export const openapiDocument: JsonValue = {
         tags: ['webhooks'],
         summary: 'Send a synthetic test event to one configured subscription',
         description:
-          'Opt-in (GUBBINS_BRIDGE_WEBHOOKS=on); returns 404 when disabled. Fires a synthetic event ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_WEBHOOKS=on); returns 404 when disabled. Fires a synthetic event ' +
           'at a single app-configured subscription so it can be checked before a real inventory ' +
           'change happens to match it. Everything but the event is real: the subscription is read ' +
           'from the hydrated snapshot, the signing secret is resolved the same way, the matcher and ' +
@@ -2077,7 +2077,7 @@ export const openapiDocument: JsonValue = {
           'destination may be reached — so a refusal or a filter exclusion is reported rather than ' +
           'forced through. A delivery-log row is written and its "seq" returned, so the result also ' +
           'arrives through the usual deliveries poll. Mutates no inventory (it is NOT gated on ' +
-          'GUBBINS_BRIDGE_ALLOW_WRITES). The event carries no real item, and no secret or signature ' +
+          'ITEMGUBBINS_BRIDGE_ALLOW_WRITES). The event carries no real item, and no secret or signature ' +
           'appears in the response. A subscription that has not yet synced to this bridge is a 422, ' +
           'which is deliberately distinct from the 404 above.',
         requestBody: {
@@ -2145,7 +2145,7 @@ export const openapiDocument: JsonValue = {
         tags: ['scale'],
         summary: 'List the Home Assistant entities that can be used as a scale',
         description:
-          'Opt-in (GUBBINS_BRIDGE_HA=on); returns 404 when disabled. Projects Home Assistant’s ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_HA=on); returns 404 when disabled. Projects Home Assistant’s ' +
           'entity states down to those reporting a convertible mass unit, for the app’s scale ' +
           'picker. Reads Home Assistant rather than the snapshot — but, like every path, it still ' +
           'answers 503 until one has loaded, because the tokens that identify the caller arrive in ' +
@@ -2188,7 +2188,7 @@ export const openapiDocument: JsonValue = {
         tags: ['scale'],
         summary: 'Read the current weight from a scale entity, in grams',
         description:
-          'Opt-in (GUBBINS_BRIDGE_HA=on); returns 404 when disabled. Only entities that qualify ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_HA=on); returns 404 when disabled. Only entities that qualify ' +
           'as scales (a convertible mass unit — mg, g, kg, oz, lb, st) can be read; any other ' +
           'entity, or an unknown one, answers 404 exactly like a missing entity, so the endpoint ' +
           'reveals nothing about the rest of your Home Assistant instance. The sensor’s own unit ' +
@@ -2255,7 +2255,7 @@ export const openapiDocument: JsonValue = {
         tags: ['scale'],
         summary: 'Watch a scale entity live, as a Server-Sent Events stream',
         description:
-          'Opt-in (GUBBINS_BRIDGE_HA=on); returns 404 when disabled. Holds the connection open ' +
+          'Opt-in (ITEMGUBBINS_BRIDGE_HA=on); returns 404 when disabled. Holds the connection open ' +
           'and writes one "data: <frame>" line per sample, roughly four a second, so a client can ' +
           'watch a reading settle instead of pulling one value at a time. A frame is either ' +
           '{"ok":true,"reading":{…}} — the same shape /api/v1/scale/state returns — or ' +
@@ -2307,7 +2307,7 @@ export const openapiDocument: JsonValue = {
         type: 'http',
         scheme: 'bearer',
         description:
-          'A per-user API token minted in the Gubbins app (Users → a user → API tokens), sent as ' +
+          'A per-user API token minted in the itemGubbins app (Users → a user → API tokens), sent as ' +
           '"Authorization: Bearer <token>". The bridge resolves it to that user and enforces ' +
           'their permissions on every route; a route their role does not reach is a 403.',
       },
@@ -2319,7 +2319,7 @@ export const openapiDocument: JsonValue = {
       ApiIndex: {
         type: 'object',
         properties: {
-          name: { type: 'string', example: 'Gubbins Bridge API' },
+          name: { type: 'string', example: 'itemGubbins Bridge API' },
           version: {
             type: 'string',
             description:
@@ -2329,7 +2329,7 @@ export const openapiDocument: JsonValue = {
           bridge: {
             type: 'object',
             description:
-              'Which build of Gubbins this bridge is. The bridge ships as source with no separate release, so it reports the repository version it was taken from; a client that knows its own can spot a bridge left behind.',
+              'Which build of itemGubbins this bridge is. The bridge ships as source with no separate release, so it reports the repository version it was taken from; a client that knows its own can spot a bridge left behind.',
             properties: {
               version: { type: 'string', example: '0.3.0' },
               schemaVersion: {
@@ -2783,7 +2783,7 @@ export const openapiDocument: JsonValue = {
             type: 'string',
             description:
               'The subscription id for an app-configured webhook, or "config:<n>" for one from the ' +
-              'operator’s webhooks.json / GUBBINS_BRIDGE_WEBHOOKS_TARGETS.',
+              'operator’s webhooks.json / ITEMGUBBINS_BRIDGE_WEBHOOKS_TARGETS.',
           },
           targetName: { type: 'string', example: 'Workshop notifier' },
           source: {
@@ -2933,7 +2933,7 @@ export const openapiDocument: JsonValue = {
             description:
               'The raw location activity action (e.g. `CREATED`, `RENAMED`, `RE_PARENTED`, ' +
               '`ARCHIVED`, `RESTORED`, `DELETED`). Open-ended: a change made by a newer version of ' +
-              'Gubbins may name an action not in that list, and arrives as `location.changed`.',
+              'itemGubbins may name an action not in that list, and arrives as `location.changed`.',
             example: 'RE_PARENTED',
           },
           label: {

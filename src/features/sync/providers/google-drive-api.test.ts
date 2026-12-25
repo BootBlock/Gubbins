@@ -31,7 +31,7 @@ describe('findSnapshotFileId', () => {
     expect(String(url)).toContain('drive/v3/files');
     // The query is scoped to the snapshot file name, and excludes trashed files — a binned
     // copy must not answer as the live snapshot (issue #196).
-    expect(decodeURIComponent(String(url))).toContain("name='gubbins-sync.json'");
+    expect(decodeURIComponent(String(url))).toContain("name='itemgubbins-sync.json'");
     expect(decodeURIComponent(String(url))).toContain('trashed=false');
     // Bearer auth attached.
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer ya29.TEST');
@@ -77,7 +77,7 @@ describe('writeSnapshot', () => {
     const contentType = (init?.headers as Record<string, string>)['Content-Type'];
     expect(contentType).toMatch(/^multipart\/related; boundary=/);
     // The multipart body names the file and parents it into the appDataFolder.
-    expect(String(init?.body)).toContain('gubbins-sync.json');
+    expect(String(init?.body)).toContain('itemgubbins-sync.json');
     expect(String(init?.body)).toContain('appDataFolder');
     expect(String(init?.body)).toContain('{"a":1}');
   });

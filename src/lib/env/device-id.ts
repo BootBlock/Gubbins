@@ -18,7 +18,7 @@
  * @internal Exported for unit tests only.
  */
 
-export const DEVICE_ID_KEY = 'gubbins:device-id';
+export const DEVICE_ID_KEY = 'itemgubbins:device-id';
 
 /** Process-lifetime fallback when no persistent storage is available. */
 let memoryId: string | null = null;

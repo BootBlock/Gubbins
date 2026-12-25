@@ -157,7 +157,7 @@ function ReorderGroup({
   // Identity, not spelling: a real supplier could legitimately be *named* "Unassigned", so the
   // ungrouped bucket is the one with no supplier at all.
   const isUnassigned = group.supplierId === null;
-  // A supplier quoting in two currencies has no total: Gubbins holds no exchange rates, so the
+  // A supplier quoting in two currencies has no total: itemGubbins holds no exchange rates, so the
   // only honest sum is none at all (issue #569). The lines still show their own prices.
   const estimatedTotal = group.hasMixedCurrency
     ? null

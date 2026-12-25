@@ -80,7 +80,7 @@ export interface SearchOptions {
 
 /**
  * The observer {@link whereIs} notifies once a lookup has resolved — the seam behind the opt-in
- * `lookup.resolved` event (`GUBBINS_BRIDGE_LOOKUP_EVENTS`).
+ * `lookup.resolved` event (`ITEMGUBBINS_BRIDGE_LOOKUP_EVENTS`).
  *
  * Declared here **structurally** and injected per call, deliberately: this module is the
  * transport-agnostic, side-effect-free query core, and importing the event pipeline into it would

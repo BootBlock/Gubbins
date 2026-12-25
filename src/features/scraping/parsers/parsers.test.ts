@@ -24,11 +24,11 @@ function docOf(html: string): Document {
 }
 
 const metaPage = `<!doctype html><html><head>
-  <meta name="gubbins:mpn" content="NE555P" />
-  <meta name="gubbins:manufacturer" content="Texas Instruments" />
-  <meta name="gubbins:description" content="Precision 555 timer IC" />
-  <meta name="gubbins:price" content="0.42" />
-  <meta name="gubbins:currency" content="GBP" />
+  <meta name="itemgubbins:mpn" content="NE555P" />
+  <meta name="itemgubbins:manufacturer" content="Texas Instruments" />
+  <meta name="itemgubbins:description" content="Precision 555 timer IC" />
+  <meta name="itemgubbins:price" content="0.42" />
+  <meta name="itemgubbins:currency" content="GBP" />
   <meta property="og:url" content="https://supplier.test/p/NE555P" />
 </head><body><h1>NE555P</h1></body></html>`;
 
@@ -125,13 +125,13 @@ describe('genericMetaParser', () => {
   });
 
   it('returns null pricing when no price metadata is present', () => {
-    const html = metaPage.replace(/<meta name="gubbins:price"[^>]*>/, '');
+    const html = metaPage.replace(/<meta name="itemgubbins:price"[^>]*>/, '');
     const payload = genericMetaParser.parse(docOf(html), 'https://supplier.test/p/NE555P');
     expect(payload.scraped_pricing).toBeNull();
   });
 
   it('throws DomDriftError when the MPN metadata is gone (drift)', () => {
-    const html = metaPage.replace(/<meta name="gubbins:mpn"[^>]*>/, '');
+    const html = metaPage.replace(/<meta name="itemgubbins:mpn"[^>]*>/, '');
     expect(() => genericMetaParser.parse(docOf(html), 'https://supplier.test/x')).toThrow(DomDriftError);
   });
 });
@@ -181,7 +181,7 @@ describe('host-specific supplier parsers (§9.4.1 Strategy)', () => {
   it('prefers a host CSS selector over metadata, falling back per-field on drift', () => {
     // MPN via Mouser's host selector; manufacturer absent in markup → metadata fallback.
     const html = `<!doctype html><html><head>
-      <meta name="gubbins:manufacturer" content="Texas Instruments" />
+      <meta name="itemgubbins:manufacturer" content="Texas Instruments" />
       <link rel="canonical" href="https://www.mouser.co.uk/ProductDetail/NE555P" />
     </head><body>
       <span id="pdpPartNumber">NE555P</span>
@@ -386,9 +386,9 @@ describe('structured metadata — JSON-LD (shared across every parser)', () => {
     expect(readStructuredMetadata(docOf(html)).mpn).toBeNull();
   });
 
-  it('lets an explicit gubbins:* override outrank JSON-LD', () => {
+  it('lets an explicit itemgubbins:* override outrank JSON-LD', () => {
     const html = `<!doctype html><html><head>
-      <meta name="gubbins:mpn" content="OVERRIDE" />
+      <meta name="itemgubbins:mpn" content="OVERRIDE" />
       <script type="application/ld+json">{"@type":"Product","mpn":"FROM-LD"}</script>
       </head><body></body></html>`;
     expect(readStructuredMetadata(docOf(html)).mpn).toBe('OVERRIDE');
@@ -457,7 +457,7 @@ describe('registry — strategy selection & uniform outcome', () => {
   });
 
   it('runParser marshals a DOM_DRIFT error instead of throwing', () => {
-    const html = metaPage.replace(/<meta name="gubbins:mpn"[^>]*>/, '');
+    const html = metaPage.replace(/<meta name="itemgubbins:mpn"[^>]*>/, '');
     const outcome = runParser(docOf(html), 'https://supplier.test/x');
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) {

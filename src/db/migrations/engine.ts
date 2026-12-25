@@ -116,7 +116,7 @@ export async function assertBaselineCurrent(driver: IDatabaseDriver, expected: s
     throw new DbError(
       'SCHEMA_STALE',
       `The on-device database was built from baseline ${stamped ?? 'unknown'}, but this build ` +
-        `expects ${expected}. Gubbins is pre-release and does not migrate existing data across ` +
+        `expects ${expected}. itemGubbins is pre-release and does not migrate existing data across ` +
         'schema changes. Back up your data if you want to keep a copy, then reset local data to ' +
         'rebuild it from scratch.',
     );

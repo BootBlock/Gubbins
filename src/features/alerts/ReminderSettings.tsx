@@ -105,7 +105,7 @@ export function ReminderSettings({ apiOverride }: { readonly apiOverride?: Remin
         hintSize="md"
         hint={
           'Surfaces the same alerts you see in the **Alert centre** as **device notifications**, so an ' +
-          'installed Gubbins can remind you even when it isn’t open.\n\n' +
+          'installed itemGubbins can remind you even when it isn’t open.\n\n' +
           '- You’ll be asked for the browser’s **notification permission** when you turn this on.\n' +
           '- It works **entirely on your device** — nothing is sent to any server (no web push).\n' +
           '- Where notifications aren’t available or are blocked (e.g. some browsers), reminders stay ' +
@@ -128,7 +128,7 @@ export function ReminderSettings({ apiOverride }: { readonly apiOverride?: Remin
       ) : null}
 
       {/* The background wake-up is best-effort, but a browser that refuses it leaves reminders
-          arriving only while Gubbins is open — say so rather than leaving the toggle reading a
+          arriving only while itemGubbins is open — say so rather than leaving the toggle reading a
           plain "On". Nothing is shown where one was never wanted or the platform lacks it. */}
       {showPerKind && wakeStatus === 'unavailable' ? (
         <SettingRow

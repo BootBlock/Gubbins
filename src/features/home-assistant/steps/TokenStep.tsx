@@ -13,7 +13,7 @@ import { useGuide } from '../context';
  * ordinary sync snapshot rather than through the environment.
  *
  * So the step's job changed from "make a secret" to "go and mint one, then paste it here". The
- * guide still needs the value, because Home Assistant has to be given it — but Gubbins can no
+ * guide still needs the value, because Home Assistant has to be given it — but itemGubbins can no
  * longer conjure one, and offering to would produce a string the bridge has never heard of.
  */
 export function TokenStep() {
@@ -37,20 +37,20 @@ export function TokenStep() {
       <StepCard title="What a token is, and why you need one" icon={<KeyIcon />}>
         <p className="text-sm text-muted-foreground">
           Every request to the bridge — including Home Assistant's — has to present an{' '}
-          <span className="text-foreground">API token</span>. A token belongs to one Gubbins account and can
-          do exactly what that account can do, no more. That is how the bridge knows who is asking, and it is
-          why anything it changes is recorded against a name rather than "the bridge".
+          <span className="text-foreground">API token</span>. A token belongs to one itemGubbins account and
+          can do exactly what that account can do, no more. That is how the bridge knows who is asking, and it
+          is why anything it changes is recorded against a name rather than "the bridge".
         </p>
         <Banner tone="warning" icon={<SecureIcon />} heading="Treat it like a password">
           Anyone holding this token can reach your inventory over your network as its owner. Don't paste it
           into a public chat, a screenshot, or a file you commit to git. If it ever leaks, revoke it in
-          Gubbins and create a replacement — that takes effect everywhere, with no bridge restart.
+          itemGubbins and create a replacement — that takes effect everywhere, with no bridge restart.
         </Banner>
       </StepCard>
 
       <StepCard title="Create your token">
         <p className="text-sm text-muted-foreground">
-          Tokens are made in Gubbins itself, not here. Go to the{' '}
+          Tokens are made in itemGubbins itself, not here. Go to the{' '}
           <span className="text-foreground">Users</span> screen, pick the account the bridge should act as,
           choose <span className="text-foreground">API tokens</span>, and create one. It is shown once — copy
           it straight into the field below. (Open it in a second tab if you'd rather not lose your place in

@@ -1,7 +1,7 @@
 # Bulk edit & clone
 
 Editing items one at a time is fine for a handful — but when you need to re-category fifty items
-or duplicate a template, Gubbins has **bulk edit** and **clone** to do it in one go.
+or duplicate a template, itemGubbins has **bulk edit** and **clone** to do it in one go.
 
 **Where to find it:** the **select mode** on the Inventory screen (via the **More** menu), then
 choose items and apply an action.

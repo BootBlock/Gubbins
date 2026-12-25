@@ -2,7 +2,7 @@ name: Close external pull requests
 
 # Closes any pull request opened by someone from outside the project.
 #
-# Gubbins does not accept external pull requests — the policy, and the reasoning behind it,
+# itemGubbins does not accept external pull requests — the policy, and the reasoning behind it,
 # are in CONTRIBUTING.md. The short version is that `main` moves fast enough that an external
 # branch is stale before it can be looked at, so an issue describing the change is worth far
 # more than a patch. Closing by hand meant a contributor's PR could sit open for days looking
@@ -124,7 +124,7 @@ jobs:
           cat > comment.md <<'MARKDOWN'
           Thanks for taking the time to work on this — genuinely.
 
-          Gubbins does not accept external pull requests, so this one has been closed
+          itemGubbins does not accept external pull requests, so this one has been closed
           automatically. That is a standing policy rather than anything to do with your change,
           and it is not a rejection of the idea behind it.
 
@@ -135,21 +135,21 @@ jobs:
           **The most effective thing you can do is open an issue** with a short summary of the
           change you want:
 
-          - [Report a bug](https://github.com/BootBlock/Gubbins/issues/new?template=bug_report.yml)
-          - [Request a feature or change](https://github.com/BootBlock/Gubbins/issues/new?template=feature_request.yml)
-          - [Start a discussion](https://github.com/BootBlock/Gubbins/discussions) if you would rather float the idea first
+          - [Report a bug](https://github.com/BootBlock/itemGubbins/issues/new?template=bug_report.yml)
+          - [Request a feature or change](https://github.com/BootBlock/itemGubbins/issues/new?template=feature_request.yml)
+          - [Start a discussion](https://github.com/BootBlock/itemGubbins/discussions) if you would rather float the idea first
 
           A well-described issue carries much further here than a patch does — where the
           underlying idea is a good one, the change gets implemented against the current state
           of the tree and lands on `main`.
 
           Please **do not** use an issue to report a security vulnerability — see
-          [SECURITY.md](https://github.com/BootBlock/Gubbins/blob/main/SECURITY.md) for the
+          [SECURITY.md](https://github.com/BootBlock/itemGubbins/blob/main/SECURITY.md) for the
           private route.
 
-          Gubbins is [MIT-licensed](https://github.com/BootBlock/Gubbins/blob/main/LICENSE), so
+          itemGubbins is [MIT-licensed](https://github.com/BootBlock/itemGubbins/blob/main/LICENSE), so
           forking it and running your own version is entirely welcome. The full reasoning is in
-          [CONTRIBUTING.md](https://github.com/BootBlock/Gubbins/blob/main/CONTRIBUTING.md).
+          [CONTRIBUTING.md](https://github.com/BootBlock/itemGubbins/blob/main/CONTRIBUTING.md).
           MARKDOWN
 
           # The comment and the close are two separate API calls. `gh pr close --comment` would

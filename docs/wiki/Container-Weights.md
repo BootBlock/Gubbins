@@ -1,7 +1,7 @@
 # Container weights (tare)
 
 Whenever you weigh something, you're also weighing whatever it's sitting in — the spool, the jar,
-the tray. That empty weight is called the **tare**, and Gubbins subtracts it to get at what you
+the tray. That empty weight is called the **tare**, and itemGubbins subtracts it to get at what you
 actually care about. The container library saves those weights so you pick a container instead of
 remembering the number.
 
@@ -11,7 +11,7 @@ field.
 ## Why it matters
 
 A 3D-printer filament spool weighs a couple of hundred grams empty. Put a half-used spool on a
-scale and roughly a quarter of the reading is plastic you'll never print. Tell Gubbins what the
+scale and roughly a quarter of the reading is plastic you'll never print. Tell itemGubbins what the
 empty spool weighs and it can turn a single weigh-in into "412 g of filament left" instead of a
 number you have to do arithmetic on. The same applies to a jar of flour, a bin of screws, or any
 container you weigh more than once.
@@ -63,7 +63,7 @@ Your own containers stay yours to correct. Every entry marked **Yours** carries 
 
 > **ℹ️ Note**
 > Editing or deleting a container only changes the library. A tare figure you've already put into
-> an item or a gauge keeps the value it was given — Gubbins copies the number in when you pick a
+> an item or a gauge keeps the value it was given — itemGubbins copies the number in when you pick a
 > container, it doesn't leave the field pointing at the entry. If you correct a container's weight
 > and want an existing item to match, pick the container again on that item.
 
@@ -78,7 +78,7 @@ entry sorts above the built-in anyway.
 
 ## Where containers can be used
 
-The library appears anywhere Gubbins asks for a tare:
+The library appears anywhere itemGubbins asks for a tare:
 
 - **[[Consumable gauges|Low-Stock-and-Gauges]]** — the empty spool or bottle a gauge's contents
   sit in, set when you create the item and editable afterwards.
@@ -87,10 +87,10 @@ The library appears anywhere Gubbins asks for a tare:
 
 > **ℹ️ Note**
 > A gauge measured in something other than weight — a cable reel in metres, a tank in millilitres
-> — has no **Pick a container…** button. A container weight would be meaningless there, so Gubbins
+> — has no **Pick a container…** button. A container weight would be meaningless there, so itemGubbins
 > doesn't offer one rather than filling the box with a plausible-looking wrong number.
 
-Weights are shown and entered in whatever [[weight unit|Units-of-Measure]] you've chosen; Gubbins
+Weights are shown and entered in whatever [[weight unit|Units-of-Measure]] you've chosen; itemGubbins
 stores them in one canonical unit behind the scenes, so changing the setting never alters a saved
 container.
 

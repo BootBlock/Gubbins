@@ -57,9 +57,9 @@ export const WRITE_GATE_MAX_AGE_MS = 10 * 1000;
  * an observed exhaustion is treated as stale (issue #504).
  *
  * A margin rather than a bare increase, so ordinary jitter in a quantised estimate cannot release
- * the Hard Stop on its own. It only has to be crossed by space freed **outside** Gubbins — the one
+ * the Hard Stop on its own. It only has to be crossed by space freed **outside** itemGubbins — the one
  * case the app cannot otherwise learn about, and one that frees far more than this — because space
- * freed *inside* Gubbins produces a successful write, which releases the latch by itself.
+ * freed *inside* itemGubbins produces a successful write, which releases the latch by itself.
  */
 export const EXHAUSTION_RECOVERY_MARGIN_BYTES = 1024 * 1024;
 

@@ -52,7 +52,7 @@ describe('remaining-length varint', () => {
 
 describe('CONNECT', () => {
   it('encodes the protocol name, level, clean-session flag and client id', () => {
-    const packet = encodeConnect({ clientId: 'gubbins-bridge', keepAliveSeconds: 60 });
+    const packet = encodeConnect({ clientId: 'itemgubbins-bridge', keepAliveSeconds: 60 });
     expect(packet[0]! >> 4).toBe(PACKET_TYPE.CONNECT);
     // After the fixed header (byte 0) + remaining length (1 byte here), the variable header starts.
     const rl = decodeRemainingLength(packet, 1)!;
@@ -67,7 +67,7 @@ describe('CONNECT', () => {
     const keepAlive = packet.readUInt16BE(offset + 2);
     expect(keepAlive).toBe(60);
     const clientId = readString(packet, offset + 4);
-    expect(clientId.value).toBe('gubbins-bridge');
+    expect(clientId.value).toBe('itemgubbins-bridge');
   });
 
   it('sets the username/password flags and appends them in the payload', () => {
@@ -92,14 +92,14 @@ describe('CONNECT', () => {
     const packet = encodeConnect({
       clientId: 'c',
       keepAliveSeconds: 0,
-      will: { topic: 'gubbins/status', payload: 'offline', retain: true },
+      will: { topic: 'itemgubbins/status', payload: 'offline', retain: true },
     });
     const rl = decodeRemainingLength(packet, 1)!;
     const flagsByte = packet[rl.next + 7]!;
     expect(flagsByte & 0x04).toBe(0x04); // will flag
     expect(flagsByte & 0x20).toBe(0x20); // will retain
     const text = packet.toString('utf8');
-    expect(text).toContain('gubbins/status');
+    expect(text).toContain('itemgubbins/status');
     expect(text).toContain('offline');
   });
 
@@ -114,19 +114,19 @@ describe('CONNECT', () => {
 
 describe('PUBLISH', () => {
   it('encodes a QoS-0 publish: topic then raw payload, no packet id', () => {
-    const packet = encodePublish('gubbins/summary/state', '{"itemsTotal":3}', true);
+    const packet = encodePublish('itemgubbins/summary/state', '{"itemsTotal":3}', true);
     expect(packet[0]! >> 4).toBe(PACKET_TYPE.PUBLISH);
     expect(packet[0]! & 0x01).toBe(0x01); // retain bit
     expect(packet[0]! & 0x06).toBe(0x00); // QoS 0 (no packet identifier follows)
     const rl = decodeRemainingLength(packet, 1)!;
     const topic = readString(packet, rl.next);
-    expect(topic.value).toBe('gubbins/summary/state');
+    expect(topic.value).toBe('itemgubbins/summary/state');
     const payload = packet.toString('utf8', topic.next);
     expect(payload).toBe('{"itemsTotal":3}');
   });
 
   it('clears the retain bit when not retained', () => {
-    const packet = encodePublish('gubbins/event/item.created', '{}', false);
+    const packet = encodePublish('itemgubbins/event/item.created', '{}', false);
     expect(packet[0]! & 0x01).toBe(0);
   });
 

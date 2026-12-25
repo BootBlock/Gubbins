@@ -76,7 +76,7 @@ export function expandUpcE(raw: string): string | null {
  *
  * Two things need it. {@link ./gtin}'s round-trip guard uses it to tell a printed UPC-E from
  * eight digits that merely happen to expand, which is what keeps two distinct codes from
- * collapsing onto one stored value. And a barcode recorded before Gubbins expanded UPC-E codes
+ * collapsing onto one stored value. And a barcode recorded before itemGubbins expanded UPC-E codes
  * still holds the compressed form, so a lookup has to be able to ask for it.
  */
 export function compressUpcA(raw: string): string | null {

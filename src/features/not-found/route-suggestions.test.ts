@@ -13,7 +13,7 @@ const CANDIDATES: readonly RouteCandidate[] = [
 
 describe('extractQuerySegments', () => {
   it('returns all non-empty segments deepest-first and strips the base path', () => {
-    expect(extractQuerySegments('/Gubbins/inventroy', '/Gubbins')).toEqual(['inventroy']);
+    expect(extractQuerySegments('/itemGubbins/inventroy', '/itemGubbins')).toEqual(['inventroy']);
     expect(extractQuerySegments('/inventory/thing', undefined)).toEqual(['thing', 'inventory']);
   });
 
@@ -22,7 +22,7 @@ describe('extractQuerySegments', () => {
   });
 
   it('is empty for a path with no meaningful segment', () => {
-    expect(extractQuerySegments('/Gubbins/', '/Gubbins')).toEqual([]);
+    expect(extractQuerySegments('/itemGubbins/', '/itemGubbins')).toEqual([]);
     expect(extractQuerySegments('/')).toEqual([]);
   });
 });
@@ -61,11 +61,11 @@ describe('suggestRoutes', () => {
   });
 
   it('returns nothing when there is no segment to match', () => {
-    expect(suggestRoutes('/Gubbins/', CANDIDATES, { basepath: '/Gubbins' })).toEqual([]);
+    expect(suggestRoutes('/itemGubbins/', CANDIDATES, { basepath: '/itemGubbins' })).toEqual([]);
   });
 
   it('honours the base path when extracting the segment', () => {
-    const suggestions = suggestRoutes('/Gubbins/setting', CANDIDATES, { basepath: '/Gubbins' });
+    const suggestions = suggestRoutes('/itemGubbins/setting', CANDIDATES, { basepath: '/itemGubbins' });
     expect(suggestions[0]?.candidate.to).toBe('/settings');
   });
 

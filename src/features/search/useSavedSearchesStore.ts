@@ -7,7 +7,7 @@
  * this store is thin glue over it.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import { addSavedSearch, removeSavedSearch, type SavedSearch } from './saved-searches';
 
@@ -27,7 +27,7 @@ export const useSavedSearchesStore = create<SavedSearchesStore>()(
       remove: (id) => set((state) => ({ searches: removeSavedSearch(state.searches, id) })),
     }),
     {
-      name: 'gubbins:saved-searches',
+      name: 'itemgubbins:saved-searches',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

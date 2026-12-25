@@ -5,7 +5,7 @@
  * A bad deploy leaves the cache-first service worker (`src/sw.ts`) serving the broken
  * build indefinitely. Before this existed, the only in-app way to get a clean worker was
  * `hardResetLocalData`, which unregisters the worker *bundled with* deleting the OPFS
- * database, the images directory and every `gubbins:` localStorage key. That is a wildly
+ * database, the images directory and every `itemgubbins:` localStorage key. That is a wildly
  * disproportionate price for a cosmetic or logic bug: the user loses their whole
  * inventory to fix a rendering glitch.
  *

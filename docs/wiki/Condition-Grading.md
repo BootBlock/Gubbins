@@ -1,6 +1,6 @@
 # Condition grading
 
-Beyond *how many* and *where*, you often want to know **what state** something is in. Gubbins
+Beyond *how many* and *where*, you often want to know **what state** something is in. itemGubbins
 gives every item a structured **condition** grade — useful for collections, second-hand stock,
 and anything that goes out on loan.
 

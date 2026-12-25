@@ -11,7 +11,7 @@
  * device has never touched — behaves sensibly without an entry here.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 
 interface LocationExpansionStore {
@@ -52,7 +52,7 @@ export const useLocationExpansionStore = create<LocationExpansionStore>()(
       reset: () => set({ overrides: {} }),
     }),
     {
-      name: 'gubbins:location-expansion',
+      name: 'itemgubbins:location-expansion',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

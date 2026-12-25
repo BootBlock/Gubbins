@@ -11,7 +11,7 @@
  * version bare silently *discards* the user's persisted state. So a `version` without a `migrate`
  * is data loss, not a warning, and fails here rather than in review.
  *
- * The scan is textual (the same posture as the `gubbins:`-key registry and `docs/todo/` banner
+ * The scan is textual (the same posture as the `itemgubbins:`-key registry and `docs/todo/` banner
  * guards): it finds source files that build a persisted store and checks the options each one
  * declares. Every such file holds exactly one store today; a file growing a second one would need
  * this counting made per-store rather than per-file.
@@ -27,7 +27,7 @@ const SRC_DIR = resolve(process.cwd(), 'src');
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 
 /** The `name:` of a persisted store's options object — what marks the file as holding one. */
-const STORE_NAME = /\bname:\s*['"`](gubbins:[a-z0-9-]+)['"`]/g;
+const STORE_NAME = /\bname:\s*['"`](itemgubbins:[a-z0-9-]+)['"`]/g;
 
 /** Every non-test source file under `src/`, recursively. */
 function sourceFiles(dir: string): string[] {
@@ -55,7 +55,7 @@ function persistedStoreFiles(): PersistedStoreFile[] {
   const out: PersistedStoreFile[] = [];
   for (const path of sourceFiles(SRC_DIR)) {
     const text = readFileSync(path, 'utf8');
-    if (!text.includes("from 'zustand/middleware'") || !text.includes('persist(')) continue;
+    if (!text.includes("from '@/lib/persist'") || !text.includes('persist(')) continue;
     const storeNames = [...text.matchAll(STORE_NAME)].map((match) => match[1]);
     if (storeNames.length === 0) continue;
     out.push({

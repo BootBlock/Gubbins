@@ -11,7 +11,7 @@ import {
 import { DEFAULT_LABEL_TEMPLATE, type LabelTemplate } from './label-template';
 import { buildLocationQrUrl } from '@/features/scanner/scan-payload';
 
-const BASE = 'https://example.test/Gubbins/';
+const BASE = 'https://example.test/itemGubbins/';
 const ROOT = '00000000-0000-4000-8000-000000000010';
 const SHELF = '00000000-0000-4000-8000-000000000011';
 const BIN = '00000000-0000-4000-8000-000000000012';

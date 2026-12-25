@@ -147,7 +147,7 @@ describe('buildPurchaseOrdersExport', () => {
 describe('purchaseOrdersExportFilename', () => {
   it('is date-stamped and carries the chosen extension', () => {
     expect(purchaseOrdersExportFilename('csv', new Date('2026-07-25T00:00:00Z'))).toBe(
-      'gubbins-purchase-orders-2026-07-25.csv',
+      'itemgubbins-purchase-orders-2026-07-25.csv',
     );
   });
 });

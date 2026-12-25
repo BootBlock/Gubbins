@@ -89,7 +89,7 @@ describe('wikidata-film — the search request', () => {
 
   it('identifies the caller with Api-User-Agent, since fetch cannot set User-Agent', () => {
     const { headers } = provider.buildSearchRequest({ name: 'Blade Runner', year: null });
-    expect(headers['Api-User-Agent']).toContain('Gubbins');
+    expect(headers['Api-User-Agent']).toContain('itemGubbins');
     expect(headers).not.toHaveProperty('User-Agent');
   });
 

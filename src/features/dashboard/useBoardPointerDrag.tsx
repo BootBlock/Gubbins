@@ -51,7 +51,7 @@ const PREVIEW_OFFSET = 14;
  * forcing the `grabbing` cursor across every element so it doesn't flicker as the pointer crosses
  * the UI (defined in src/styles/index.css).
  */
-const DRAGGING_CLASS = 'gubbins-dragging';
+const DRAGGING_CLASS = 'itemgubbins-dragging';
 
 /** Mutable per-gesture state, held in a ref so pointer ticks never re-render. */
 interface DragState {

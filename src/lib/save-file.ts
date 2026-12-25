@@ -34,7 +34,7 @@ export type SaveOutcome =
 
 /** The kind of file being saved, so the picker can label and filter it sensibly. */
 export interface SaveFileKind {
-  /** Human label for the file type, e.g. `Gubbins backup`. */
+  /** Human label for the file type, e.g. `itemGubbins backup`. */
   readonly description: string;
   readonly mimeType: string;
   /** Accepted extensions, leading dot included, e.g. `['.zip']`. */

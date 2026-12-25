@@ -2,7 +2,7 @@
  * Session reconciliation tests (issue #79, plan §3).
  *
  * This runs over whatever was last written to this device's localStorage by any version of
- * Gubbins — and, since a device can edit its own storage, over whatever its owner chose to put
+ * itemGubbins — and, since a device can edit its own storage, over whatever its owner chose to put
  * there. The cases below are therefore about failing closed, not about tolerance.
  */
 import { describe, expect, it } from 'vitest';

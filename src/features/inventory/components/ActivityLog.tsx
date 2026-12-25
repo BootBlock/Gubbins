@@ -188,7 +188,7 @@ export function ActivityLog({ itemId, itemName }: { itemId: string; itemName: st
  *    trimmed as the user scrolls, so the file would otherwise be arbitrarily short.
  *  - **Clear** empties the log down to the single entry that records the clear (who, when and
  *    how many entries went). It is confirmed first and shown only to someone holding
- *    `audit:delete`, because destroying an audit trail is the one change in Gubbins that
+ *    `audit:delete`, because destroying an audit trail is the one change in itemGubbins that
  *    nothing else can rebuild — the item's own state is untouched, but its record of how it
  *    got there is gone.
  */

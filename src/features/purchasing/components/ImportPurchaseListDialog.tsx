@@ -49,7 +49,7 @@ type Destination = 'thisOrder' | 'newOrder' | 'wishlist';
  *
  * All three share one parse + preview, and the format handling is the shared
  * {@link module:features/import/tabular} engine the item and BOM importers use, so every
- * importer in Gubbins understands the same shapes.
+ * importer in itemGubbins understands the same shapes.
  */
 export function ImportPurchaseListDialog({
   open,

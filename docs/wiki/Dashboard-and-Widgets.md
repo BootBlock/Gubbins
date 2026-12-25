@@ -26,7 +26,7 @@ card to work through the rest.
 Two of them report on the app rather than your inventory: **Storage** (how much room your data
 takes, and whether the browser has promised to keep it) and **Platform** (what your browser
 provides, including which **storage engine** holds the database — see
-[[Installing Gubbins|Installing-Gubbins]]). They're worth a glance if you're
+[[Installing itemGubbins|Installing-itemGubbins]]). They're worth a glance if you're
 [[diagnosing something|FAQ-and-Troubleshooting]], and easy to hide otherwise.
 
 > **💡 Tip**

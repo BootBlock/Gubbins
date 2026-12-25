@@ -1,7 +1,7 @@
 # Valuation & spend
 
 Two of the most useful questions about an inventory are *"what's it all worth?"* and *"where's my
-money going?"*. Gubbins answers both.
+money going?"*. itemGubbins answers both.
 
 **Where to find it:** the **Reports** screen.
 
@@ -18,7 +18,7 @@ many there are in total — **Show more** brings the rest in, a batch at a time.
 above always covers every one of them, listed or not. See
 [[long lists in a report|Reports-Overview]].
 
-Each item is valued through Gubbins' valuation logic: a manual
+Each item is valued through itemGubbins' valuation logic: a manual
 **[[current value|Current-Value-and-Revaluation]]** where you've set one, else its unit cost, else
 its preferred supplier's base-currency price, and failing all three its purchase price less
 [[depreciation|Warranty-and-Depreciation]]. So the total reflects *today's* worth, not just what
@@ -65,7 +65,7 @@ own unit — *Cost per g*, *Cost per ml*. A spool with 400 g left at `0.025` per
 
 A gauge with contents but no cost per unit of measure is **reported, not guessed**: a notice above
 the breakdown (and on the insurance schedule) says how many gauges were left out, exactly as it does
-for a price in another currency below. Gubbins won't read a per-unit price as a per-gram one — that
+for a price in another currency below. itemGubbins won't read a per-unit price as a per-gram one — that
 would be wrong by however much the container holds, which on an insurance document is worse than an
 honest omission.
 
@@ -86,11 +86,11 @@ time, so you can see trends and spot where costs concentrate.
 
 Every total on the Reports screen is in your **base currency** (set in Settings). A
 [[supplier part|Supplier-Parts-and-Price-History]] can record its price in a different currency —
-a part quoted in `JPY`, say — and Gubbins stores and shows that price exactly as you entered it.
+a part quoted in `JPY`, say — and itemGubbins stores and shows that price exactly as you entered it.
 It never converts between currencies, because it holds no exchange rates.
 
 That means a price in another currency **can't be added to a base-currency total**: `9800` yen is
-not `9800` pounds, and treating it as though it were would silently inflate the figure. So Gubbins
+not `9800` pounds, and treating it as though it were would silently inflate the figure. So itemGubbins
 leaves those items out of the valuation totals instead, and tells you it has done so — a notice
 above the breakdown says how many items were left out.
 

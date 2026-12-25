@@ -175,7 +175,7 @@ describe('while sharing is on', () => {
     useLayoutStore.getState().setDensity('data');
     await settle();
     expect(port.publishes.flat()).toContainEqual({
-      storeKey: 'gubbins:layout',
+      storeKey: 'itemgubbins:layout',
       field: 'density',
       value: '"data"',
     });
@@ -234,7 +234,7 @@ describe('adopting shared settings after a merge', () => {
     // The reason adopting goes through the store's own re-hydration: a peer on a newer build can
     // send a layout density this one does not know, and the store's `merge` already rejects exactly
     // that. Storing it verbatim would leave an unrenderable value in a live screen.
-    port.seed('gubbins:layout', 'density', 'holograph');
+    port.seed('itemgubbins:layout', 'density', 'holograph');
     await applySharedSettings();
     expect(useLayoutStore.getState().density).toBe('visual');
   });
@@ -307,7 +307,7 @@ describe('flushSettingsSync', () => {
 
     usePreferencesStore.getState().setMode('light');
     await settle();
-    expect(error).toHaveBeenCalledWith('[gubbins] could not publish a shared setting', expect.any(Error));
+    expect(error).toHaveBeenCalledWith('[itemgubbins] could not publish a shared setting', expect.any(Error));
   });
 });
 

@@ -27,34 +27,34 @@ describe('formatMetrics', () => {
   const text = formatMetrics(SNAPSHOT);
 
   it('emits HELP/TYPE and the scalar gauges', () => {
-    expect(text).toContain('# HELP gubbins_items_total Total active items in the inventory.');
-    expect(text).toContain('# TYPE gubbins_items_total gauge');
-    expect(text).toContain('\ngubbins_items_total 3\n');
-    expect(text).toContain('\ngubbins_low_stock_items 2\n');
-    expect(text).toContain('\ngubbins_out_of_stock_items 1\n');
-    expect(text).toContain('\ngubbins_locations_total 2\n');
+    expect(text).toContain('# HELP itemgubbins_items_total Total active items in the inventory.');
+    expect(text).toContain('# TYPE itemgubbins_items_total gauge');
+    expect(text).toContain('\nitemgubbins_items_total 3\n');
+    expect(text).toContain('\nitemgubbins_low_stock_items 2\n');
+    expect(text).toContain('\nitemgubbins_out_of_stock_items 1\n');
+    expect(text).toContain('\nitemgubbins_locations_total 2\n');
   });
 
   it('labels per-location samples by id and name', () => {
-    expect(text).toContain('gubbins_location_items{location_id="loc-store",location="Store Room"} 2');
-    expect(text).toContain('gubbins_location_items{location_id="loc-bench",location="Workbench"} 1');
+    expect(text).toContain('itemgubbins_location_items{location_id="loc-store",location="Store Room"} 2');
+    expect(text).toContain('itemgubbins_location_items{location_id="loc-bench",location="Workbench"} 1');
   });
 
   it('emits capacity + fullness ONLY for a location with a capacity', () => {
-    expect(text).toContain('gubbins_location_capacity{location_id="loc-store",location="Store Room"} 10');
+    expect(text).toContain('itemgubbins_location_capacity{location_id="loc-store",location="Store Room"} 10');
     expect(text).toContain(
-      'gubbins_location_fullness_ratio{location_id="loc-store",location="Store Room"} 0.2',
+      'itemgubbins_location_fullness_ratio{location_id="loc-store",location="Store Room"} 0.2',
     );
     // The uncapped Workbench contributes an item count but no capacity/fullness line.
-    expect(text).not.toContain('gubbins_location_capacity{location_id="loc-bench"');
-    expect(text).not.toContain('gubbins_location_fullness_ratio{location_id="loc-bench"');
+    expect(text).not.toContain('itemgubbins_location_capacity{location_id="loc-bench"');
+    expect(text).not.toContain('itemgubbins_location_fullness_ratio{location_id="loc-bench"');
   });
 
   it('still declares HELP/TYPE for a family with no samples', () => {
     const empty = formatMetrics({ ...SNAPSHOT, locations: [] });
-    expect(empty).toContain('# TYPE gubbins_location_capacity gauge');
+    expect(empty).toContain('# TYPE itemgubbins_location_capacity gauge');
     // ...but no sample line follows it.
-    expect(empty).not.toMatch(/gubbins_location_capacity\{/);
+    expect(empty).not.toMatch(/itemgubbins_location_capacity\{/);
   });
 
   it('ends with a trailing newline (a well-formed exposition)', () => {

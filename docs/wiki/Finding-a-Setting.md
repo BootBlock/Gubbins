@@ -1,7 +1,7 @@
 # Finding a setting
 
 Settings is a lot of dialog — ten sections and well over sixty controls. Rather than opening each
-section in turn to find the one you want, **type what you're after** and Gubbins shows every
+section in turn to find the one you want, **type what you're after** and itemGubbins shows every
 matching setting from every section at once.
 
 **Where to find it:** the **search box** at the top of **Settings**.

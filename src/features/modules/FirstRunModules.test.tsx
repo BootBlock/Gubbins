@@ -144,7 +144,7 @@ describe('FirstRunModules — animation step', () => {
     goToAnimationStep();
 
     // Step 2 shows the animation radiogroup with a card per level.
-    expect(screen.getByRole('dialog', { name: 'How lively should Gubbins feel?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'How lively should itemGubbins feel?' })).toBeTruthy();
     expect(screen.getByTestId('first-run-animation')).toBeTruthy();
     for (const id of ['headache', 'balanced', 'calm', 'minimal', 'off']) {
       expect(screen.getByTestId(`first-run-animation-${id}`)).toBeTruthy();

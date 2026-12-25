@@ -53,7 +53,7 @@ export interface BridgeConnection {
  * Why a webhook call to the bridge failed, as a **machine-readable reason rather than a sentence**.
  *
  * `not-enabled` and `not-synced` are deliberately separate: the first means the operator has not
- * set `GUBBINS_BRIDGE_WEBHOOKS`, the second means the subscription exists in the app but the bridge
+ * set `ITEMGUBBINS_BRIDGE_WEBHOOKS`, the second means the subscription exists in the app but the bridge
  * has not hydrated it yet (§3.1's latency). Collapsing them would leave a user restarting their
  * bridge when all they had to do was wait for the next sync.
  */

@@ -4,12 +4,12 @@
 > 2 (permission engine), 3 (authentication & session), 4 (module, gating & admin UI),
 > 5 (Bridge per-user tokens) and 6 (wiki & i18n sweep).
 
-Gubbins has no concept of a user. Every action is anonymous, `item_history` records *what*
+itemGubbins has no concept of a user. Every action is anonymous, `item_history` records *what*
 happened but never *who*, and the Bridge authenticates with a single all-or-nothing bearer
 token. This plan introduces users, roles and permissions as a first-class, **optional** feature —
 the app keeps working exactly as it does today unless the operator turns the module on.
 
-Tracked by [issue #79](https://github.com/BootBlock/Gubbins/issues/79).
+Tracked by [issue #79](https://github.com/BootBlock/itemGubbins/issues/79).
 
 ## 1. Scope decisions
 
@@ -17,7 +17,7 @@ These were settled before design and are the constraints everything below hangs 
 
 ### 1.1 Authentication is a soft boundary, not a cryptographic one
 
-Gubbins is a backend-less local PWA: the SQLite database lives on the device and is readable by
+itemGubbins is a backend-less local PWA: the SQLite database lives on the device and is readable by
 anyone who has that device. A password therefore **cannot** protect the data at rest, and this
 plan does not pretend otherwise.
 
@@ -50,7 +50,7 @@ redesign, but they are not in scope.
 
 ### 1.3 The Bridge gets per-user API tokens
 
-`GUBBINS_BRIDGE_TOKEN` is replaced by tokens minted per user in the app. The Bridge resolves a
+`ITEMGUBBINS_BRIDGE_TOKEN` is replaced by tokens minted per user in the app. The Bridge resolves a
 presented token to a user, enforces that user's permissions on every route, and attributes writes
 to them. The existing env capability flags remain as an outer bound — a flag that is off stays off
 regardless of who is calling.
@@ -130,7 +130,7 @@ fails to compile rather than silently writing `System`. Callers that genuinely h
 
 ## 3. Single-user mode
 
-The `users` module is **off by default**, and with it off Gubbins behaves exactly as it does today.
+The `users` module is **off by default**, and with it off itemGubbins behaves exactly as it does today.
 
 - With the module off: no sign-in screen, no user UI, no permission checks fail. Every action is
   performed as `Admin`, and history records `Admin` as the actor. The user never sees the concept.
@@ -228,7 +228,7 @@ side-effect-free and independent of React so the Bridge can import it too.
 
 Password hashing helpers, sign-in screen, session store (who is signed in, persisted per device),
 sign-out, disabled-user handling with `disabled_message`, and the no-password warning. Adds the
-`gubbins:session` storage key to the registry.
+`itemgubbins:session` storage key to the registry.
 
 #### Phase 3 as built — decisions worth knowing before phase 4
 
@@ -368,7 +368,7 @@ easily reintroduce.
   operator disabled is a `404` for an unrestricted caller too; permissions can only ever narrow
   what the flags already allowed, never re-open it.
 - **The Home Assistant guide stopped generating tokens.** Its "Access token" step used to mint a
-  random string in the browser for the operator to paste into `.env`; with `GUBBINS_BRIDGE_TOKEN`
+  random string in the browser for the operator to paste into `.env`; with `ITEMGUBBINS_BRIDGE_TOKEN`
   gone that would produce a value the Bridge has never heard of. The step now points at Users →
   API tokens and takes the result, and `features/home-assistant/token.ts` was deleted rather than
   left as a generator with no destination.
@@ -418,7 +418,7 @@ catalog tests enforce full `de.json` coverage, so a deferred translation fails t
   browser on a deadline — the app's workers can decline to shut down, which previously left a
   finished run hanging indefinitely with every image already written.
 
-[#406]: https://github.com/BootBlock/Gubbins/issues/406
+[#406]: https://github.com/BootBlock/itemGubbins/issues/406
 
 ## 5. Risks
 

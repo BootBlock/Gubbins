@@ -1,18 +1,18 @@
 # Privacy & security
 
-Gubbins is built around a simple promise: **your data is yours, and it stays on your device**.
+itemGubbins is built around a simple promise: **your data is yours, and it stays on your device**.
 This page explains what that means in practice.
 
 ## Private by default
 
-- **No sign-up, no server.** Gubbins has no backend and no account to register for. Your inventory
+- **No sign-up, no server.** itemGubbins has no backend and no account to register for. Your inventory
   lives in your browser's storage on your device — see
   [[How your data is stored|How-Your-Data-Is-Stored]]. (You *can* create local
   [[accounts|Users-and-Accounts]] for the people who share a device, but they exist only on that
   device — see the section below for what they do and don't protect.)
 - **Nothing is uploaded unless you choose it.** The app never phones home. Data only moves when
   *you* enable a feature and point it at storage or a service *you* control.
-- **Fully offline.** Because nothing depends on a server, Gubbins keeps working with no connection
+- **Fully offline.** Because nothing depends on a server, itemGubbins keeps working with no connection
   at all.
 
 ## The features that *can* move data — and how they're contained
@@ -21,8 +21,8 @@ A few optional features exist precisely to move data. Each is opt-in and stays u
 
 | Feature | What it does | Your control |
 | --- | --- | --- |
-| **[[Cloud sync\|Cloud-Sync]]** | Keeps devices in step | Through *your own* folder or Drive; no Gubbins server in between |
-| **[[Backup & restore\|Backup-and-Restore]]** | Portable copy of your data | A file *you* save, where *you* choose. It is a copy of the whole database, so treat it like one — it carries your accounts, the scrambled form of their passwords, and any webhook secret stored in Gubbins |
+| **[[Cloud sync\|Cloud-Sync]]** | Keeps devices in step | Through *your own* folder or Drive; no itemGubbins server in between |
+| **[[Backup & restore\|Backup-and-Restore]]** | Portable copy of your data | A file *you* save, where *you* choose. It is a copy of the whole database, so treat it like one — it carries your accounts, the scrambled form of their passwords, and any webhook secret stored in itemGubbins |
 | **[[Export & import\|Export-and-Import]]** | Open-format data out/in | Only what you export leaves |
 | **[[Bridge\|Bridge-Overview]]** | Exposes data to other tools | You run it; loopback-only by default, and every caller presents an [[API token\|Bridge-API-Tokens]] that can only do what its owning account can; read-only unless you allow writes or *push*. It speaks plain HTTP, so if you [[expose it beyond your own machine\|Running-the-Bridge]] put it behind HTTPS on any network you don't trust |
 | **[[Webhooks]]** (delivered by the bridge) | Calls a URL you chose when something changes | Off until you add one; goes only where you point it. Sign it so your receiver can confirm it's genuine — and prefer a secret held by the bridge, since one stored on the webhook travels with your synced data |
@@ -47,17 +47,17 @@ worth being precise about what that buys you, because it would be easy to assume
 > **⚠️ Heads-up**
 > Sign-in is a boundary between the people who *share* a device, not a defence against someone who
 > *has* the device. For that, use your operating system's own account passcode and disk encryption
-> (BitLocker, FileVault, LUKS) — Gubbins is not a substitute for either.
+> (BitLocker, FileVault, LUKS) — itemGubbins is not a substitute for either.
 
 An account may also legitimately have **no password at all**, which is a sensible choice on a family
-or workshop device where the point is knowing who did what. Gubbins labels such accounts plainly
+or workshop device where the point is knowing who did what. itemGubbins labels such accounts plainly
 rather than hiding it.
 
 ## Good habits
 
 > **💡 Tip**
 > - Keep a **[[backup|Backup-and-Restore]]** — local-first means *you* hold the only copy.
-> - [[Install|Installing-Gubbins]] the app and grant **persistent storage** so the browser won't
+> - [[Install|Installing-itemGubbins]] the app and grant **persistent storage** so the browser won't
 >   evict your data.
 > - If you run the **[[bridge|Running-the-Bridge]]**, treat its
 >   [[API tokens|Bridge-API-Tokens]] like passwords, give each integration its own account with a
@@ -71,9 +71,9 @@ rather than hiding it.
 
 ## For the technically curious
 
-Gubbins uses a strict content-security policy and keeps its network surface tiny by design. The
+itemGubbins uses a strict content-security policy and keeps its network surface tiny by design. The
 project is **open source** (MIT-licensed) and **public**, so anyone can inspect exactly what it
-does — see the [Gubbins repository](https://github.com/BootBlock/Gubbins).
+does — see the [itemGubbins repository](https://github.com/BootBlock/itemGubbins).
 
 ## Related pages
 

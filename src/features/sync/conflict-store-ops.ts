@@ -2,7 +2,7 @@
  * Pure list maths behind {@link useSyncConflictsStore} (issue #373).
  *
  * The store is device-local and persisted to `localStorage`, sharing a roughly 5 MB
- * origin-wide budget with `gubbins:preferences` (which can itself hold a `data:` URL logo).
+ * origin-wide budget with `itemgubbins:preferences` (which can itself hold a `data:` URL logo).
  * Each {@link SyncConflict} carries *two* full database rows (the discarded local version and
  * the winning remote one), so an unbounded backlog of unreviewed conflicts is plausibly
  * megabytes — and because the quota is shared, the symptom of overflow is the *next*

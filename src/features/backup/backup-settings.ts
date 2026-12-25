@@ -5,9 +5,9 @@
  * can carry them so a fresh device restores the user's theme, units, dashboard layout and
  * saved searches — but only a curated **allow-list** of keys, and with secrets scrubbed:
  *
- *  - `gubbins:auth` and the Google OAuth token are deliberately **excluded** — they are
+ *  - `itemgubbins:auth` and the Google OAuth token are deliberately **excluded** — they are
  *    device/session-specific and must never travel in a portable file.
- *  - the bridge **access token** inside `gubbins:preferences` is stripped, so a shared
+ *  - the bridge **access token** inside `itemgubbins:preferences` is stripped, so a shared
  *    backup can't leak it (the non-secret bridge URL is kept).
  *
  * On top of the allow-list, the user chooses **which groups** of settings travel out and which
@@ -21,6 +21,7 @@
  * `storage-keys.test.ts` asserts the two agree — so a key added to a group without a registry
  * decision (or the reverse) fails the build rather than drifting.
  */
+import { withCurrentNames } from '@/lib/former-name';
 import {
   DEFAULT_SETTINGS_GROUPS,
   GROUPED_STORAGE_KEYS,
@@ -71,8 +72,9 @@ function scrubSettingValue(key: string, raw: string): string | null {
  */
 export function sanitiseSettingsRecord(record: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
+  const named = withCurrentNames(record);
   for (const key of EXPORTABLE_SETTING_KEYS) {
-    const value = record[key];
+    const value = named[key];
     if (typeof value !== 'string') continue;
     const scrubbed = scrubSettingValue(key, value);
     if (scrubbed !== null) out[key] = scrubbed;

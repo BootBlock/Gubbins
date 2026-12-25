@@ -37,6 +37,7 @@
  * already says what its own rows are worth.
  */
 import type { SqlStatement } from '@/db/rpc/driver';
+import { FORMER_FS_HANDLE_DB } from '@/lib/former-name';
 import { eraseGroupKeys, type LocalEraseGroupId } from '@/lib/storage-keys';
 import type { PermissionKey } from '@/features/users/permission-registry';
 
@@ -141,7 +142,7 @@ export interface EraseTarget {
    * Fields of the persisted preferences blob this target clears (issue #521).
    *
    * {@link localKeys} removes a whole key; these name individual fields *inside*
-   * `gubbins:preferences`, for a value that is erasable in its own right but shares its key with
+   * `itemgubbins:preferences`, for a value that is erasable in its own right but shares its key with
    * every other preference the user has set. The executor strips them from storage, and the UI
    * resets the live store's copy afterwards for exactly the reason a key removal needs it
    * (issue #381): the running store still holds the value and its next write would restore it.
@@ -151,7 +152,7 @@ export interface EraseTarget {
    * The photo table this target's {@link EraseTarget.buildStatements} empties, so the executor
    * can delete those rows' full-resolution OPFS files — and no others (issue #820).
    *
-   * Item photos and location photos share one flat OPFS `images/` directory, so a target that
+   * Item photos and location photos share one flat OPFS directory, so a target that
    * removed the *directory* took the other kind's originals with it: the surviving rows kept
    * their thumbnails and still rendered, while the original was gone for good, because a
    * full-resolution file is not carried in the sync artefact and so cannot come back from a
@@ -791,7 +792,7 @@ export const ERASE_TARGETS: readonly EraseTarget[] = [
     // deletes the file-system-access IndexedDB store, so it is a db-scope target. It also
     // clears the local unresolved-conflict list, which the executor removes post-commit.
     scope: 'db',
-    clearsIdb: ['gubbins-fs'],
+    clearsIdb: ['itemgubbins-fs', FORMER_FS_HANDLE_DB],
     localKeys: localKeysFor('sync-links'),
     countSql: 'SELECT COUNT(*) AS n FROM tombstones',
     buildStatements: () => [

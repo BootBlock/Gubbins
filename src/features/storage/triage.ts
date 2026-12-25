@@ -15,7 +15,7 @@ export interface TableRowCounts {
   readonly itemHistory: number;
   /**
    * Photo rows across **every** table that anchors an OPFS image — item images and
-   * location photos (issue #81). They share one flat `images/` directory and one row
+   * location photos (issue #81). They share one flat OPFS directory and one row
    * shape (thumbnail blob + full-resolution path), so they estimate identically and are
    * counted together.
    */

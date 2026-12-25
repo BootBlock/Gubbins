@@ -1,7 +1,7 @@
-# nginx configuration for the self-hosted Gubbins image (see ../Dockerfile).
+# nginx configuration for the self-hosted itemGubbins image (see ../Dockerfile).
 #
 # `__BASE__` is replaced at image-build time with the normalised base path (`/` by
-# default, or e.g. `/gubbins/`) — the same value the bundle was built with, so the
+# default, or e.g. `/itemgubbins/`) — the same value the bundle was built with, so the
 # served paths and the baked-in asset URLs cannot drift apart.
 #
 # The reason this image exists at all: GitHub Pages cannot set response headers, so the
@@ -35,7 +35,7 @@ server {
     # authoritative policy as a response header and index.html carries a build-time <meta>
     # for the first navigation (see src/csp.ts). A third, hand-maintained copy in nginx
     # would be one more thing to drift.
-    include /etc/nginx/gubbins-security-headers.conf;
+    include /etc/nginx/itemgubbins-security-headers.conf;
 
     gzip on;
     gzip_vary on;
@@ -50,7 +50,7 @@ server {
     # whatever the app is served under, and exempt from the SPA fallback below.
     location = /healthz {
         access_log off;
-        include /etc/nginx/gubbins-security-headers.conf;
+        include /etc/nginx/itemgubbins-security-headers.conf;
         # `return` types its body from default_type. An add_header Content-Type here would
         # APPEND a second one rather than replace it.
         default_type text/plain;
@@ -65,7 +65,7 @@ server {
 
         # add_header does not inherit into a location that declares its own, so the
         # server-level set must be repeated here or every asset drops all of it.
-        include /etc/nginx/gubbins-security-headers.conf;
+        include /etc/nginx/itemgubbins-security-headers.conf;
     }
 
     # Never cache the entry points: the service worker and the app shell are how an
@@ -73,7 +73,7 @@ server {
     location ~* ^__BASE__(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest|version\.json|coi-bootstrap\.js)$ {
         add_header Cache-Control "no-cache, must-revalidate" always;
 
-        include /etc/nginx/gubbins-security-headers.conf;
+        include /etc/nginx/itemgubbins-security-headers.conf;
     }
 
     # Replaced at build time with a redirect to the base path, and left empty when the app
@@ -93,6 +93,6 @@ server {
 
         add_header Cache-Control "no-cache, must-revalidate" always;
 
-        include /etc/nginx/gubbins-security-headers.conf;
+        include /etc/nginx/itemgubbins-security-headers.conf;
     }
 }

@@ -27,10 +27,10 @@ const BUILD_DATE_LABEL = new Intl.DateTimeFormat(undefined, {
 }).format(new Date(`${APP_RELEASE_DATE}T00:00:00`));
 
 /** Project links — single source so the screen and any future surfaces agree. */
-const REPO_URL = 'https://github.com/BootBlock/Gubbins';
-const WIKI_URL = 'https://github.com/BootBlock/Gubbins/wiki';
-const ISSUES_URL = 'https://github.com/BootBlock/Gubbins/issues';
-const LICENCE_URL = 'https://github.com/BootBlock/Gubbins/blob/main/LICENSE';
+const REPO_URL = 'https://github.com/BootBlock/itemGubbins';
+const WIKI_URL = 'https://github.com/BootBlock/itemGubbins/wiki';
+const ISSUES_URL = 'https://github.com/BootBlock/itemGubbins/issues';
+const LICENCE_URL = 'https://github.com/BootBlock/itemGubbins/blob/main/LICENSE';
 const AUTHOR_URL = 'https://github.com/BootBlock';
 const WEBSITE_URL = 'https://bootblock.co.uk';
 

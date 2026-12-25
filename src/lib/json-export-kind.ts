@@ -6,4 +6,4 @@
  * consumer is `parseBackupJson` (`features/sync/backup.ts`), which the bridge loads under
  * Node's strip-only loader and so must stay clear of the export feature's dependencies.
  */
-export const JSON_EXPORT_KIND = 'gubbins-data-export';
+export const JSON_EXPORT_KIND = 'itemgubbins-data-export';

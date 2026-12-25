@@ -43,7 +43,7 @@ export const API_ERROR_CODES = [
   // mode) — HTTP 422. Only reachable when the opt-in write endpoints are enabled.
   'unprocessable',
   // A pushed snapshot exceeded the configured size cap — HTTP 413. Only reachable when the
-  // opt-in snapshot-ingest endpoint (GUBBINS_BRIDGE_ALLOW_PUSH=on) is enabled.
+  // opt-in snapshot-ingest endpoint (ITEMGUBBINS_BRIDGE_ALLOW_PUSH=on) is enabled.
   'payload_too_large',
   // Another writer replaced the snapshot while this mutation was being applied, and re-reading
   // and re-applying kept losing the same race — HTTP 409. The change was NOT made, and nothing
@@ -51,7 +51,7 @@ export const API_ERROR_CODES = [
   // push endpoints.
   'conflict',
   // A genuine scale that could not be read — HTTP 409. Only reachable when the opt-in Home
-  // Assistant read (GUBBINS_BRIDGE_HA=on) is enabled. Two distinct codes because they need
+  // Assistant read (ITEMGUBBINS_BRIDGE_HA=on) is enabled. Two distinct codes because they need
   // different words in front of the user: hardware/integration versus a sensor not reporting a
   // number. An entity that isn't a scale is answered as a `404`, not one of these (issue #179).
   'scale_unavailable',
@@ -179,7 +179,7 @@ export function sendCalendar(
   res.writeHead(status, {
     'content-type': 'text/calendar; charset=utf-8',
     ...cacheHeaders(validators),
-    'content-disposition': 'inline; filename="gubbins.ics"',
+    'content-disposition': 'inline; filename="itemgubbins.ics"',
   });
   res.end(body);
 }

@@ -1,7 +1,7 @@
 # Test & calibration records
 
 For **serialised** units that need a proper audit trail — calibration, PAT testing, QA, service
-checks — Gubbins records structured **pass/fail results with readings** against the individual
+checks — itemGubbins records structured **pass/fail results with readings** against the individual
 serial number, beyond the free-form [[maintenance history|Maintenance-and-Servicing]].
 
 **Where to find it:** the **Lifecycle** tab of a **serialised** item's details, once the

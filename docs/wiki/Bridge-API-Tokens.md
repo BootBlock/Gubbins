@@ -3,7 +3,7 @@
 An **API token** is the key a tool presents to the [[bridge|Bridge-Overview]] to prove who it is
 acting as — and it can do exactly what that person can do, no more.
 
-> **Where to find it:** in Gubbins, open **Users**, choose an account, and go to its
+> **Where to find it:** in itemGubbins, open **Users**, choose an account, and go to its
 > **API tokens** section.
 
 ## What a token is
@@ -15,7 +15,7 @@ against one **account**, and the bridge treats the request as coming *from that 
   the app can't read them through the bridge either.
 - Anything it changes is recorded in the [[activity log|Activity-Log]] against that account — so
   the history says who adjusted the stock, not just "something did".
-- Access is granted and withdrawn entirely in Gubbins. Minting or revoking a token takes effect as
+- Access is granted and withdrawn entirely in itemGubbins. Minting or revoking a token takes effect as
   soon as the change reaches the bridge's copy of your data — there is no config file to edit and
   nothing to restart.
 
@@ -32,7 +32,7 @@ against one **account**, and the bridge treats the request as coming *from that 
    apart later.
 3. The token is shown **once**. Copy it straight into whatever will use it.
 
-Tokens look like `gbn_` followed by a long random string. Gubbins keeps only a scrambled
+Tokens look like `gbn_` followed by a long random string. itemGubbins keeps only a scrambled
 fingerprint of it, plus the first few characters so you can recognise which is which in the list.
 
 > **⚠️ Heads-up**
@@ -42,7 +42,7 @@ fingerprint of it, plus the first few characters so you can recognise which is w
 
 ## Revoking one
 
-Choose **Revoke** on the token's row in the same list. Gubbins asks first, naming the token and
+Choose **Revoke** on the token's row in the same list. itemGubbins asks first, naming the token and
 showing its prefix, because the answer is permanent: anything still presenting it is refused from
 the moment the bridge sees the change, on every device. There is no "disable temporarily", and the
 same token can never be brought back — if you need access again, create a new one and set it up
@@ -76,7 +76,7 @@ are attributed to a name you chose.
 > token in a URL, which is easier to leak than a request header. That's the strongest case of all
 > for giving that subscription its own narrow account.
 
-## The token Gubbins itself holds
+## The token itemGubbins itself holds
 
 The Sync screen keeps one token so this device can reach the bridge itself — to push its snapshot,
 to read a [[Home Assistant scale|Counting-by-Weight]], and to show the [[webhook|Webhooks]] delivery

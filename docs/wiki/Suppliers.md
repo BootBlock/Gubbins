@@ -70,7 +70,7 @@ existing supplier when the name matches one.
 
 > **⚠️ Heads-up**
 > Renaming a supplier to a name another supplier already uses isn't allowed — the two would then be
-> the same supplier under one identity. Gubbins says so and offers to **merge** them instead, which
+> the same supplier under one identity. itemGubbins says so and offers to **merge** them instead, which
 > is almost always what was meant.
 
 ## Merging two suppliers
@@ -80,7 +80,7 @@ supplier while its order history keeps naming a supplier.
 
 Pick the supplier to **merge away** and the one to **merge into**. Both are search fields: start
 typing and the matching suppliers appear, from anywhere in your list. Before anything happens,
-Gubbins spells out exactly what will move — for example *"12 supplier parts and 3 purchase orders
+itemGubbins spells out exactly what will move — for example *"12 supplier parts and 3 purchase orders
 will move to RS Components; RS-Components will be deleted."* — and asks you to confirm.
 
 Each field only accepts a supplier that already exists, so a half-typed name selects nothing and

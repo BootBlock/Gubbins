@@ -1,18 +1,18 @@
 ---
 name: verify
-description: Drive the Gubbins PWA in a real browser to confirm a change works end-to-end.
+description: Drive the itemGubbins PWA in a real browser to confirm a change works end-to-end.
 ---
 
-# Verifying a change in Gubbins
+# Verifying a change in itemGubbins
 
-Gubbins is a browser PWA backed by sqlite-wasm + OPFS. Verification means driving the real
+itemGubbins is a browser PWA backed by sqlite-wasm + OPFS. Verification means driving the real
 app in Edge via Playwright — the DB only exists in a cross-origin-isolated browser context, so
 there is no CLI or server surface to poke instead.
 
 ## Handle
 
 ```bash
-npm run dev                     # http://localhost:5173/Gubbins/
+npm run dev                     # http://localhost:5173/itemGubbins/
 ```
 
 Then drive it with Playwright (already a dependency — **the script must live in the repo root**
@@ -23,7 +23,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
 page.setDefaultTimeout(8000);
 page.setDefaultNavigationTimeout(30000);
-await page.goto('http://localhost:5173/Gubbins/inventory', { waitUntil: 'domcontentloaded' });
+await page.goto('http://localhost:5173/itemGubbins/inventory', { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('text=/Add item/i', { timeout: 30000 });
 ```
 
@@ -66,7 +66,7 @@ powershell -c "New-Item -ItemType Junction -Path '<worktree>/node_modules' -Targ
 npx vite --config vite.worktree.config.ts --port 5199
 
 # 3. drive it, e.g. regenerate the wiki images
-WIKI_BASE=http://localhost:5199/Gubbins/ node scripts/wiki-screenshots.mjs
+WIKI_BASE=http://localhost:5199/itemGubbins/ node scripts/wiki-screenshots.mjs
 ```
 
 **Clean up in this order, or the next step breaks:**

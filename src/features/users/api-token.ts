@@ -2,7 +2,7 @@
  * Bridge API tokens — minting and hashing (issue #79, plan §1.3).
  *
  * A token is a **per-user credential for the Bridge**, replacing the single shared
- * `GUBBINS_BRIDGE_TOKEN` that used to grant everything to anyone holding it. The Bridge
+ * `ITEMGUBBINS_BRIDGE_TOKEN` that used to grant everything to anyone holding it. The Bridge
  * resolves a presented token to the user who owns it, enforces that user's permissions on
  * every route, and attributes any write to them.
  *
@@ -35,7 +35,7 @@
 
 /**
  * Human-recognisable prefix on every token, so one found in a config file or a log is
- * identifiable as a Gubbins credential (and greppable by secret scanners) without having to
+ * identifiable as an itemGubbins credential (and greppable by secret scanners) without having to
  * guess what it belongs to.
  */
 export const API_TOKEN_PREFIX = 'gbn_';

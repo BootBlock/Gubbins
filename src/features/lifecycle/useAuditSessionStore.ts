@@ -12,7 +12,7 @@
  * is delegated to the pure, unit-tested {@link module:audit-session} seam.
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist } from '@/lib/persist';
 import { adoptUnversioned } from '@/lib/persisted-state';
 import {
   startAudit,
@@ -82,7 +82,7 @@ export const useAuditSessionStore = create<AuditSessionStore>()(
       abandon: () => set({ session: null }),
     }),
     {
-      name: 'gubbins:audit-session',
+      name: 'itemgubbins:audit-session',
       // v1 = the shipped shape, versioned so a later change has somewhere to hang a migration.
       version: 1,
       migrate: adoptUnversioned,

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Gubbins design system (spec §1.1, §2.4.1, §3).
+ * itemGubbins design system (spec §1.1, §2.4.1, §3).
  *
  * Premium, cutting-edge, dark-first aesthetic — deep near-black indigo surfaces,
  * vibrant violet/cyan accents, glassmorphism and refined shadows. The semantic
@@ -828,7 +828,7 @@
  * shows the live `--primary`. Keyboard/AT behaviour is the native input's, untouched. The track hues
  * are the one place a multi-stop gradient is the data, not decoration, so the literals are inherent.
  */
-.gubbins-hue-slider {
+.itemgubbins-hue-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 0.5rem;
@@ -844,7 +844,7 @@
     oklch(0.72 0.17 360)
   );
 }
-.gubbins-hue-slider::-webkit-slider-thumb {
+.itemgubbins-hue-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 1.1rem;
@@ -855,7 +855,7 @@
   box-shadow: 0 0 0 1px var(--border);
   cursor: pointer;
 }
-.gubbins-hue-slider::-moz-range-thumb {
+.itemgubbins-hue-slider::-moz-range-thumb {
   width: 1.1rem;
   height: 1.1rem;
   border: 2px solid var(--background);
@@ -864,14 +864,14 @@
   box-shadow: 0 0 0 1px var(--border);
   cursor: pointer;
 }
-.gubbins-hue-slider:focus-visible {
+.itemgubbins-hue-slider:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
 }
 
 /*
  * Starfield variants (visual-flair F11). A selection layered on the ONE existing themeable
- * starfield (`features/about/Starfield.tsx` + the `.gubbins-star`/`.gubbins-flare` rules below):
+ * starfield (`features/about/Starfield.tsx` + the `.itemgubbins-star`/`.itemgubbins-flare` rules below):
  * each variant only re-points the decorative `--star` (small twinkling dots) and `--star-flare`
  * (the larger lens-flare glow + crossed streaks) tokens — no second field, no new geometry/motion.
  * The About screen (`features/about/Starfield.tsx`) sets `data-starfield="<id>"` on <html> for a
@@ -1080,7 +1080,7 @@
   --color-abc-c: var(--abc-c);
 
   /* No `--color-rarity-*` aliases: the collector-card frame + gem are driven entirely by the
-   * `.gubbins-rarity[data-rarity]` blocks below, which fold the tier tokens into one `--rarity`
+   * `.itemgubbins-rarity[data-rarity]` blocks below, which fold the tier tokens into one `--rarity`
    * var. Nothing selects a tier by class, so the utility namespace had no consumer. */
 
   /* Condition "Good" lime → `text-cond-good` (the one condition hue not already a
@@ -1091,7 +1091,7 @@
    * colourise the currency symbol distinctly from the numeric value. */
   --color-money-symbol: var(--money-symbol);
 
-  /* No `--color-star` / `--color-star-flare` aliases: the .gubbins-star / .gubbins-flare
+  /* No `--color-star` / `--color-star-flare` aliases: the .itemgubbins-star / .itemgubbins-flare
    * classes reference the raw vars directly, so the utilities were never used. */
 
   /*
@@ -1245,19 +1245,19 @@
 
   /*
    * Pointer drag-to-move cursors (features/inventory/item-drag.tsx). While a drag is live the
-   * provider sets `.gubbins-dragging` on <body>; a second `.gubbins-drag-invalid` is added while
+   * provider sets `.itemgubbins-dragging` on <body>; a second `.itemgubbins-drag-invalid` is added while
    * the pointer is over a drop target that rejects the drop (an item over its own location, an
    * illegal location nest). These force the cursor across every element (`!important` + universal
    * `*`) so it doesn't flicker to each element's own cursor as the pointer crosses the UI —
    * `grabbing` normally, `not-allowed` over a forbidden target. The invalid rule follows the
    * dragging rule so it wins when both classes are set. Cursor keywords have no design token.
    */
-  body.gubbins-dragging,
-  body.gubbins-dragging * {
+  body.itemgubbins-dragging,
+  body.itemgubbins-dragging * {
     cursor: grabbing !important;
   }
-  body.gubbins-drag-invalid,
-  body.gubbins-drag-invalid * {
+  body.itemgubbins-drag-invalid,
+  body.itemgubbins-drag-invalid * {
     cursor: not-allowed !important;
   }
 
@@ -1311,7 +1311,7 @@
  * Lightweight, dependency-free keyframes used by the Foundry Modal entrance, the
  * Data-Heavy ↔ Visual-Heavy density transition, and success pulses on writes.
  */
-@keyframes gubbins-fade-in {
+@keyframes itemgubbins-fade-in {
   from {
     opacity: 0;
   }
@@ -1320,7 +1320,7 @@
   }
 }
 
-@keyframes gubbins-zoom-in {
+@keyframes itemgubbins-zoom-in {
   from {
     opacity: 0;
     transform: scale(0.96) translateY(4px);
@@ -1334,11 +1334,11 @@
 /*
  * Off-canvas Drawer entrance (Foundry `Drawer`). The panel is parked entirely outside the
  * left edge and travels its own full width in, so the motion reads as "this came from off
- * screen" rather than the small nudge `gubbins-slide-in-left` gives an in-place element.
+ * screen" rather than the small nudge `itemgubbins-slide-in-left` gives an in-place element.
  * Reduced-motion users get the end state — the Drawer drops the utility at source, and the
  * global catch-all neutralises it regardless.
  */
-@keyframes gubbins-drawer-in {
+@keyframes itemgubbins-drawer-in {
   from {
     opacity: 0;
     transform: translateX(-100%);
@@ -1349,7 +1349,7 @@
   }
 }
 
-@keyframes gubbins-pulse-success {
+@keyframes itemgubbins-pulse-success {
   0% {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 55%, transparent);
   }
@@ -1358,7 +1358,7 @@
   }
 }
 
-@keyframes gubbins-rise {
+@keyframes itemgubbins-rise {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -1378,7 +1378,7 @@
  * element returns cleanly to its resting state; reduced-motion users have the whole
  * animation neutralised by the global catch-all (they still get the instant scroll).
  */
-@keyframes gubbins-highlight {
+@keyframes itemgubbins-highlight {
   0%,
   100% {
     box-shadow: 0 0 0 0 transparent;
@@ -1412,7 +1412,7 @@
  * the item list, picking another Project swaps the detail pane, etc. Keyed remounts
  * re-fire it. Snappier than `animate-rise` so an interactive swap never feels laggy.
  */
-@keyframes gubbins-swap-in {
+@keyframes itemgubbins-swap-in {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -1431,7 +1431,7 @@
  * Visual (the left segment) enters from the left. A generous 1s emphasized ease per the
  * brief. Reduced-motion users get the static end state via the global catch-all.
  */
-@keyframes gubbins-slide-in-right {
+@keyframes itemgubbins-slide-in-right {
   from {
     opacity: 0;
     transform: translateX(2.5rem);
@@ -1442,7 +1442,7 @@
   }
 }
 
-@keyframes gubbins-slide-in-left {
+@keyframes itemgubbins-slide-in-left {
   from {
     opacity: 0;
     transform: translateX(-2.5rem);
@@ -1461,7 +1461,7 @@
  * a stack of toasts clears briskly. Reduced-motion users skip it entirely (the provider
  * unmounts immediately, and the global catch-all would neutralise the utility regardless).
  */
-@keyframes gubbins-toast-out {
+@keyframes itemgubbins-toast-out {
   from {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -1474,7 +1474,7 @@
 
 /*
  * Toast enter — a refined "pop" entrance for the Foundry Toast (visual-flair F8). The mirror of
- * `gubbins-toast-out`: instead of the generic `animate-rise` (fade + translate only) the toast
+ * `itemgubbins-toast-out`: instead of the generic `animate-rise` (fade + translate only) the toast
  * eases up from a hair under full size, so a passive notification arrives with a small, premium
  * emphasis rather than sliding in flatly. Deliberately restrained — a 0.96 → 1 scale, no
  * overshoot/bounce — and compositor-only (transform + opacity). Same signature `--ease-emphasized`
@@ -1482,7 +1482,7 @@
  * richer. Reduced motion: the global catch-all neutralises it (and the provider still announces
  * via the `role="status"` live region regardless of the animation).
  */
-@keyframes gubbins-toast-in {
+@keyframes itemgubbins-toast-in {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.96);
@@ -1501,7 +1501,7 @@
  * wrapper so it pops as it jumps from cell to cell. Reduced-motion users get the static
  * end state (border + tint) via the global catch-all, so the target is still indicated.
  */
-@keyframes gubbins-ghost {
+@keyframes itemgubbins-ghost {
   0%,
   100% {
     box-shadow: 0 0 16px 1px color-mix(in oklab, var(--primary) 20%, transparent);
@@ -1597,65 +1597,65 @@
 }
 
 @utility animate-fade-in {
-  animation: gubbins-fade-in 0.2s ease-out both;
+  animation: itemgubbins-fade-in 0.2s ease-out both;
 }
 
 @utility animate-zoom-in {
-  animation: gubbins-zoom-in 0.2s var(--ease-emphasized) both;
+  animation: itemgubbins-zoom-in 0.2s var(--ease-emphasized) both;
 }
 
 @utility animate-rise {
   /* Page-navigation entrance for every screen's <main> (and the cards within,
      e.g. the Inventory item grid). Duration eased 20% from 0.25s → 0.30s so the
      controls settle in a touch more gently as you move between pages. */
-  animation: gubbins-rise 0.3s var(--ease-emphasized) both;
+  animation: itemgubbins-rise 0.3s var(--ease-emphasized) both;
 }
 
 @utility animate-swap-in {
-  animation: gubbins-swap-in 0.2s var(--ease-emphasized) both;
+  animation: itemgubbins-swap-in 0.2s var(--ease-emphasized) both;
 }
 
 /*
  * A gentler swap-in used when items appear as you view a location in the inventory —
  * selecting a location or expanding a grouped section. Duration eased 50% from 0.2s →
  * 0.3s (issue #475) so the item cards/rows arrive a touch more deliberately; the same
- * `gubbins-swap-in` keyframe, just held longer. Reduced-motion is neutralised by the
+ * `itemgubbins-swap-in` keyframe, just held longer. Reduced-motion is neutralised by the
  * global catch-all like every other entrance.
  */
 @utility animate-swap-in-slow {
-  animation: gubbins-swap-in 0.3s var(--ease-emphasized) both;
+  animation: itemgubbins-swap-in 0.3s var(--ease-emphasized) both;
 }
 
 @utility animate-drawer-in {
-  animation: gubbins-drawer-in 0.25s var(--ease-emphasized) both;
+  animation: itemgubbins-drawer-in 0.25s var(--ease-emphasized) both;
 }
 
 @utility animate-slide-in-right {
-  animation: gubbins-slide-in-right 1s var(--ease-emphasized) both;
+  animation: itemgubbins-slide-in-right 1s var(--ease-emphasized) both;
 }
 
 @utility animate-slide-in-left {
-  animation: gubbins-slide-in-left 1s var(--ease-emphasized) both;
+  animation: itemgubbins-slide-in-left 1s var(--ease-emphasized) both;
 }
 
 @utility animate-toast-in {
-  animation: gubbins-toast-in 0.3s var(--ease-emphasized) both;
+  animation: itemgubbins-toast-in 0.3s var(--ease-emphasized) both;
 }
 
 @utility animate-toast-out {
-  animation: gubbins-toast-out 0.2s var(--ease-emphasized) both;
+  animation: itemgubbins-toast-out 0.2s var(--ease-emphasized) both;
 }
 
 @utility animate-pulse-success {
-  animation: gubbins-pulse-success 0.6s ease-out;
+  animation: itemgubbins-pulse-success 0.6s ease-out;
 }
 
 @utility animate-highlight {
-  animation: gubbins-highlight 3s var(--ease-emphasized) both;
+  animation: itemgubbins-highlight 3s var(--ease-emphasized) both;
 }
 
 @utility animate-ghost {
-  animation: gubbins-ghost 1.2s ease-in-out infinite;
+  animation: itemgubbins-ghost 1.2s ease-in-out infinite;
 }
 
 /*
@@ -1672,7 +1672,7 @@
  * which is the reticle's height; the visible bar sits at the track's top edge and rides it. Both
  * animated properties are now compositor-only.
  */
-@keyframes gubbins-scanline {
+@keyframes itemgubbins-scanline {
   0% {
     transform: translateY(0);
     opacity: 0;
@@ -1688,7 +1688,7 @@
 }
 
 @utility animate-scanline {
-  animation: gubbins-scanline 2.4s ease-in-out infinite;
+  animation: itemgubbins-scanline 2.4s ease-in-out infinite;
 }
 
 /*
@@ -1698,7 +1698,7 @@
  * jump. Compositor-only (transform), and the reduced-motion catch-all neutralises it —
  * those users get the final figure with no roll and no pop.
  */
-@keyframes gubbins-count-pop {
+@keyframes itemgubbins-count-pop {
   0% {
     transform: scale(1);
   }
@@ -1711,7 +1711,7 @@
 }
 
 @utility animate-count-pop {
-  animation: gubbins-count-pop 0.4s var(--ease-emphasized);
+  animation: itemgubbins-count-pop 0.4s var(--ease-emphasized);
 }
 
 /*
@@ -1719,12 +1719,12 @@
  * notification badge as it first appears (or re-appears on a keyed remount when its value
  * changes): the badge fades in while easing up from small with a gentle single overshoot, so a
  * new count reads as "this just arrived" without a jittery bounce-fest. Sibling to
- * `gubbins-count-pop` — same 0.4s / `--ease-emphasized` pop family, but with opacity + a scale-up
+ * `itemgubbins-count-pop` — same 0.4s / `--ease-emphasized` pop family, but with opacity + a scale-up
  * *entrance* (count-pop is a settle bounce on already-visible digits). Compositor-only
  * (transform + opacity). Reduced motion: neutralised by the global catch-all — the badge simply
  * appears (its count already rides the tile's `aria-label`, so nothing is lost to AT).
  */
-@keyframes gubbins-badge-pop {
+@keyframes itemgubbins-badge-pop {
   0% {
     opacity: 0;
     transform: scale(0.6);
@@ -1740,7 +1740,7 @@
 }
 
 @utility animate-badge-pop {
-  animation: gubbins-badge-pop 0.4s var(--ease-emphasized) both;
+  animation: itemgubbins-badge-pop 0.4s var(--ease-emphasized) both;
 }
 
 /*
@@ -1752,7 +1752,7 @@
  * one timing.
  *
  * The keyframe defines only the `from` (fully "undrawn": offset = the whole circumference, set
- * inline as `--gubbins-ring-circ`); the implicit `to` is the element's own `stroke-dashoffset`
+ * inline as `--itemgubbins-ring-circ`); the implicit `to` is the element's own `stroke-dashoffset`
  * presentation attribute (its true value), which `both` then holds. So the ring always *rests* at
  * its real value — the animation only backfills the empty-to-full sweep on mount.
  *
@@ -1766,14 +1766,14 @@
  * offset. When F9 lands it neutralises this the same way it will the other pure-CSS effects (F5):
  * by extending that catch-all's selector, no per-call-site wiring needed.
  */
-@keyframes gubbins-ring-draw {
+@keyframes itemgubbins-ring-draw {
   from {
-    stroke-dashoffset: var(--gubbins-ring-circ, 0);
+    stroke-dashoffset: var(--itemgubbins-ring-circ, 0);
   }
 }
 
 @utility animate-ring-draw {
-  animation: gubbins-ring-draw 0.5s var(--ease-emphasized) both;
+  animation: itemgubbins-ring-draw 0.5s var(--ease-emphasized) both;
 }
 
 /*
@@ -1784,7 +1784,7 @@
  *
  * There is deliberately no `to` keyframe. An implicit one takes the element's own underlying
  * value, so the animation always lands on the real width with no second source of truth to drift
- * (the same trick `gubbins-ring-draw` above uses for the gauge ring). `backwards` — not `both` —
+ * (the same trick `itemgubbins-ring-draw` above uses for the gauge ring). `backwards` — not `both` —
  * holds the zero start before the first frame and then releases, leaving the inline width in
  * charge, so a later value change still transitions normally.
  *
@@ -1792,14 +1792,14 @@
  * duration to ~0.01ms, so the bar is simply drawn at its value — nothing is lost, because the
  * figure the bar depicts is always in adjacent text.
  */
-@keyframes gubbins-bar-grow {
+@keyframes itemgubbins-bar-grow {
   from {
     width: 0;
   }
 }
 
 @utility animate-bar-grow {
-  animation: gubbins-bar-grow 0.9s var(--ease-emphasized) backwards;
+  animation: itemgubbins-bar-grow 0.9s var(--ease-emphasized) backwards;
 }
 
 /*
@@ -1838,7 +1838,7 @@
  * summary's static success glyph, never by the animation. The global reduced-motion catch-all
  * would neutralise the keyframes regardless (belt-and-braces).
  */
-@keyframes gubbins-burst-spark {
+@keyframes itemgubbins-burst-spark {
   0% {
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(1);
@@ -1934,7 +1934,7 @@
      already carry the sampled drag + gravity curves, so any easing on top would re-shape real
      physics into a cartoon. `both` (not `forwards`) so the invisible 0% frame also fills
      *backwards* during a spark's ignition stagger (`animation-delay`). */
-  animation: gubbins-burst-spark var(--burst-duration, 3.6s) linear both;
+  animation: itemgubbins-burst-spark var(--burst-duration, 3.6s) linear both;
 }
 
 /*
@@ -1942,7 +1942,7 @@
  * (It replaced an expanding ring: a real firework has no travelling hoop, and at page scale that
  * read as a cartoon shockwave.)
  */
-@keyframes gubbins-burst-flash {
+@keyframes itemgubbins-burst-flash {
   0% {
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(0.2);
@@ -1957,7 +1957,7 @@
 }
 
 @utility animate-burst-flash {
-  animation: gubbins-burst-flash var(--burst-duration, 0.5s) var(--ease-emphasized) both;
+  animation: itemgubbins-burst-flash var(--burst-duration, 0.5s) var(--ease-emphasized) both;
 }
 
 /*
@@ -1965,18 +1965,18 @@
  * §2.4.1 premium aesthetic). A soft diagonal band of the `--glass-sheen` specular
  * highlight glides across the button on hover, so a solid primary/destructive CTA
  * catches the light like the frosted-glass surfaces elsewhere rather than sitting
- * flat. Applied via `.gubbins-cta-sheen` on the Foundry Button's solid variants; the
+ * flat. Applied via `.itemgubbins-cta-sheen` on the Foundry Button's solid variants; the
  * band is a `::after` overlay clipped to the button's rounded box. Transform only (no
  * layout/paint thrash), and the reduced-motion catch-all freezes the transition so
  * those users see the button unchanged. Purely decorative — never the sole signal of
  * interactivity (the button's own hover bg/shadow still shift).
  */
-.gubbins-cta-sheen {
+.itemgubbins-cta-sheen {
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
-.gubbins-cta-sheen::after {
+.itemgubbins-cta-sheen::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1994,11 +1994,11 @@
   transform: translateX(-140%);
   transition: transform 0.7s var(--ease-emphasized);
 }
-.gubbins-cta-sheen:hover::after {
+.itemgubbins-cta-sheen:hover::after {
   transform: translateX(140%);
 }
 /* Keep the button's own label/icon above the sheen overlay. */
-.gubbins-cta-sheen > * {
+.itemgubbins-cta-sheen > * {
   position: relative;
   z-index: 1;
 }
@@ -2031,11 +2031,11 @@
  * for the global `prefers-reduced-motion` catch-all to neutralise). Dropped entirely under
  * high-contrast so that mode keeps its pristine, maximal contrast.
  */
-.gubbins-accent-glow {
+.itemgubbins-accent-glow {
   position: relative;
   isolation: isolate;
 }
-.gubbins-accent-glow::before {
+.itemgubbins-accent-glow::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -2056,7 +2056,7 @@
 }
 
 /* High-contrast mode opts out of the ambient glow to keep contrast maximal. */
-[data-contrast='high'] .gubbins-accent-glow::before {
+[data-contrast='high'] .itemgubbins-accent-glow::before {
   display: none;
 }
 
@@ -2079,7 +2079,7 @@
  * Drawn on a `::before` masked to just the border ring: the conic fills the box, then the
  * two-layer mask (border-box XOR content-box) carves out the centre, leaving only the
  * `padding`-width edge — so no `overflow: hidden` is needed and the card keeps its hover
- * shadow. The sweep is driven by animating the registered `--gubbins-spotlight-angle`
+ * shadow. The sweep is driven by animating the registered `--itemgubbins-spotlight-angle`
  * custom property (an `@property <angle>`, which is what lets it interpolate); the
  * rotation itself is `linear` — the only sane timing for a continuous spin (matching the
  * loading spinner), while the hover reveal uses the signature `--ease-emphasized`. Where
@@ -2092,23 +2092,23 @@
  * a stuttered spin. Dropped entirely under high-contrast to keep that mode pristine, exactly
  * as the ambient glow is.
  */
-@property --gubbins-spotlight-angle {
+@property --itemgubbins-spotlight-angle {
   syntax: '<angle>';
   inherits: false;
   initial-value: 0deg;
 }
 
-@keyframes gubbins-spotlight {
+@keyframes itemgubbins-spotlight {
   to {
-    --gubbins-spotlight-angle: 360deg;
+    --itemgubbins-spotlight-angle: 360deg;
   }
 }
 
-.gubbins-spotlight-border {
+.itemgubbins-spotlight-border {
   position: relative;
   isolation: isolate;
 }
-.gubbins-spotlight-border::before {
+.itemgubbins-spotlight-border::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -2118,7 +2118,7 @@
   /* A single bright "comet" arc; transparent elsewhere so most of the card's own border
      shows through and only a sweeping highlight rides over it (restraint, not a full ring). */
   background: conic-gradient(
-    from var(--gubbins-spotlight-angle),
+    from var(--itemgubbins-spotlight-angle),
     transparent 40deg,
     color-mix(in oklab, var(--primary) 60%, transparent) 95deg,
     color-mix(in oklab, var(--highlight) 90%, transparent) 130deg,
@@ -2139,18 +2139,18 @@
   mask-composite: exclude;
   opacity: 0;
   transition: opacity 0.3s var(--ease-emphasized);
-  animation: gubbins-spotlight 7s linear infinite;
+  animation: itemgubbins-spotlight 7s linear infinite;
   animation-play-state: paused;
 }
-.gubbins-spotlight-border:hover::before,
-.gubbins-spotlight-border:focus-within::before {
+.itemgubbins-spotlight-border:hover::before,
+.itemgubbins-spotlight-border:focus-within::before {
   opacity: 1;
   animation-play-state: running;
 }
 
 /* High-contrast mode opts out of the spotlight ring to keep contrast maximal, matching
    the ambient glow. The real focus ring / selected state remain the focus signals. */
-[data-contrast='high'] .gubbins-spotlight-border::before {
+[data-contrast='high'] .itemgubbins-spotlight-border::before {
   display: none;
 }
 
@@ -2166,7 +2166,7 @@
  * pointer" — so a touchscreen laptop, which has a mouse as its primary input, keeps the effect.
  */
 @media (hover: none) {
-  .gubbins-spotlight-border::before {
+  .itemgubbins-spotlight-border::before {
     display: none;
   }
 }
@@ -2203,7 +2203,7 @@
  * with the card's Tailwind `-translate-y-1` hover-lift (an individual `translate`) without either
  * clobbering the other.
  */
-.gubbins-tilt {
+.itemgubbins-tilt {
   position: relative;
   /* The glare `::after` and any parallax layers are positioned/painted within the card's own
      stacking context, so the effect never bleeds over neighbouring cards. */
@@ -2212,7 +2212,7 @@
 
 /* The hero/parallax layer settles with the signature easing on its own translate. Kept outside
    the media gate so the property exists; the translate itself is only set while hovered. */
-.gubbins-tilt-layer {
+.itemgubbins-tilt-layer {
   transition: translate 0.2s var(--ease-emphasized);
 }
 
@@ -2220,11 +2220,11 @@
   /* Lean toward the cursor. `perspective()` is self-contained on the element so each card owns
      its own vanishing point centred on itself; `will-change` is scoped to the hovered card so
      only one layer is ever promoted. The `deg`/`px` values arrive via the JS-written vars. */
-  .gubbins-tilt:hover {
+  .itemgubbins-tilt:hover {
     transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
     will-change: transform;
   }
-  .gubbins-tilt:hover .gubbins-tilt-layer {
+  .itemgubbins-tilt:hover .itemgubbins-tilt-layer {
     translate: var(--tilt-px, 0px) var(--tilt-py, 0px);
   }
 
@@ -2232,7 +2232,7 @@
      keeps it a gentle sheen that lifts the surface without washing the card's text; it fades in on
      hover and out on leave with the signature easing. `pointer-events: none` so it never blocks a
      click on the card's controls. */
-  .gubbins-tilt::after {
+  .itemgubbins-tilt::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -2248,7 +2248,7 @@
     mix-blend-mode: soft-light;
     transition: opacity 0.4s var(--ease-emphasized);
   }
-  .gubbins-tilt:hover::after {
+  .itemgubbins-tilt:hover::after {
     opacity: 1;
   }
 }
@@ -2256,7 +2256,7 @@
 /* High-contrast mode keeps the (harmless, contrast-neutral) tilt geometry but drops the glare
    wash, which could otherwise soften text contrast — matching how the ambient glow / spotlight
    opt out of their decorative layer in that mode. */
-[data-contrast='high'] .gubbins-tilt::after {
+[data-contrast='high'] .itemgubbins-tilt::after {
   display: none;
 }
 
@@ -2270,8 +2270,8 @@
  * real foil card. The edge "sheen" (the F5 spotlight comet) is recoloured to a prismatic arc to
  * match.
  *
- * It rides ON the F7 tilt glare (`.gubbins-tilt::after`) and the F5 spotlight comet
- * (`.gubbins-spotlight-border::before`), both of which are already hidden at any calmer animation
+ * It rides ON the F7 tilt glare (`.itemgubbins-tilt::after`) and the F5 spotlight comet
+ * (`.itemgubbins-spotlight-border::before`), both of which are already hidden at any calmer animation
  * level (`:root[data-anim-level] …{display:none}` below), so the foil is automatically confined to
  * the maximal "Total Gubbage" tier — no extra level gate needed here. The active rules stay
  * inside the same `(pointer: fine) and (prefers-reduced-motion: no-preference)` guard as the tilt,
@@ -2281,7 +2281,7 @@
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* The base rule is the LIGHT treatment; `.dark` layers its variant on below, matching the
      light-default / `.dark`-override split the rest of this file uses. */
-  :root[data-holo-cards] .gubbins-tilt::after {
+  :root[data-holo-cards] .itemgubbins-tilt::after {
     /* The two lean-dependent pieces both themes share, defined once so a retune cannot desync
        them: the lean-keyed hue shift (the angle dependency of a real foil — tilting the card
        recolours the whole spectrum, ±6° of lean ≈ ±160° of hue, not just its position) and the
@@ -2391,7 +2391,7 @@
       filter 0.4s var(--ease-emphasized);
   }
   /* Modest, so the foil is an iridescent sheen over the card — never an opaque rainbow wash. */
-  :root[data-holo-cards] .gubbins-tilt:hover::after {
+  :root[data-holo-cards] .itemgubbins-tilt:hover::after {
     opacity: 0.52;
   }
   /* Dark theme: multiplying into a dark surface would vanish, so the composite flips to
@@ -2402,11 +2402,11 @@
      wash out inside the specular core, which is physically right). `contrast()` gives the tonal
      separation the reference foil pipeline has; it is safe here (and not in the light rule)
      because dodge feeds on the stack's own darks rather than pushing them to white. */
-  :root.dark[data-holo-cards] .gubbins-tilt::after {
+  :root.dark[data-holo-cards] .itemgubbins-tilt::after {
     mix-blend-mode: color-dodge;
     filter: saturate(1.35) contrast(1.1) hue-rotate(var(--holo-hue));
   }
-  :root.dark[data-holo-cards] .gubbins-tilt:hover::after {
+  :root.dark[data-holo-cards] .itemgubbins-tilt:hover::after {
     opacity: 0.4;
   }
 }
@@ -2415,9 +2415,9 @@
    the same `@property`-driven rotation + reduced-motion/high-contrast handling as the base comet.
    Softer than the face foil (lower chroma, translucent): the ring frames the card — at the old 85%
    opaque saturated stops it dominated it. */
-:root[data-holo-cards] .gubbins-spotlight-border::before {
+:root[data-holo-cards] .itemgubbins-spotlight-border::before {
   background: conic-gradient(
-    from var(--gubbins-spotlight-angle),
+    from var(--itemgubbins-spotlight-angle),
     transparent 30deg,
     color-mix(in oklab, oklch(0.78 0.14 20) 55%, transparent) 70deg,
     color-mix(in oklab, oklch(0.8 0.14 110) 60%, transparent) 105deg,
@@ -2460,7 +2460,7 @@
 }
 
 /* The rarity gem pill (rendered in the item dialog) tints itself from its own `--rarity`. */
-.gubbins-rarity-badge {
+.itemgubbins-rarity-badge {
   color: var(--rarity);
   border-color: color-mix(in oklab, var(--rarity) 45%, transparent);
   background-color: color-mix(in oklab, var(--rarity) 14%, transparent);
@@ -2469,8 +2469,8 @@
 /* Tint the card's own 1px border to its rarity colour — a subtle collectible frame that composes
    with Surface's shadow/blur (only the border *colour* changes, never the box). The full-width
    restore keeps this a four-sided frame even though the card's border is otherwise reduced to its
-   left edge (`.gubbins-card-edge`, issue #54) — the collectible frame is a box by design. */
-:root[data-gamify-cards]:not([data-anim-level]) .gubbins-rarity {
+   left edge (`.itemgubbins-card-edge`, issue #54) — the collectible frame is a box by design. */
+:root[data-gamify-cards]:not([data-anim-level]) .itemgubbins-rarity {
   border-color: color-mix(in oklab, var(--rarity) 40%, var(--border));
   border-width: 1px;
 }
@@ -2478,14 +2478,14 @@
 /* High-contrast mode restores the accessibility border (the bold neutral frame that mode relies
    on) rather than the decorative rarity tint. All three flags sit on the same <html> root, so they
    compose into one compound selector. */
-:root[data-contrast='high'][data-gamify-cards]:not([data-anim-level]) .gubbins-rarity {
+:root[data-contrast='high'][data-gamify-cards]:not([data-anim-level]) .itemgubbins-rarity {
   border-color: var(--border);
 }
 
 /* Legendary gems get a gentle pulsing glow — the one flourish reserved for the top tier. Motion
    only, so it sits behind the reduced-motion guard (belt-and-braces with the global catch-all,
    which also clamps it). */
-@keyframes gubbins-rarity-pulse {
+@keyframes itemgubbins-rarity-pulse {
   0%,
   100% {
     box-shadow: 0 0 0 0 transparent;
@@ -2495,8 +2495,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .gubbins-rarity-badge[data-rarity='legendary'] {
-    animation: gubbins-rarity-pulse 2.6s var(--ease-emphasized) infinite;
+  .itemgubbins-rarity-badge[data-rarity='legendary'] {
+    animation: itemgubbins-rarity-pulse 2.6s var(--ease-emphasized) infinite;
   }
 }
 
@@ -2505,7 +2505,7 @@
  * accent in ITS LOCATION's swatch — the very same `--loc-*` tokens the Locations sidebar and the
  * location labels use (one shared palette, not a second colour scheme) — so a glance down the list
  * reads location-clustered. The location's colour arrives via the `--loc-tint` custom property,
- * set by the paired `.loc-tint-*` class from the stored swatch key; `.gubbins-loc-tint` alone (no
+ * set by the paired `.loc-tint-*` class from the stored swatch key; `.itemgubbins-loc-tint` alone (no
  * setter) paints nothing, because `var(--loc-tint)` is then invalid and drops the whole layer.
  *
  * Painted as a `background-image` gradient — a crisp 3px spine fading into a ~5% wash — rather than
@@ -2519,7 +2519,7 @@
  * fully static — no motion, no entrance — so it is safe on the virtualised list where rows recycle
  * on scroll (nothing to re-fire) and needs no reduced-motion / F9 "reduce effects" gate.
  */
-.gubbins-loc-tint {
+.itemgubbins-loc-tint {
   background-image: linear-gradient(
     to right,
     var(--loc-tint) 0 3px,
@@ -2531,12 +2531,12 @@
 /*
  * Item card — border on the left edge only (issue #54). The card's Surface paints a subtle 1px
  * border on all four sides, but on the card that boxes in — and competes with — the per-location
- * accent that runs down its left edge (`.gubbins-loc-tint` above). Drop the top/right/bottom
+ * accent that runs down its left edge (`.itemgubbins-loc-tint` above). Drop the top/right/bottom
  * borders so each card carries a single left border and the location colour reads as that edge; the
  * card stays clearly delineated by its fill and drop-shadow. Applied only to the visual card, not
  * the dense row or the table.
  */
-.gubbins-card-edge {
+.itemgubbins-card-edge {
   border-top-width: 0;
   border-right-width: 0;
   border-bottom-width: 0;
@@ -2545,7 +2545,7 @@
 /* High contrast keeps the full frame each card leans on to stand apart at maximal, uniform
    contrast — the accessibility border is restored on all four sides (matching how this mode also
    restores the neutral rarity frame, above). */
-[data-contrast='high'] .gubbins-card-edge {
+[data-contrast='high'] .itemgubbins-card-edge {
   border-width: 1px;
 }
 
@@ -2588,7 +2588,7 @@
 
 /* High-contrast mode drops the decorative tint entirely, matching how the ambient glow / spotlight
    / glare opt out — that mode keeps surfaces at maximal, uniform contrast. */
-[data-contrast='high'] .gubbins-loc-tint {
+[data-contrast='high'] .itemgubbins-loc-tint {
   background-image: none;
 }
 
@@ -2600,7 +2600,7 @@
  * `background-position` animates (compositor-friendly, no layout). The reduced-motion
  * catch-all halts the sweep — the static muted bar remains a valid "loading" cue.
  */
-@keyframes gubbins-shimmer {
+@keyframes itemgubbins-shimmer {
   from {
     background-position: 150% 0;
   }
@@ -2619,7 +2619,7 @@
   );
   background-size: 220% 100%;
   background-repeat: no-repeat;
-  animation: gubbins-shimmer 1.4s ease-in-out infinite;
+  animation: itemgubbins-shimmer 1.4s ease-in-out infinite;
 }
 
 /*
@@ -2631,7 +2631,7 @@
  * dark). The reduced-motion catch-all below freezes the twinkle/pulse — the static
  * base state is fully visible, so the field degrades to a calm, fixed sky.
  */
-@keyframes gubbins-twinkle {
+@keyframes itemgubbins-twinkle {
   0%,
   100% {
     opacity: 0.6;
@@ -2648,7 +2648,7 @@
  * Amplitude / duration / delay vary per star (set inline) to give parallax drift
  * at varying speeds.
  */
-@keyframes gubbins-drift {
+@keyframes itemgubbins-drift {
   0%,
   100% {
     transform: translateX(0);
@@ -2665,7 +2665,7 @@
  * pulse is continuous — no jump when a delayed flare starts, and a clean static
  * resting state for reduced motion.
  */
-@keyframes gubbins-flare {
+@keyframes itemgubbins-flare {
   0%,
   100% {
     opacity: 0.85;
@@ -2677,12 +2677,12 @@
   }
 }
 
-.gubbins-starfield {
+.itemgubbins-starfield {
   /* Isolate the layer's rendering and make it the containing block for its stars. */
   contain: layout paint;
 }
 
-.gubbins-star {
+.itemgubbins-star {
   position: absolute;
   width: var(--s, 2px);
   height: var(--s, 2px);
@@ -2692,8 +2692,8 @@
   /* Two independent compositor timelines: opacity twinkle + horizontal drift.
    * They touch different properties, so they compose rather than fight. */
   animation:
-    gubbins-twinkle var(--d, 4s) ease-in-out var(--delay, 0s) infinite,
-    gubbins-drift var(--drift-d, 30s) ease-in-out var(--drift-delay, 0s) infinite;
+    itemgubbins-twinkle var(--d, 4s) ease-in-out var(--delay, 0s) infinite,
+    itemgubbins-drift var(--drift-d, 30s) ease-in-out var(--drift-delay, 0s) infinite;
 }
 
 /*
@@ -2703,12 +2703,12 @@
  * two crossed light streaks (::before/::after, length scaled to the core). The
  * core's transform keeps translate(-50%, -50%) so it stays centred as it scales.
  */
-.gubbins-flare {
+.itemgubbins-flare {
   position: absolute;
-  animation: gubbins-drift var(--drift-d, 38s) ease-in-out var(--drift-delay, 0s) infinite;
+  animation: itemgubbins-drift var(--drift-d, 38s) ease-in-out var(--drift-delay, 0s) infinite;
 }
 
-.gubbins-flare-core {
+.itemgubbins-flare-core {
   position: absolute;
   left: 0;
   top: 0;
@@ -2727,11 +2727,11 @@
     color-mix(in oklab, var(--star-flare) 26%, transparent) 42%,
     transparent 72%
   );
-  animation: gubbins-flare var(--d, 7s) ease-in-out var(--delay, 0s) infinite;
+  animation: itemgubbins-flare var(--d, 7s) ease-in-out var(--delay, 0s) infinite;
 }
 
 /* Two crossed light streaks, drawn as two layered gradients within one pseudo. */
-.gubbins-flare-core::before {
+.itemgubbins-flare-core::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -2747,7 +2747,7 @@
 }
 
 /* The crisp bright core, painted on top of the halo and streaks. */
-.gubbins-flare-core::after {
+.itemgubbins-flare-core::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -2776,26 +2776,26 @@
  * signature emphasized ease at the `animate-rise` page-entrance duration it composes with,
  * so the incoming screen's rise and the cross-fade move in lockstep rather than fighting. */
 ::view-transition-old(root) {
-  animation: gubbins-vt-out 0.3s var(--ease-emphasized) both;
+  animation: itemgubbins-vt-out 0.3s var(--ease-emphasized) both;
 }
 
 ::view-transition-new(root) {
-  animation: gubbins-vt-in 0.3s var(--ease-emphasized) both;
+  animation: itemgubbins-vt-in 0.3s var(--ease-emphasized) both;
 }
 
-@keyframes gubbins-vt-out {
+@keyframes itemgubbins-vt-out {
   to {
     opacity: 0;
   }
 }
 
-@keyframes gubbins-vt-in {
+@keyframes itemgubbins-vt-in {
   from {
     opacity: 0;
   }
 }
 
-/* Route navigations carry the `gubbins-route` transition type, and every screen's <main>
+/* Route navigations carry the `itemgubbins-route` transition type, and every screen's <main>
  * plays the `animate-rise` entrance on mount. During a route cross-fade the two would stack
  * (the incoming screen fading via `::view-transition-new(root)` *and* rising in on its own
  * opacity/transform) — so suppress the rise for the duration of the cross-fade and let the
@@ -2804,16 +2804,16 @@
  * without view-transition-types simply fall back to the (harmless, matched-timing) compose.
  * The density restyle carries no type, so its transitions never match this rule.
  *
- * Collapse the *duration* (keeping `animation-name: gubbins-rise` intact) rather than setting
+ * Collapse the *duration* (keeping `animation-name: itemgubbins-rise` intact) rather than setting
  * `animation: none`. Nulling the name is a trap: when the transition ends this selector stops
- * matching, so the computed `animation-name` reverts none → gubbins-rise on the still-mounted
+ * matching, so the computed `animation-name` reverts none → itemgubbins-rise on the still-mounted
  * <main>, and per the CSS Animations spec that restarts a *fresh* rise — the page, already
  * cross-faded fully in, visibly re-fades and re-lifts a beat later ("the whole page refreshes").
  * Collapsing the duration instead leaves the one-shot rise armed under the same name from mount:
  * it completes instantly (holding its `both`-filled end state, so it's invisible under the
  * dissolve) and is long finished by the time the selector releases — the same animation, never a
  * second one, so it cannot replay. */
-:root:active-view-transition-type(gubbins-route) .animate-rise {
+:root:active-view-transition-type(itemgubbins-route) .animate-rise {
   animation-duration: 0.01ms;
 }
 
@@ -2836,11 +2836,11 @@
  * Reduced motion needs nothing here: the global catch-all below clamps the transition, so the
  * pill jumps straight to the new option.
  */
-.gubbins-sliding-indicator {
+.itemgubbins-sliding-indicator {
   transition: none;
 }
 
-.gubbins-sliding-indicator.is-settled {
+.itemgubbins-sliding-indicator.is-settled {
   transition:
     transform 1s var(--ease-emphasized),
     width 1s var(--ease-emphasized);
@@ -2860,7 +2860,7 @@
  * second), and the option being landed on does not go light before the pill arrives. Every other
  * option keeps the stock brisk `transition-colors`, so hover still answers immediately.
  */
-.gubbins-sliding-indicator-label {
+.itemgubbins-sliding-indicator-label {
   transition: color 1s var(--ease-emphasized);
 }
 
@@ -2873,7 +2873,7 @@
  * `useReducedMotion`, so no animation event even fires there). A loading spinner is
  * *functional* feedback, not decoration, so it is exempted and keeps rotating.
  */
-@keyframes gubbins-spin {
+@keyframes itemgubbins-spin {
   to {
     transform: rotate(360deg);
   }
@@ -2895,7 +2895,7 @@
 
   /* Loading spinners convey "work in progress" — keep them spinning. */
   .animate-spin {
-    animation: gubbins-spin 0.8s linear infinite !important;
+    animation: itemgubbins-spin 0.8s linear infinite !important;
   }
 
   /* View-transition pseudo-elements live in a separate pseudo-tree the universal `*` rule
@@ -2942,7 +2942,7 @@
 
 /* Loading spinners are functional feedback — keep them spinning here too. */
 :root[data-reduce-effects] .animate-spin {
-  animation: gubbins-spin 0.8s linear infinite !important;
+  animation: itemgubbins-spin 0.8s linear infinite !important;
 }
 
 /* Belt-and-braces for the view-transition pseudo-tree (the universal `*` rule can't reach it),
@@ -2969,23 +2969,23 @@
 /* Balanced and calmer — the showiest CSS flourishes drop entirely: the spotlight-border sweep (F5)
  * and the pointer-tilt glare wash (F7). Their JS partners (the success burst F4 and the tilt
  * transform F7) short-circuit at source via the shared decoration-motion flourish gate. */
-:root[data-anim-level] .gubbins-spotlight-border::before,
-:root[data-anim-level] .gubbins-tilt::after {
+:root[data-anim-level] .itemgubbins-spotlight-border::before,
+:root[data-anim-level] .itemgubbins-tilt::after {
   display: none;
 }
 
 /* Minimal and Off — the ambient decorations themselves switch off: the drifting About-screen
  * starfield (F11) and the accent glow behind the hero / empty states (F1). */
-:root[data-anim-level='minimal'] .gubbins-starfield,
-:root[data-anim-level='off'] .gubbins-starfield,
-:root[data-anim-level='minimal'] .gubbins-accent-glow::before,
-:root[data-anim-level='off'] .gubbins-accent-glow::before {
+:root[data-anim-level='minimal'] .itemgubbins-starfield,
+:root[data-anim-level='off'] .itemgubbins-starfield,
+:root[data-anim-level='minimal'] .itemgubbins-accent-glow::before,
+:root[data-anim-level='off'] .itemgubbins-accent-glow::before {
   display: none;
 }
 
 /* Off — the barest tier also strips the remaining decorative colour: the per-location
  * card/row tints (F10). */
-:root[data-anim-level='off'] .gubbins-loc-tint {
+:root[data-anim-level='off'] .itemgubbins-loc-tint {
   background-image: none;
 }
 

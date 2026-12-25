@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DataLossScreen, MultiTabScreen, UnsupportedScreen } from './BootScreens';
+import { BootErrorScreen, DataLossScreen, MultiTabScreen, UnsupportedScreen } from './BootScreens';
+import { DbError } from '@/db/errors';
 import { ISOLATION_WAIVER_KEY, TAB_LOCK_OVERRIDE_KEY } from '@/lib/storage-keys';
 import type { SupportCause, SupportDiagnosis } from '@/lib/env/support-diagnosis';
 
@@ -37,11 +38,11 @@ afterEach(() => {
 
 describe('UnsupportedScreen', () => {
   it.each([
-    ['insecure-context', 'Gubbins needs a secure connection'],
-    ['scripts-blocked', 'Something is blocking part of Gubbins'],
-    ['site-data-blocked', 'Gubbins isn’t allowed to store anything here'],
+    ['insecure-context', 'itemGubbins needs a secure connection'],
+    ['scripts-blocked', 'Something is blocking part of itemGubbins'],
+    ['site-data-blocked', 'itemGubbins isn’t allowed to store anything here'],
     ['isolation-pending', 'Preparing secure storage…'],
-    ['isolation-blocked', 'Gubbins can’t finish setting up storage'],
+    ['isolation-blocked', 'itemGubbins can’t finish setting up storage'],
     ['browser-unsupported', 'Browser not supported'],
   ] as const)('leads with the cause, not a catch-all: %s', (cause, heading) => {
     render(<UnsupportedScreen diagnosis={diagnosis(cause)} />);
@@ -50,7 +51,7 @@ describe('UnsupportedScreen', () => {
 
   it('only blames the browser for the one cause that is the browser', () => {
     // The regression this screen exists to prevent: an environment problem reported as
-    // "Browser not supported" on a browser that supports Gubbins perfectly well.
+    // "Browser not supported" on a browser that supports itemGubbins perfectly well.
     for (const cause of [
       'insecure-context',
       'scripts-blocked',
@@ -121,8 +122,8 @@ describe('UnsupportedScreen', () => {
 
   it('links the shared boot-screen footer to the public project home', () => {
     render(<UnsupportedScreen diagnosis={diagnosis('isolation-blocked')} />);
-    const footer = screen.getByRole('link', { name: 'Gubbins · local-first inventory' });
-    expect(footer).toHaveAttribute('href', 'https://github.com/BootBlock/Gubbins');
+    const footer = screen.getByRole('link', { name: 'itemGubbins · local-first inventory' });
+    expect(footer).toHaveAttribute('href', 'https://github.com/BootBlock/itemGubbins');
     expect(footer).toHaveAttribute('target', '_blank');
     expect(footer).toHaveAttribute('rel', 'noreferrer');
     // Issue #704: the footer used to be pinned to the viewport bottom, which drew it over the
@@ -151,7 +152,7 @@ describe('MultiTabScreen', () => {
     render(<MultiTabScreen reason="unavailable" whenReleased={null} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Gubbins can’t check for other tabs' }),
+      screen.getByRole('heading', { level: 1, name: 'itemGubbins can’t check for other tabs' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload and try again' })).toBeInTheDocument();
   });
@@ -180,11 +181,13 @@ describe('MultiTabScreen', () => {
 describe('DataLossScreen', () => {
   const loss = { detectedAt: 1_760_000_000_000, lastSeenAt: 1_759_900_000_000, lastKnownItems: 248 };
 
-  it('says the data is gone, and that Gubbins did not delete it', () => {
+  it('says the data is gone, and that itemGubbins did not delete it', () => {
     render(<DataLossScreen loss={loss} onContinue={() => {}} />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Your Gubbins data is gone' })).toBeInTheDocument();
-    expect(screen.getByText(/Gubbins did not delete it/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Your itemGubbins data is gone' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/itemGubbins did not delete it/)).toBeInTheDocument();
     // The line that stops a restore turning into a merge.
     expect(screen.getByText(/before adding anything/)).toBeInTheDocument();
   });
@@ -196,12 +199,12 @@ describe('DataLossScreen', () => {
 
   it('invents no figure it never recorded', () => {
     render(<DataLossScreen loss={{ ...loss, lastKnownItems: null }} onContinue={() => {}} />);
-    expect(screen.getByText(/This device last opened Gubbins on/)).toBeInTheDocument();
+    expect(screen.getByText(/This device last opened itemGubbins on/)).toBeInTheDocument();
     expect(screen.queryByText(/holding/)).not.toBeInTheDocument();
   });
 
   it('does not quote a zero it took at the last boot', () => {
-    // The count is taken when Gubbins starts, so a session that added two hundred items and never
+    // The count is taken when itemGubbins starts, so a session that added two hundred items and never
     // restarted still records zero — "holding 0 items" would read as "nothing was lost".
     render(<DataLossScreen loss={{ ...loss, lastKnownItems: 0 }} onContinue={() => {}} />);
     expect(screen.queryByText(/holding/)).not.toBeInTheDocument();
@@ -211,7 +214,7 @@ describe('DataLossScreen', () => {
     render(
       <DataLossScreen loss={{ ...loss, lastSeenAt: null, lastKnownItems: null }} onContinue={() => {}} />,
     );
-    expect(screen.getByText(/no record of when this device last opened Gubbins/)).toBeInTheDocument();
+    expect(screen.getByText(/no record of when this device last opened itemGubbins/)).toBeInTheDocument();
   });
 
   it('offers the restores and nothing that would make the situation worse', () => {
@@ -234,5 +237,20 @@ describe('DataLossScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue with an empty inventory' }));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BootErrorScreen for a database that is there and does not open', () => {
+  it('says that there is a database, beside the button that would erase it', () => {
+    render(<BootErrorScreen error={new DbError('DATABASE_UNREACHABLE', 'busy')} />);
+    expect(screen.getByText(/A database was found on this device/)).toBeInTheDocument();
+    expect(screen.queryByText(/is unavailable here/)).not.toBeInTheDocument();
+  });
+
+  it('says to close the other tab when that one is at work on the database', () => {
+    render(<BootErrorScreen error={new DbError('MULTI_TAB_LOCKED', 'busy')} />);
+    const hint = screen.getByText(/open in another tab or window. Close it/);
+    // The database is whole, and the reset button is on this screen.
+    expect(hint).toHaveTextContent('Do not reset your data unless you have a copy of it.');
   });
 });

@@ -155,13 +155,13 @@ describe('SettingsDialog — Link host security warning (issue #509)', () => {
   }
 
   it('warns that a plain-http host cannot open the app', () => {
-    typeHost('http://gubbins.local');
+    typeHost('http://itemgubbins.local');
     expect(screen.queryByTestId('label-base-url-insecure')).not.toBeNull();
     expect(screen.getByTestId('setting-label-base-url')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('stays quiet for an https host, and for the localhost a dev server serves', () => {
-    typeHost('https://gubbins.local');
+    typeHost('https://itemgubbins.local');
     expect(screen.queryByTestId('label-base-url-insecure')).toBeNull();
     cleanup();
     typeHost('http://localhost:5173');
@@ -176,8 +176,8 @@ describe('SettingsDialog — Link host security warning (issue #509)', () => {
   });
 
   it('promotes a scheme-less host to https, so the preview shows a link that can open', () => {
-    typeHost('gubbins.local');
-    expect(screen.getByTestId('label-base-url-preview').textContent).toContain('https://gubbins.local/');
+    typeHost('itemgubbins.local');
+    expect(screen.getByTestId('label-base-url-preview').textContent).toContain('https://itemgubbins.local/');
     expect(screen.queryByTestId('label-base-url-insecure')).toBeNull();
   });
 });

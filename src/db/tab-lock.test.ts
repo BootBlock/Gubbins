@@ -89,6 +89,66 @@ describe('acquireDatabaseTabLock — the guard fails closed', () => {
   });
 });
 
+describe('a tab still running the build from before the rename', () => {
+  /** What that build does: take its own lock if it can, and hold it for the life of the tab. */
+  const OLD_LOCK = 'gubbins:db-tab';
+
+  /** One lock manager for the whole origin, as the browser has. */
+  function installSharedLocks() {
+    const held = new Map<string, Promise<void>>();
+    const run = (name: string, callback: (lock: object | null) => unknown) => {
+      const result = Promise.resolve(callback({ name }));
+      const settled = result.then(() => void held.delete(name));
+      held.set(name, settled);
+      return settled;
+    };
+    const request = async (
+      name: string,
+      { ifAvailable = false }: { ifAvailable?: boolean },
+      callback: (lock: object | null) => unknown,
+    ) => {
+      if (held.has(name) && ifAvailable) return callback(null);
+      while (held.has(name)) await held.get(name);
+      return run(name, callback);
+    };
+    installLockManager(request as (...args: unknown[]) => Promise<unknown>);
+    /** Open such a tab: a function that closes it, or `null` when it was refused. */
+    return async (): Promise<(() => void) | null> => {
+      let close: () => void = () => {};
+      let refused = false;
+      void request(OLD_LOCK, { ifAvailable: true }, (lock) => {
+        refused = lock === null;
+        return refused ? undefined : new Promise<void>((resolve) => (close = resolve));
+      });
+      await Promise.resolve();
+      return refused ? null : close;
+    };
+  }
+
+  it('is waited for, and does not cost this build’s own lock meanwhile', async () => {
+    const openOldTab = installSharedLocks();
+    const closeOldTab = (await openOldTab())!;
+
+    const denied = await acquireDatabaseTabLock();
+    expect(denied).toMatchObject({ acquired: false, reason: 'held' });
+
+    closeOldTab();
+    await (denied.acquired === false && denied.whenReleased);
+    expect((await acquireDatabaseTabLock()).acquired).toBe(true);
+  });
+
+  it('cannot open the database while this build has it, and can once this tab closes', async () => {
+    const openOldTab = installSharedLocks();
+    const outcome = await acquireDatabaseTabLock();
+    expect(outcome.acquired).toBe(true);
+    expect(await openOldTab()).toBeNull();
+
+    if (outcome.acquired) outcome.handle.release();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(await openOldTab()).not.toBeNull();
+  });
+});
+
 describe('acquireDatabaseTabLock — the per-tab override', () => {
   it('lets a tab proceed after the user overrides a missing Web Locks API', async () => {
     hasWebLocks.mockReturnValue(false);

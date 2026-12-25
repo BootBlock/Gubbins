@@ -1,7 +1,7 @@
 /**
  * Password hashing and verification (issue #79, plan §1.1).
  *
- * **Read the limitation before changing anything here.** Gubbins is a backend-less local PWA:
+ * **Read the limitation before changing anything here.** itemGubbins is a backend-less local PWA:
  * the SQLite database sits on the device and is readable by anyone holding it. A password
  * therefore cannot protect the data at rest, and this module does not pretend otherwise — it
  * gates the UI and attributes actions to a person. Strengthening the KDF does not change that,

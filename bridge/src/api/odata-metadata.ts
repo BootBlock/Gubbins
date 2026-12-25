@@ -41,7 +41,7 @@ interface EdmProperty {
 
 const p = (name: string, type: string, nullable = true): EdmProperty => ({ name, type, nullable });
 
-/** The `Gubbins.Item` entity type — the full projectable item shape (keyed by `id`). */
+/** The `itemGubbins.Item` entity type — the full projectable item shape (keyed by `id`). */
 export const ITEM_PROPERTIES: readonly EdmProperty[] = [
   p('id', 'Edm.String', false),
   p('name', 'Edm.String', false),
@@ -82,18 +82,18 @@ export const ITEM_PROPERTIES: readonly EdmProperty[] = [
   p('reorderGaugePercent', 'Edm.Decimal'),
   p('reorderQty', 'Edm.Int64'),
   p('operationalMetadata', 'Edm.String'),
-  p('gauge', 'Gubbins.Gauge'),
+  p('gauge', 'itemGubbins.Gauge'),
   p('createdAt', 'Edm.Int64', false),
   p('updatedAt', 'Edm.Int64', false),
   // Collection-valued: per CSDL v4.01 §7.1.1 `Nullable` describes the *elements*, not the
   // collection itself (which can never be null), so `false` reads "no null members" — it makes
   // no claim about the property being present. Presence is governed by the projection, which
   // the annotation on each of these spells out.
-  p('placements', 'Collection(Gubbins.Placement)', false),
-  p('capabilities', 'Collection(Gubbins.Capability)', false),
+  p('placements', 'Collection(itemGubbins.Placement)', false),
+  p('capabilities', 'Collection(itemGubbins.Capability)', false),
   // Tag names, not a complex type: a tag *is* its name (issue #143).
   p('tags', 'Collection(Edm.String)', false),
-  p('fieldValues', 'Collection(Gubbins.ItemFieldValue)', false),
+  p('fieldValues', 'Collection(itemGubbins.ItemFieldValue)', false),
 ];
 
 const PLACEMENT_PROPERTIES: readonly EdmProperty[] = [
@@ -115,7 +115,7 @@ const ITEM_FIELD_VALUE_PROPERTIES: readonly EdmProperty[] = [
   p('fieldType', 'Edm.String', false),
   p('value', 'Edm.String', false),
   p('source', 'Edm.String', false),
-  p('inheritedFrom', 'Gubbins.FieldOrigin'),
+  p('inheritedFrom', 'itemGubbins.FieldOrigin'),
 ];
 
 /** The location an inherited field value came from. */
@@ -154,7 +154,7 @@ const LOCATION_PROPERTIES: readonly EdmProperty[] = [
   p('description', 'Edm.String'),
   p('color', 'Edm.String'),
   p('itemCount', 'Edm.Int64', false),
-  p('fieldValues', 'Collection(Gubbins.LocationFieldValue)', false),
+  p('fieldValues', 'Collection(itemGubbins.LocationFieldValue)', false),
 ];
 
 const CATEGORY_PROPERTIES: readonly EdmProperty[] = [
@@ -404,7 +404,7 @@ export function odataMetadataXml(): string {
     '    <edmx:Include Namespace="Org.OData.Capabilities.V1" Alias="Capabilities"/>',
     '  </edmx:Reference>',
     '  <edmx:DataServices>',
-    '    <Schema Namespace="Gubbins" xmlns="http://docs.oasis-open.org/odata/ns/edm">',
+    '    <Schema Namespace="itemGubbins" xmlns="http://docs.oasis-open.org/odata/ns/edm">',
     entityType('Item', 'id', ITEM_PROPERTIES, ITEM_DEFAULTS),
     entityType('Location', 'id', LOCATION_PROPERTIES, LOCATION_DEFAULTS),
     // Categories have no extended fields — every declared property is always returned.
@@ -416,9 +416,9 @@ export function odataMetadataXml(): string {
     complexType('LocationFieldValue', LOCATION_FIELD_VALUE_PROPERTIES),
     complexType('FieldOrigin', FIELD_ORIGIN_PROPERTIES),
     '      <EntityContainer Name="Container">',
-    entitySet('items', 'Gubbins.Item', ITEM_PROPERTIES, ITEM_SUMMARY_DEFAULT_FIELDS),
-    entitySet('locations', 'Gubbins.Location', LOCATION_PROPERTIES, LOCATION_DEFAULT_FIELDS),
-    entitySet('categories', 'Gubbins.Category', CATEGORY_PROPERTIES),
+    entitySet('items', 'itemGubbins.Item', ITEM_PROPERTIES, ITEM_SUMMARY_DEFAULT_FIELDS),
+    entitySet('locations', 'itemGubbins.Location', LOCATION_PROPERTIES, LOCATION_DEFAULT_FIELDS),
+    entitySet('categories', 'itemGubbins.Category', CATEGORY_PROPERTIES),
     // Container-level facts about the protocol itself: there is no `$batch` endpoint and no
     // asynchronous request support, and `contains` is the only filter function implemented.
     '        <Annotation Term="Org.OData.Capabilities.V1.BatchSupported" Bool="false"/>',

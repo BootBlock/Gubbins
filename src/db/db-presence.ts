@@ -7,7 +7,7 @@
  * but not `localStorage`, an interrupted purge. In every one of those the next boot opens SQLite
  * with the create-if-absent flag, builds a clean v1, and — because nothing on disk distinguishes
  * "no database yet" from "the database is gone" — presents a fully-configured app with an empty
- * inventory and says nothing. The likeliest reaction is to assume Gubbins lost the data and start
+ * inventory and says nothing. The likeliest reaction is to assume itemGubbins lost the data and start
  * re-typing it, which turns a clean restore into a merge.
  *
  * So a small record is kept **outside** the database, in `localStorage`, and consulted before the
@@ -29,6 +29,7 @@
  * `nowMs()` — see `lib/clock.ts`. A lab clock offset written into this marker would outlive the
  * flag and misdate a real loss notice.
  */
+import { FORMER_KEY_PREFIX } from '@/lib/former-name';
 import { DB_PRESENCE_KEY } from '@/lib/storage-keys';
 
 /** What this device last knew about its own database. Persisted as JSON under {@link DB_PRESENCE_KEY}. */
@@ -45,6 +46,11 @@ export interface DbPresenceMarker {
   readonly lastKnownItems: number | null;
   /** A detected loss the user has not yet been shown, or `null`. See {@link DbLossRecord}. */
   readonly unacknowledgedLoss: DbLossRecord | null;
+  /**
+   * True from a loss until the user restores data, or removes unused photos. The photos of the lost database
+   * are still here then, and no row names them. A restore can need them, so the automatic sweep must wait.
+   */
+  readonly keepsPhotos: boolean;
 }
 
 /**
@@ -101,6 +107,7 @@ export function evaluateDbPresence(
       // the current one. `recordKnownItemCount` fills it in once this boot has counted.
       lastKnownItems: freshlyCreated ? null : (previous?.lastKnownItems ?? null),
       unacknowledgedLoss: verdict.kind === 'lost' ? verdict.loss : null,
+      keepsPhotos: verdict.kind === 'lost' || (previous?.keepsPhotos ?? false),
     },
   };
 }
@@ -165,8 +172,18 @@ export function clearDbPresence(): void {
   }
 }
 
-/** Record that the user has been shown the loss notice, so later boots stop raising it. */
+/**
+ * Record that a loss is over, because the user restored data or removed the photos that nothing uses. Later
+ * boots stop raising it, and photos are swept again.
+ */
 export function acknowledgeDbLoss(): void {
+  const marker = readDbPresence();
+  if (!marker?.unacknowledgedLoss && !marker?.keepsPhotos) return;
+  writeDbPresence({ ...marker, unacknowledgedLoss: null, keepsPhotos: false });
+}
+
+/** Record that the user goes on without a restore, so later boots stop raising the loss. One can follow. */
+export function dismissDbLoss(): void {
   const marker = readDbPresence();
   if (!marker?.unacknowledgedLoss) return;
   writeDbPresence({ ...marker, unacknowledgedLoss: null });
@@ -190,6 +207,7 @@ const UNREADABLE_MARKER: DbPresenceMarker = {
   lastSeenAt: null,
   lastKnownItems: null,
   unacknowledgedLoss: null,
+  keepsPhotos: false,
 };
 
 function readRaw(): string | null {
@@ -221,6 +239,7 @@ export function parseMarker(raw: string): DbPresenceMarker | null {
     lastSeenAt: finiteOrNull(record.lastSeenAt),
     lastKnownItems: finiteOrNull(record.lastKnownItems),
     unacknowledgedLoss: parseLoss(record.unacknowledgedLoss),
+    keepsPhotos: record.keepsPhotos === true,
   };
 }
 
@@ -240,4 +259,30 @@ function parseLoss(value: unknown): DbLossRecord | null {
 
 function finiteOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Take back the old build's own proof that it held a database, directly before that database is adopted.
+ *
+ * An old copy of the app can still be opened afterwards. With the marker there and the database gone, it
+ * would tell the user that their data was cleared, and offer a restore, when nothing is lost. The marker
+ * goes only where this build has its copy. Call the returned function if the database was not adopted.
+ */
+export function releaseFormerDbPresence(): () => void {
+  const formerKey = DB_PRESENCE_KEY.replace(/^itemgubbins:/, FORMER_KEY_PREFIX);
+  try {
+    const marker = localStorage.getItem(formerKey);
+    if (marker === null || localStorage.getItem(DB_PRESENCE_KEY) === null) return () => {};
+    localStorage.removeItem(formerKey);
+    return () => {
+      try {
+        localStorage.setItem(formerKey, marker);
+      } catch {
+        // Site data is full. The old build writes a new marker the next time that it starts.
+      }
+    };
+  } catch {
+    // Site data is blocked, so the old build cannot read a marker either.
+    return () => {};
+  }
 }
