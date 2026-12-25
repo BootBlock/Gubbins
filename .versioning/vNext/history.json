@@ -2,6 +2,59 @@
   "schema": 1,
   "entries": [
     {
+      "id": "b88d97",
+      "kind": "changed",
+      "text": "Gubbins is now itemGubbins, with a new icon and a new address. The app moves your inventory, photos and settings the first time that you open it at the new address.",
+      "date": "2026-12-22",
+      "images": ["images/dashboard.png"],
+      "commit": "5d361e9a",
+      "agent": "claude"
+    },
+    {
+      "id": "44547a",
+      "kind": "changed",
+      "text": "When you restore a backup with Merge, itemGubbins now tells you that a record which is in both gets the version from the backup, even if yours is newer.",
+      "date": "2026-12-22",
+      "images": ["images/merge-restore.png"],
+      "commit": "5d361e9a",
+      "agent": "claude"
+    },
+    {
+      "id": "436918",
+      "kind": "changed",
+      "text": "When the browser has deleted your inventory, itemGubbins keeps the photo files that are still on the device until you restore a backup or remove unused photo files.",
+      "date": "2026-12-22",
+      "commit": "5d361e9a",
+      "agent": "claude"
+    },
+    {
+      "id": "0e930a",
+      "kind": "fixed",
+      "text": "If the last step of a restore does not finish, itemGubbins now tells you what is missing and what to do, and offers only a reload. Your restored settings stay as they are.",
+      "date": "2026-12-22",
+      "images": ["images/ig05-reload-page.png"],
+      "commit": "5d361e9a",
+      "agent": "claude"
+    },
+    {
+      "id": "f16c01",
+      "kind": "changed",
+      "text": "The Reports page of the wiki now shows the full Reports screen, with the data hygiene, spend and sales panels.",
+      "date": "2026-12-22",
+      "images": ["images/reports.png"],
+      "commit": "5d361e9a",
+      "agent": "claude"
+    },
+    {
+      "id": "2f041e",
+      "kind": "changed",
+      "text": "The pictures in the wiki show the itemGubbins name and icon.",
+      "date": "2026-12-22",
+      "images": ["images/search-quick.png"],
+      "commit": "5d361e9a",
+      "agent": "claude"
+    },
+    {
       "id": "79b905",
       "kind": "changed",
       "text": "The Sync screen now warns you when your bridge is older than 0.33.0 and needs updating, because an older bridge can report a part-returned loan as still fully out.",
